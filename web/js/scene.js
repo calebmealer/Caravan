@@ -61,6 +61,13 @@ const LANDMARK_ARRIVAL_X = 250;
 const LANDMARK_PIXELS_PER_MILE = 4;
 const LANDMARK_BASE_Y = 120;
 
+// Landmarks redrawn at the finer resolution, by their art number in trail.js:
+// the picture, its size, and how big it is on arrival (1 would be half the
+// picture's size; smaller keeps tall ones clear of the HUD)
+const LANDMARK_HD = {
+    4: { name: 'landmark_outpost', width: 240, height: 256, arrival: 0.7 },
+};
+
 const STARS = [
     [12, 8], [40, 30], [66, 12], [92, 44], [118, 20], [146, 6], [170, 36], [198, 16], [224, 48], [250, 10],
     [276, 28], [300, 8], [326, 40], [350, 18], [378, 34], [404, 10], [424, 42], [30, 58], [134, 62], [210, 66],
@@ -834,17 +841,29 @@ export class Scene {
         if (this.region === 'vegas' && this.landmark === landmarks[landmarks.length - 1]) return;
 
         const art = this.landmark.art;
+        const hd = LANDMARK_HD[art];
 
-        if ((art + 1) * 128 > images.landmarks.height) return;
+        if (!hd && (art + 1) * 128 > images.landmarks.height) return;
 
         const miles = Math.max(this.milesLeft - this.dailyMiles * this.dayProgress, 0);
 
         if (miles > LANDMARK_RANGE) return;
 
         const scale = 1 - miles / (LANDMARK_RANGE * 2);
+        const x = LANDMARK_ARRIVAL_X + miles * LANDMARK_PIXELS_PER_MILE;
+
+        if (hd && images[hd.name]?.complete) {
+            // Smoothed, since it's drawn smaller than the picture
+            const width = hd.width / 2 * scale * hd.arrival;
+            const height = hd.height / 2 * scale * hd.arrival;
+            context.imageSmoothingEnabled = true;
+            context.drawImage(images[hd.name], Math.round((x - width / 2) * 2) / 2, Math.round((LANDMARK_BASE_Y - height) * 2) / 2, width, height);
+            context.imageSmoothingEnabled = false;
+            return;
+        }
+
         const width = Math.round(64 * scale);
         const height = Math.round(128 * scale);
-        const x = LANDMARK_ARRIVAL_X + miles * LANDMARK_PIXELS_PER_MILE;
         context.drawImage(images.landmarks, 0, art * 128, 64, 128, Math.round(x - width / 2), LANDMARK_BASE_Y - height, width, height);
     }
 

@@ -33,7 +33,8 @@ Each file has instructions at the top. The art and sound in `web/assets/` are ma
 `tools/make_web_assets.py` from the GBA art and music, the minigame art and sounds by
 `tools/make_minigame_art.py`, the nearer scenery by `tools/make_scenery.py`, and the HUD's
 portraits and icons by `tools/make_hud_art.py`, the caravan by `tools/make_caravan_art.py`, and
-the New Vegas approach by `tools/make_vegas_art.py`.
+the New Vegas approach by `tools/make_vegas_art.py`, and redrawn landmarks by
+`tools/make_landmark_art.py`.
 
 To try it on a computer: run `python3 -m http.server` inside `web/` and open
 http://localhost:8000 (the page is published without its own `<html>` wrapper, but

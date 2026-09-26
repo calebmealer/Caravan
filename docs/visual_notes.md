@@ -102,6 +102,13 @@ Drawn by `tools/make_vegas_art.py`. From Sloan (mile 385, `vegasMile` in `web/da
 - **The outskirts:** a broken freeway overpass with rebar hanging from the gap, a ruined motel,
   dead palm trees, billboards, and a sagging chain-link fence, with the Spring Mountains behind.
 
+## The Mojave Outpost statues
+
+From `outpost_statues_*` in the references. Drawn by `tools/make_landmark_art.py`: an NCR Ranger
+in a tattered duster and gas-mask helmet shaking hands with a cowboy, both built from rusted
+scrap-metal sheets on piles of rubble, lit from the left. Other landmarks can be redrawn the same
+way; the list is `LANDMARK_HD` in `web/js/scene.js`.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
