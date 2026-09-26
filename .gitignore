@@ -2,3 +2,4 @@ build/
 *.elf
 *.sav
 *.ss[0-9]
+caravan-project.zip
