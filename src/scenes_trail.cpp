@@ -11,6 +11,7 @@
 #include "trail_data.h"
 #include "events.h"
 #include "crew.h"
+#include "travel_scene.h"
 
 namespace scenes
 {
@@ -181,11 +182,68 @@ namespace
         }
     }
 
+    // A crew member's most pressing problem for their card, or "OK".
+    const char* card_condition(const crew_member& member)
+    {
+        if(! member.alive)
+        {
+            return text::crew_dead;
+        }
+
+        bool conditions[] = {
+            member.injured, member.sick, member.dehydrated, member.addicted, member.rads >= rules::rads_mild
+        };
+
+        for(int index = 0; index < 5; ++index)
+        {
+            if(conditions[index])
+            {
+                return crew::condition_names[index];
+            }
+        }
+
+        return text::card_ok;
+    }
+
+    // The travel screen's text: the HUD over the sky, the next stop, and the crew cards.
+    void draw_travel_hud(ui::screen& screen, const caravan& state)
+    {
+        constexpr int left_x = -98;
+        constexpr int right_x = 116;
+
+        screen.print_small(left_x, -72, label("Day ", state.day));
+
+        ui::line pace(rules::paces[state.pace].name);
+        pace.append(" / ");
+        pace.append(rules::rations[state.rations].name);
+        screen.print_small(left_x, -63, pace, ui::align::left, true);
+
+        screen.print_small(right_x, -72, label("Food ", state.food, " lb"), ui::align::right);
+        screen.print_small(right_x, -63, label("Water ", state.water), ui::align::right);
+        screen.print_small(right_x, -54, label("Caps ", state.caps), ui::align::right);
+
+        ui::line next("Next: ");
+        next.append(trail::landmarks[state.next_landmark].name);
+        screen.print_small(-114, -50, next);
+        screen.print_small(-114, -41, label("", miles_to_next_landmark(state), " miles"), ui::align::left, true);
+
+        for(int member = 0; member < crew::count; ++member)
+        {
+            const crew_member& person = state.crew[member];
+            int x = travel_scene::card_x(member);
+            screen.print_small(x, 47, crew::members[member].name, ui::align::center, ! person.alive);
+            screen.print_small(x, 69, card_condition(person), ui::align::center, true);
+        }
+
+        screen.print_small(right_x, -45, text::traveling_hint, ui::align::right, true);
+    }
+
     // Travels day after day until something needs the player's attention.
     day_result travel(ui::screen& screen, caravan& state, bn::random& random)
     {
         day_result result;
-        message_text message;
+        travel_scene scene(state);
+        scene.new_day(state, random);
         int frames = 0;
         bool redraw = true;
 
@@ -194,16 +252,16 @@ namespace
             if(redraw)
             {
                 screen.clear();
-                draw_status(screen, state, message);
-                screen.print(8, text::traveling, ui::align::center);
-                screen.print(10, text::traveling_hint, ui::align::right, true);
+                draw_travel_hud(screen, state);
                 redraw = false;
             }
 
+            scene.update(frames);
             bn::core::update();
 
             if(bn::keypad::a_pressed())
             {
+                screen.clear();
                 return result;
             }
 
@@ -211,7 +269,6 @@ namespace
             {
                 frames = 0;
                 result = advance_day(state, random, false);
-                message = result.message;
                 redraw = true;
 
                 if(result.stop)
@@ -219,6 +276,8 @@ namespace
                     screen.clear();
                     return result;
                 }
+
+                scene.new_day(state, random);
             }
         }
     }

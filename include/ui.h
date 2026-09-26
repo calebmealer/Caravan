@@ -11,6 +11,7 @@
 #include "bn_string.h"
 #include "bn_vector.h"
 #include "bn_sprite_ptr.h"
+#include "bn_sprite_ptr.h"
 #include "bn_string_view.h"
 #include "bn_sprite_text_generator.h"
 
@@ -47,6 +48,10 @@ public:
 
     void cursor(int row);
 
+    // Small text at any position, for the travel screen. x and y are measured
+    // from the center of the screen, like sprite positions.
+    void print_small(int x, int y, const bn::string_view& text, align alignment = align::left, bool dim = false);
+
     // Splits text into lines that fit within the given width.
     void wrap(const bn::string_view& text, int width, lines& output) const;
 
@@ -61,6 +66,11 @@ public:
 private:
     bn::sprite_text_generator _bright;
     bn::sprite_text_generator _dim;
+    bn::sprite_text_generator _small;
+    bn::sprite_text_generator _small_dim;
+
+    void _generate(bn::sprite_text_generator& generator, int x, int y, const bn::string_view& text,
+                   align alignment);
     bn::vector<bn::sprite_ptr, 128> _sprites;
 };
 

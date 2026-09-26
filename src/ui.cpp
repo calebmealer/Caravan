@@ -4,6 +4,7 @@
 #include "bn_keypad.h"
 
 #include "pipboy_fonts.h"
+#include "pipboy_small_fonts.h"
 #include "game_text.h"
 
 namespace ui
@@ -63,7 +64,9 @@ namespace
 
 screen::screen() :
     _bright(fonts::pipboy),
-    _dim(fonts::pipboy_dim)
+    _dim(fonts::pipboy_dim),
+    _small(fonts::pipboy_small),
+    _small_dim(fonts::pipboy_small_dim)
 {
 }
 
@@ -95,7 +98,21 @@ void screen::print_at(int x, int row, const bn::string_view& text, align alignme
         return;
     }
 
-    bn::sprite_text_generator& generator = dim ? _dim : _bright;
+    _generate(dim ? _dim : _bright, x, row_y(row), text, alignment);
+}
+
+void screen::print_small(int x, int y, const bn::string_view& text, align alignment, bool dim)
+{
+    if(! text.empty())
+    {
+        _generate(dim ? _small_dim : _small, x, y, text, alignment);
+    }
+}
+
+void screen::_generate(bn::sprite_text_generator& generator, int x, int y, const bn::string_view& text,
+                       align alignment)
+{
+    int first_new_sprite = _sprites.size();
 
     switch(alignment)
     {
@@ -116,7 +133,13 @@ void screen::print_at(int x, int row, const bn::string_view& text, align alignme
         break;
     }
 
-    generator.generate(x, row_y(row), text, _sprites);
+    generator.generate(x, y, text, _sprites);
+
+    // Text always goes in front of every background layer
+    for(int index = first_new_sprite; index < _sprites.size(); ++index)
+    {
+        _sprites[index].set_bg_priority(0);
+    }
 }
 
 void screen::cursor(int row)

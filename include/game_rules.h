@@ -19,7 +19,14 @@ constexpr int starting_caps = 800;
 // ---- Time -----------------------------------------------------------------
 
 // How long one day on the trail takes on screen, in frames (60 = 1 second).
-constexpr int day_length_frames = 40;
+// The travel scene's sky goes through a full day and night in this time.
+constexpr int day_length_frames = 120;
+
+// Chance of weather on each travel day, in percent. Weather is only for looks.
+constexpr int dust_chance_california = 10;
+constexpr int dust_chance_mojave = 25;
+constexpr int heat_chance_mojave = 30;
+constexpr int mojave_mile = 300;
 
 // Random wobble in miles traveled each day (plus or minus this many).
 constexpr int daily_miles_wobble = 2;

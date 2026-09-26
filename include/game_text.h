@@ -114,8 +114,8 @@ constexpr const char* menu_rations = "Change rations";
 constexpr const char* currently = "Currently: ";
 constexpr const char* menu_rest = "Rest for a day";
 
-constexpr const char* traveling = "On the trail...";
 constexpr const char* traveling_hint = "A: stop";
+constexpr const char* card_ok = "OK";
 
 constexpr const char* health_words[] = { "Good", "Fair", "Poor", "Very poor" };
 

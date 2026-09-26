@@ -3,15 +3,11 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 5 (towns and trading), plus a bigger event system.** Outfit your caravan in
-Shady Sands, then travel the Long 15 to New Vegas. Five named crew members with
-S.P.E.C.I.A.L. stats, health, radiation, and conditions. In the Hub, the Mojave Outpost, and
-Primm you can buy supplies, trade cargo, repair the wagon, and see a doctor.
-
-53 random events: raiders, Powder Gangers, Vipers, Jackals, Fiends, Great Khans, super
-mutants, Nightkin, ghouls, creatures, and more. Events have Fallout-style stat checks, and
-some remember your choices and follow up later. Take the Wild Wasteland trait at the start
-for some stranger ones.
+**Current phase: 6 (travel scene).** Outfit your caravan in Shady Sands, then travel the
+Long 15 to New Vegas. On the road, an animated scene shows your wagon, brahmin, and crew
+crossing the wasteland, with four scrolling layers, day and night, weather, and crew cards
+with health bars. Five named crew members with S.P.E.C.I.A.L. stats, towns with trading,
+and 53 random events with stat checks and follow-ups.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
 
@@ -72,8 +68,29 @@ If the events file has a mistake, `make` stops and prints which line to fix, in 
 Long text wraps and splits into pages by itself. Short labels must fit on one line
 (about 30 characters).
 
+## Art
+
+All the art in `graphics/` is placeholder, drawn by `tools/make_placeholder_art.py`. Replace
+any image with your own and rebuild. Keep the same size and a 16-color palette where the first
+color is transparent. [Usenti](https://github.com/gb-archive/usenti) is a good editor for GBA
+images.
+
+| Image | Size | What it is |
+|---|---|---|
+| `bg_sky.bmp` | 256x256 | Sky and far mesas (scrolls slowest). Top 120 rows show. |
+| `bg_mid.bmp` | 256x256 | Ruins and the middle distance |
+| `bg_near.bmp` | 256x256 | The highway |
+| `bg_front.bmp` | 256x256 | Scrub in front of the caravan (scrolls fastest) |
+| `wagon.bmp` | 64x32 per frame, 2 frames | The wagon, wheels turning |
+| `brahmin.bmp` | 32x32 per frame, 4 frames | A walking brahmin |
+| `crew.bmp` | 16x32 per frame, 2 frames per person | The crew, in crew_data.h order |
+| `health_bar.bmp`, `sky_icon.bmp`, `dust.bmp` | small | Crew card bars, sun and moon, dust |
+
+The backgrounds repeat every 256 pixels, so make their left and right edges match. Once
+you've replaced an image, don't run the placeholder script again, or it will draw over yours.
+
 ## Credits
 
 - Engine: [Butano](https://github.com/GValiente/butano) by Gustavo Valiente (zlib License).
   See `butano/LICENSE`.
-- Font: Butano's variable-width 8x16 font, recolored green.
+- Fonts: Butano's variable-width 8x16 and 8x8 fonts, recolored green.
