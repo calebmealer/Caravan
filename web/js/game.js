@@ -1,0 +1,669 @@
+// The game's flow: the title, the start of the journey, the trail, towns, and the end.
+
+import * as rules from '../data/rules.js';
+import * as text from '../data/text.js';
+import { landmarks } from '../data/trail.js';
+import { items as storeItems } from '../data/store.js';
+import { goods } from '../data/market.js';
+import * as crewData from '../data/crew.js';
+import * as audio from './audio.js';
+import * as save from './save.js';
+import * as ui from './ui.js';
+import * as crew from './crew.js';
+import { Scene } from './scene.js';
+import { drawFrame } from './assets.js';
+import { dateText } from './calendar.js';
+import { advanceDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
+import { runEvent } from './events.js';
+import { escapeHtml, fill, withName } from './util.js';
+
+let canvas;
+let hud;
+let stage;
+let tapped = false;
+
+export function init(stageElement, canvasElement, hudElement) {
+    stage = stageElement;
+    canvas = canvasElement;
+    hud = hudElement;
+
+    stage.addEventListener('pointerdown', () => {
+        tapped = true;
+        audio.unlock();
+    });
+}
+
+// Runs step(seconds) every frame until it returns false
+function animate(step) {
+    return new Promise((resolve) => {
+        let last = performance.now();
+
+        const frame = (now) => {
+            const seconds = Math.min((now - last) / 1000, 0.1);
+            last = now;
+
+            if (step(seconds) === false) {
+                resolve();
+                return;
+            }
+
+            requestAnimationFrame(frame);
+        };
+
+        requestAnimationFrame(frame);
+    });
+}
+
+// ---- Title ------------------------------------------------------------------------
+
+// The crew around a campfire under the stars. Returns true to continue a saved journey.
+async function title() {
+    const scenery = newCaravan();
+    scenery.brahmin = 3;
+    scenery.food = 100;
+    scenery.water = 100;
+    ui.hidePanel();
+    const scene = new Scene(canvas, hud, scenery, { camp: true, logo: true });
+    const menu = document.createElement('div');
+    menu.className = 'title-menu';
+    hud.appendChild(menu);
+    const footer = document.createElement('div');
+    footer.className = 'title-footer';
+    footer.textContent = text.titleFooter;
+    hud.appendChild(footer);
+
+    let choice = null;
+    let started = false;
+
+    const showMenu = async () => {
+        started = true;
+        audio.unlock();
+        audio.music('campfire');
+        const canContinue = await save.exists();
+        const options = canContinue ? [[text.titleContinue, true], [text.titleNew, false]] : [[text.titleNew, false]];
+        menu.innerHTML = options.map(([label], index) =>
+            `<button type="button" class="title-option" data-index="${index}">${escapeHtml(label)}</button>`).join('');
+        menu.querySelectorAll('button').forEach((button) => {
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                audio.play('select');
+                choice = options[Number(button.dataset.index)][1];
+            });
+        });
+    };
+
+    menu.innerHTML = `<div class="tap-to-start">${escapeHtml(text.titleTapToStart)}</div>`;
+    tapped = false;
+    ui.fadeIn();
+
+    const keys = (event) => {
+        if (!started && (event.key === 'Enter' || event.key === ' ')) showMenu();
+    };
+    document.addEventListener('keydown', keys);
+
+    await animate((seconds) => {
+        if (!started && tapped) showMenu();
+
+        scene.update(seconds, 0);
+        scene.render();
+        return choice === null;
+    });
+
+    document.removeEventListener('keydown', keys);
+    await ui.fadeOut();
+    scene.destroy();
+    return choice;
+}
+
+// ---- Starting out -------------------------------------------------------------------
+
+async function intro() {
+    for (const page of text.intro) await ui.pages(page.heading, page.body);
+}
+
+async function traits(state) {
+    const picked = await ui.choose({
+        heading: text.traitsHeading,
+        options: [
+            { label: text.traitWild, description: text.traitWildDescription },
+            { label: text.traitNone, description: text.traitNoneDescription },
+        ],
+    });
+    state.wildWasteland = picked === 0;
+}
+
+// ---- Towns ---------------------------------------------------------------------------
+
+const supplyPrice = (item, percent) => crew.barterPrice(Math.floor((item.price * percent + 50) / 100));
+
+async function supplies(state, percent) {
+    const bought = storeItems.map(() => 0);
+    let selected = 0;
+
+    await ui.screen('', (element, done) => {
+        const draw = () => {
+            const rows = storeItems.map((item, index) => {
+                const amount = state[item.stock];
+                return `<tr class="${index === selected ? 'current' : ''}" data-index="${index}">` +
+                    `<th>${escapeHtml(item.name)}</th>` +
+                    `<td class="num${amount ? '' : ' dim'}">${amount}${item.unit ? ' ' + item.unit : ''}</td>` +
+                    `<td class="num dim">${supplyPrice(item, percent)}c</td>` +
+                    `<td class="steppers"><button type="button" class="step" data-change="-1" data-index="${index}" ${bought[index] ? '' : 'disabled'}>−</button>` +
+                    `<button type="button" class="step" data-change="1" data-index="${index}">+</button></td></tr>`;
+            }).join('');
+            const bundle = storeItems[selected].bundle > 1 ? ` Each + buys ${storeItems[selected].bundle}.` : '';
+
+            element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.storeHeading)}</h1>` +
+                `<div class="caps">${state.caps} caps</div></header>` +
+                `<div class="panel-body split store"><table class="ledger"><tbody>${rows}</tbody></table>` +
+                `<div class="aside"><p>${escapeHtml(storeItems[selected].tip)}${escapeHtml(bundle)}</p>` +
+                `<p class="dim">${escapeHtml(text.storeReturnTip)}</p>` +
+                `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
+
+            element.querySelectorAll('tr').forEach((row) => row.addEventListener('click', () => {
+                selected = Number(row.dataset.index);
+                draw();
+            }));
+
+            element.querySelectorAll('.step').forEach((button) => button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const index = Number(button.dataset.index);
+                const item = storeItems[index];
+                const price = supplyPrice(item, percent);
+                selected = index;
+
+                if (button.dataset.change === '1' && state.caps >= price) {
+                    state[item.stock] += item.bundle;
+                    bought[index] += item.bundle;
+                    state.caps -= price;
+                    audio.play('caps');
+                } else if (button.dataset.change === '-1' && bought[index] >= item.bundle) {
+                    state[item.stock] -= item.bundle;
+                    bought[index] -= item.bundle;
+                    state.caps += price;
+                    audio.play('caps');
+                }
+
+                draw();
+            }));
+
+            element.querySelector('[data-done]').addEventListener('click', () => {
+                audio.play('select');
+                done();
+            });
+        };
+
+        draw();
+    }, { back: () => null });
+}
+
+async function trade(state, town) {
+    let selected = 0;
+    let warning = '';
+
+    await ui.screen('', (element, done) => {
+        const draw = () => {
+            const rows = goods.map((good, index) => {
+                const price = town.goods[index];
+                return `<tr class="${index === selected ? 'current' : ''}${price ? '' : ' dim'}" data-index="${index}">` +
+                    `<th>${escapeHtml(good.name)}</th><td class="num">${state.goods[index]}</td>` +
+                    `<td class="num">${price ? crew.barterPrice(price) : '–'}</td>` +
+                    `<td class="num">${price ? crew.barterSellPrice(price) : '–'}</td>` +
+                    `<td class="steppers"><button type="button" class="step" data-change="-1" data-index="${index}" ${price && state.goods[index] ? '' : 'disabled'}>Sell</button>` +
+                    `<button type="button" class="step" data-change="1" data-index="${index}" ${price ? '' : 'disabled'}>Buy</button></td></tr>`;
+            }).join('');
+
+            element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.tradeHeading)}</h1>` +
+                `<div class="caps">${state.caps} caps · cargo ${cargoUsed(state)}/${cargoCapacity(state)}</div></header>` +
+                `<div class="panel-body split store"><table class="ledger"><thead><tr><th></th><td class="num dim">Have</td>` +
+                `<td class="num dim">Buy</td><td class="num dim">Sell</td><td></td></tr></thead><tbody>${rows}</tbody></table>` +
+                `<div class="aside"><p>${escapeHtml(warning || goods[selected].description)}</p>` +
+                `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
+
+            element.querySelectorAll('tbody tr').forEach((row) => row.addEventListener('click', () => {
+                selected = Number(row.dataset.index);
+                warning = town.goods[selected] ? '' : text.tradeNotHere;
+                draw();
+            }));
+
+            element.querySelectorAll('.step').forEach((button) => button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const index = Number(button.dataset.index);
+                const price = town.goods[index];
+                selected = index;
+                warning = '';
+
+                if (button.dataset.change === '1') {
+                    const cost = crew.barterPrice(price);
+
+                    if (cargoUsed(state) >= cargoCapacity(state)) {
+                        warning = text.tradeFull;
+                    } else if (state.caps < cost) {
+                        warning = text.townCantAfford;
+                    } else {
+                        ++state.goods[index];
+                        state.caps -= cost;
+                        audio.play('caps');
+                    }
+                } else if (state.goods[index] > 0) {
+                    --state.goods[index];
+                    state.caps += crew.barterSellPrice(price);
+                    audio.play('caps');
+                }
+
+                draw();
+            }));
+
+            element.querySelector('[data-done]').addEventListener('click', () => {
+                audio.play('select');
+                done();
+            });
+        };
+
+        draw();
+    }, { back: () => null });
+}
+
+function repair(state) {
+    let points = 100 - state.wagon;
+
+    if (!points) return text.townRepairNone;
+
+    points = Math.min(points, Math.floor(state.caps / rules.repairCost));
+
+    if (!points) return text.townCantAfford;
+
+    state.wagon += points;
+    state.caps -= points * rules.repairCost;
+    audio.play('caps');
+    return text.townRepairDone;
+}
+
+function doctor(state) {
+    const needed = state.crew.some((member) => member.alive && (member.health < rules.maxHealth || member.injured || member.sick));
+
+    if (!needed) return text.townDoctorNone;
+
+    const cost = crew.living(state) * rules.doctorCost;
+
+    if (state.caps < cost) return text.townCantAfford;
+
+    state.caps -= cost;
+    audio.play('caps');
+
+    for (const member of state.crew) {
+        if (member.alive) {
+            member.injured = false;
+            member.sick = false;
+            crew.changeHealth(member, rules.doctorHeal, member.cause);
+        }
+    }
+
+    return text.townDoctorDone;
+}
+
+// A town's menu. `starting` is for Shady Sands, before the journey begins.
+async function town(state, index, starting) {
+    const place = landmarks[index];
+    let selected = 0;
+    audio.music('campfire');
+
+    while (true) {
+        const options = [
+            { action: 'supplies', label: text.townSupplies, description: fill(text.townSuppliesTip, { n: place.supplies }) },
+            { action: 'trade', label: text.townTrade, description: fill(text.townTradeTip, { n: `${cargoUsed(state)} of ${cargoCapacity(state)}` }) },
+        ];
+
+        if (!starting) {
+            options.push(
+                { action: 'repair', label: text.townRepair, description: fill(text.townRepairTip, { n: state.wagon, cost: (100 - state.wagon) * rules.repairCost }) },
+                { action: 'doctor', label: text.townDoctor, description: fill(text.townDoctorTip, { cost: crew.living(state) * rules.doctorCost }) });
+        }
+
+        options.push({ action: 'leave', label: starting ? text.townStart : text.townLeave, description: starting ? text.townStartTip : text.townLeaveTip });
+
+        const choice = await ui.choose({ heading: place.name, options, selected });
+        selected = choice;
+        const action = options[choice].action;
+
+        if (action === 'supplies') {
+            await supplies(state, place.supplies);
+        } else if (action === 'trade') {
+            await trade(state, place);
+        } else if (action === 'repair') {
+            await ui.notice(place.name, repair(state));
+        } else if (action === 'doctor') {
+            await ui.notice(place.name, doctor(state));
+        } else if (state.brahmin > 0) {
+            return;
+        } else {
+            await ui.notice(place.name, text.townNeedBrahmin);
+        }
+    }
+}
+
+// ---- The trail ---------------------------------------------------------------------------
+
+async function announceDeaths(state) {
+    for (const page of crew.takeDeaths(state)) {
+        audio.play('toll');
+        await ui.pages(crewData.deathHeading, page);
+    }
+}
+
+// Travels day after day until something needs the player's attention
+async function travel(state) {
+    await ui.fadeOut();
+    ui.hidePanel();
+    const scene = new Scene(canvas, hud, state);
+    let dayTime = 0;
+    let result = null;
+    tapped = false;
+    ui.fadeIn();
+
+    await animate((seconds) => {
+        if (tapped) return false;
+
+        dayTime += seconds;
+
+        if (dayTime >= rules.daySeconds) {
+            dayTime -= rules.daySeconds;
+            result = advanceDay(state, false);
+            save.store(state);
+
+            // Minor news shows as a banner while the caravan keeps moving; events,
+            // arrivals, deaths, and the end of the journey still stop it
+            const important = result.event >= 0 || result.reachedLandmark || result.death || result.result !== 'traveling';
+
+            if (result.message && !important) {
+                scene.showBanner(result.message, result.icon);
+                result.stop = false;
+            }
+
+            if (result.stop) return false;
+
+            scene.newDay(state);
+        }
+
+        scene.update(seconds, dayTime / rules.daySeconds);
+        scene.render();
+        return true;
+    });
+
+    await ui.fadeOut();
+    scene.destroy();
+    return result || { message: '', event: -1, reachedLandmark: false, result: 'traveling' };
+}
+
+// Resting: the crew around the campfire for a few seconds, then the day passes
+async function rest(state) {
+    await ui.fadeOut();
+    ui.hidePanel();
+    const scene = new Scene(canvas, hud, state, { camp: true });
+    scene.showBanner(text.msgRested);
+    let elapsed = 0;
+    tapped = false;
+    ui.fadeIn();
+
+    await animate((seconds) => {
+        elapsed += seconds;
+        scene.update(seconds, 0);
+        scene.render();
+        return elapsed < rules.restSeconds && !(tapped && elapsed > 0.5);
+    });
+
+    await ui.fadeOut();
+    scene.destroy();
+    return advanceDay(state, true);
+}
+
+function statusHtml(state) {
+    const rows = [
+        ['Next stop', `${landmarks[state.nextLandmark].name}, ${milesToNextLandmark(state)} mi`],
+        ['Traveled', `${state.miles} of ${trailLength} mi`],
+        ['Food', `${state.food} lb`], ['Water', `${state.water} bottles`],
+        ['Crew health', crew.healthWord(crew.averageHealth(state))], ['Wagon', `${state.wagon}%`],
+        ['Pace', rules.paces[state.pace].name], ['Rations', rules.rations[state.rations].name],
+    ];
+    return `<dl class="status">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`;
+}
+
+async function trailMenu(state, message) {
+    const options = [
+        ['continue', text.menuContinue], ['supplies', text.menuSupplies], ['crew', text.menuCrew],
+        ['pace', text.menuPaceRations], ['rest', text.menuRest],
+    ];
+    const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1></header>` +
+        `<div class="panel-body split">${statusHtml(state)}<div class="options">` +
+        (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
+        options.map(([action, label]) => `<button type="button" class="option" data-action="${action}"><span class="option-label">${escapeHtml(label)}</span></button>`).join('') +
+        '</div></div>';
+
+    return ui.screen(html, (element, done) => {
+        element.querySelectorAll('.option').forEach((button) => button.addEventListener('click', () => {
+            audio.play('select');
+            done(button.dataset.action);
+        }));
+    });
+}
+
+async function suppliesScreen(state) {
+    const rows = [
+        ['Crew', `${crew.living(state)} of ${crew.count}`], ['Caps', state.caps], ['Food', `${state.food} lb`],
+        ['Water', `${state.water} bottles`], ['Brahmin', state.brahmin], ['Wagon', `${state.wagon}%`],
+        ['Spare parts', state.parts], ['Ammo', state.ammo], ['Stimpaks', state.stimpaks], ['RadAway', state.radaway],
+        ['Cargo', `${cargoUsed(state)} of ${cargoCapacity(state)} crates`],
+        ['Crew health', crew.healthWord(crew.averageHealth(state))],
+    ];
+    const html = `<header class="panel-head"><h1>${escapeHtml(text.suppliesHeading)}</h1><button class="back" data-back type="button">Back</button></header>` +
+        `<div class="panel-body"><dl class="status columns">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl></div>`;
+    await ui.screen(html, () => {}, { back: () => null });
+}
+
+// Everyone's health, and treating them with medicine
+async function crewScreen(state) {
+    let message = '';
+
+    await ui.screen('', (element, done) => {
+        const draw = () => {
+            const rows = crew.members.map((info, index) => {
+                const member = state.crew[index];
+                const special = info.special.map((value, stat) => `${crewData.specialLetters[stat]}${value}`).join(' ');
+                const conditions = member.alive ? (crew.conditions(member).join(', ') || crewData.healthy) : text.crewDead;
+                return `<li class="member${member.alive ? '' : ' dead'}"><canvas class="portrait" width="16" height="16" data-index="${index}"></canvas>` +
+                    `<div class="member-info"><div class="member-name">${escapeHtml(info.name)} <span class="dim">${member.alive ? crew.healthWord(member.health) : ''}</span></div>` +
+                    `<div class="member-detail">${escapeHtml(conditions)}${member.rads ? ` · Rads ${member.rads}` : ''}</div>` +
+                    `<div class="member-detail dim">${escapeHtml(info.description)} <span class="special">${special}</span></div></div>` +
+                    (member.alive ? `<div class="treat"><button type="button" class="step" data-treat="stimpak" data-index="${index}">Stimpak</button>` +
+                        `<button type="button" class="step" data-treat="radaway" data-index="${index}">RadAway</button></div>` : '') +
+                    '</li>';
+            }).join('');
+
+            element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.crewHeading)}</h1>` +
+                `<div class="caps">Stimpaks ${state.stimpaks} · RadAway ${state.radaway}</div>` +
+                '<button class="back" data-back type="button">Back</button></header>' +
+                (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
+                `<ul class="panel-body roster">${rows}</ul>`;
+
+            element.querySelectorAll('canvas.portrait').forEach((portrait) => {
+                const index = Number(portrait.dataset.index);
+                drawFrame(portrait.getContext('2d'), 'portraits', 16, 16, state.crew[index].alive ? index : index + crew.count, 0, 0);
+            });
+
+            element.querySelectorAll('[data-treat]').forEach((button) => button.addEventListener('click', () => {
+                const index = Number(button.dataset.index);
+                const member = state.crew[index];
+                const name = crew.members[index].name;
+
+                if (button.dataset.treat === 'stimpak') {
+                    if (member.health === rules.maxHealth && !member.injured) {
+                        message = withName(text.msgStimpakNotNeeded, name);
+                    } else if (state.stimpaks > 0) {
+                        --state.stimpaks;
+                        member.injured = false;
+                        crew.changeHealth(member, crew.stimpakHeal(state), member.cause);
+                        message = withName(text.msgStimpakUsed, name);
+                    } else {
+                        message = text.msgNoStimpaks;
+                    }
+                } else if (member.rads === 0) {
+                    message = withName(text.msgRadawayNotNeeded, name);
+                } else if (state.radaway > 0) {
+                    --state.radaway;
+                    member.rads = Math.max(member.rads - rules.radawayRads, 0);
+                    if (member.rads < rules.radsMild) member.radWarned = false;
+                    message = withName(text.msgRadawayUsed, name);
+                } else {
+                    message = text.msgNoRadaway;
+                }
+
+                audio.play('select');
+                draw();
+            }));
+        };
+
+        draw();
+    }, { back: () => null });
+}
+
+async function paceAndRations(state) {
+    const which = await ui.choose({
+        heading: text.menuPaceRations,
+        back: true,
+        options: [
+            { label: text.menuPace, description: text.currently + rules.paces[state.pace].name },
+            { label: text.menuRations, description: text.currently + rules.rations[state.rations].name },
+        ],
+    });
+
+    if (which === 0) {
+        const choice = await ui.choose({
+            heading: text.menuPace, back: true, selected: state.pace,
+            options: rules.paces.map((pace) => ({ label: pace.name, description: pace.description })),
+        });
+        if (choice >= 0) state.pace = choice;
+    } else if (which === 1) {
+        const choice = await ui.choose({
+            heading: text.menuRations, back: true, selected: state.rations,
+            options: rules.rations.map((ration) => ({ label: ration.name, description: ration.description })),
+        });
+        if (choice >= 0) state.rations = choice;
+    }
+}
+
+// Runs the journey until it ends one way or another
+async function trail(state) {
+    let message = '';
+    audio.music('long15');
+
+    while (true) {
+        save.store(state);
+        const action = await trailMenu(state, message);
+        let result = null;
+        message = '';
+
+        if (action === 'continue') {
+            result = await travel(state);
+        } else if (action === 'supplies') {
+            await suppliesScreen(state);
+        } else if (action === 'crew') {
+            await crewScreen(state);
+        } else if (action === 'pace') {
+            await paceAndRations(state);
+        } else if (action === 'rest') {
+            result = await rest(state);
+        }
+
+        if (!result) continue;
+
+        message = result.message;
+        await announceDeaths(state);
+
+        if (result.reachedLandmark) {
+            const place = landmarks[result.landmark];
+
+            if (result.result === 'arrived') {
+                audio.music(null);
+                audio.play('victory');
+            } else {
+                audio.play('arrive');
+            }
+
+            await ui.pages(place.name, place.arrival);
+
+            if (place.town && result.result !== 'arrived') {
+                await town(state, result.landmark, false);
+                audio.music('long15');
+            }
+        }
+
+        if (result.event >= 0) {
+            await runEvent(ui, audio, state, result.event);
+            await announceDeaths(state);
+        }
+
+        const status = result.result === 'arrived' ? 'arrived' : checkStatus(state);
+
+        if (status !== 'traveling') return status;
+    }
+}
+
+// ---- Endings ------------------------------------------------------------------------------
+
+async function ending(state, result) {
+    if (result === 'arrived') {
+        let survivors = 0;
+        let health = 0;
+
+        for (const member of state.crew) {
+            if (member.alive) {
+                survivors += rules.scorePerSurvivor;
+                health += member.health * rules.scorePerHealth;
+            }
+        }
+
+        // Whatever's left in the wagon sells at New Vegas prices
+        const vegas = landmarks[landmarks.length - 1];
+        const cargo = state.goods.reduce((total, crates, index) =>
+            total + (vegas.goods && vegas.goods[index] ? crates * crew.barterSellPrice(vegas.goods[index]) : 0), 0);
+        const rows = [
+            ['Caps', state.caps], ['Cargo sold in Vegas', cargo], ['Crew alive', survivors], ['Crew health', health],
+            ['Brahmin', state.brahmin * rules.scorePerBrahmin],
+            ['Supplies left', state.parts * rules.scorePerSparePart + state.stimpaks * rules.scorePerStimpak],
+            ['Speed bonus', Math.max(rules.scoreTargetDays - state.day, 0) * rules.scorePerDaySaved],
+        ];
+        const total = rows.reduce((sum, [, points]) => sum + points, 0);
+        const html = `<header class="panel-head"><h1>${escapeHtml(text.scoreHeading)}</h1><div class="caps">${state.day - 1} days on the trail</div></header>` +
+            `<div class="panel-body"><dl class="status score">${rows.map(([label, points]) => `<div><dt>${label}</dt><dd>${points}</dd></div>`).join('')}` +
+            `<div class="total"><dt>Final score</dt><dd>${total}</dd></div></dl></div>` +
+            `<footer class="panel-foot"><button type="button" class="continue" data-first>${escapeHtml(text.playAgain)} ›</button></footer>`;
+        await ui.screen(html, (element, done) => element.querySelector('.continue').addEventListener('click', () => done()));
+    } else {
+        audio.music(null);
+        audio.play('toll');
+        const page = { died: text.died, stranded: text.stranded, noBrahmin: text.noBrahmin }[result] || text.died;
+        await ui.pages(page.heading, `${page.body}\n\n${dateText(state.day - 1)}, mile ${state.miles}, on the road to New Vegas.`);
+    }
+}
+
+// ---- The whole game ----------------------------------------------------------------------
+
+export async function run() {
+    while (true) {
+        const resume = await title();
+        let state = resume ? await save.load() : null;
+
+        if (!state) {
+            state = newCaravan();
+            await intro();
+            await traits(state);
+            await town(state, 0, true);
+        }
+
+        const result = await trail(state);
+
+        // The journey is over, one way or another: no continuing from here
+        await save.erase();
+        await ending(state, result);
+    }
+}

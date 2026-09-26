@@ -1,0 +1,169 @@
+/*
+ * GAME TEXT
+ *
+ * Everything the game says, apart from the route (trail.js), the crew
+ * (crew.js), the stores (store.js, market.js), the pace and ration choices
+ * (rules.js), and the random events (events.txt).
+ *
+ * Long text wraps by itself. Put \n where you want a line break, or \n\n for
+ * a blank line between paragraphs.
+ */
+
+// ---- Title screen ---------------------------------------------------------
+
+export const titleContinue = "Continue journey";
+export const titleNew = "New journey";
+export const titleFooter = "Fan project. Not for sale.";
+export const titleTapToStart = "Tap to start";
+
+// ---- Intro (one entry per screen: a heading, then the body) ---------------
+
+export const intro = [
+    {
+        heading: "The Long 15",
+        body: "The year is 2281. The New California Republic has pushed east across the desert, " +
+            "and the road that carries it is Interstate 15: the Long 15.\n\n" +
+            "Every cap in the west seems to be rolling toward one place. New Vegas.",
+    },
+    {
+        heading: "Your Caravan",
+        body: "You have a wagon, four hired hands, and 800 caps.\n\n" +
+            "It's 420 miles from Shady Sands to the Strip. Raiders, Legion scouts, and things with " +
+            "too many legs are waiting in between.",
+    },
+    {
+        heading: "The Plan",
+        body: "Stock up here in Shady Sands, then head south past the ruins of Necropolis to the Hub. " +
+            "From there the Long 15 runs east across the Mojave to New Vegas.\n\n" +
+            "A good crew can make it in about thirty days.",
+    },
+];
+
+// ---- Traits (chosen before the store) -------------------------------------
+
+export const traitsHeading = "Choose a Trait";
+export const traitWild = "Wild Wasteland";
+export const traitWildDescription =
+    "Unleashes the most bizarre and silly elements of post-apocalyptic America. Not for the faint " +
+    "of heart or the easily irritated.";
+export const traitNone = "No trait";
+export const traitNoneDescription = "The wasteland, played straight.";
+
+// ---- Towns ----------------------------------------------------------------
+
+export const townSupplies = "Buy supplies";
+export const townTrade = "Trade goods";
+export const townRepair = "Repair the wagon";
+export const townDoctor = "See a doctor";
+export const townLeave = "Move on";
+export const townStart = "Hit the trail";
+
+export const townSuppliesTip = "Food, water, brahmin, and the rest. Prices here: {n}%.";
+export const townTradeTip = "Buy cargo cheap and sell it where it's dear. Cargo: {n}.";
+export const townRepairTip = "Wagon condition: {n}%. A full repair costs {cost} caps.";
+export const townRepairDone = "Good as new.";
+export const townRepairNone = "The wagon doesn't need any work.";
+export const townDoctorTip = "Heals the crew and cures injuries and sickness. Cost: {cost} caps.";
+export const townDoctorDone = "The doctor patches everyone up.";
+export const townDoctorNone = "Nobody needs a doctor right now.";
+export const townCantAfford = "You can't afford that.";
+export const townLeaveTip = "Back on the road.";
+export const townStartTip = "Head for New Vegas. Make sure you have brahmin, food, and water.";
+export const townNeedBrahmin = "You need at least one brahmin to pull the wagon.";
+
+// ---- Supply store and trade -----------------------------------------------
+
+export const storeHeading = "Supplies";
+export const storeReturnTip = "Tap − to put back anything you bought on this visit.";
+export const tradeHeading = "Trade Goods";
+export const tradeFull = "The wagon is full. More brahmin, more room.";
+export const tradeNotHere = "Nobody here trades in that.";
+export const done = "Done";
+
+// ---- On the trail ---------------------------------------------------------
+
+export const menuContinue = "Continue on the trail";
+export const menuSupplies = "Check supplies";
+export const menuCrew = "Check on crew";
+export const menuPaceRations = "Pace and rations";
+export const menuPace = "Change pace";
+export const menuRations = "Change rations";
+export const menuRest = "Rest for a day";
+export const currently = "Currently: ";
+export const travelingHint = "Tap to stop";
+export const cardOk = "OK";
+
+export const healthWords = ["Good", "Fair", "Poor", "Very poor"];
+export const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// Messages after a day, shown as banners over the scene
+export const msgRested = "Your crew rests for a day.";
+export const msgNoFood = "Out of food. The crew is starving.";
+export const msgNoWater = "Out of water. The crew is parched.";
+export const msgWagonFixed = "A wheel cracked. You fit a spare.";
+export const msgWeaker = "Your crew is getting weaker.";
+
+// ---- Crew screen ----------------------------------------------------------
+
+export const crewHeading = "Crew";
+export const crewDead = "Dead";
+export const treatStimpak = "Use a Stimpak";
+export const treatRadaway = "Use RadAway";
+export const treatStimpakDescription = "You have {n}. Heals health and treats injuries.";
+export const treatRadawayDescription = "You have {n}. Flushes radiation out of the body.";
+export const msgStimpakUsed = "{name} feels better.";
+export const msgRadawayUsed = "{name}'s rads are down.";
+export const msgNoStimpaks = "You don't have any Stimpaks.";
+export const msgNoRadaway = "You don't have any RadAway.";
+export const msgStimpakNotNeeded = "{name} doesn't need one.";
+export const msgRadawayNotNeeded = "{name} has no rads to flush.";
+
+// ---- Random events --------------------------------------------------------
+
+export const eventPrompt = "What do you do?";
+export const eventDaysLost = "{n} days lost";
+export const eventDayLost = "1 day lost";
+
+// How each supply is named after an event, e.g. "Ammo −20"
+export const effectNames = {
+    caps: "Caps", food: "Food", water: "Water", ammo: "Ammo", stimpaks: "Stimpaks", radaway: "RadAway",
+    brahmin: "Brahmin", parts: "Spare parts", wagon: "Wagon", health: "Crew health", miles: "Miles",
+    hurt: "Health", rads: "Rads",
+};
+
+// How each supply is named when a choice needs it: one, then more than one
+export const needNames = {
+    caps: ["cap", "caps"], food: ["lb of food", "lb of food"], water: ["bottle of water", "bottles of water"],
+    ammo: ["round of ammo", "rounds of ammo"], stimpaks: ["Stimpak", "Stimpaks"], radaway: ["RadAway", "RadAway"],
+    brahmin: ["brahmin", "brahmin"], parts: ["spare part", "spare parts"],
+};
+
+export const needsPrefix = "You need ";
+export const needsSpecial = "Nobody has {stat} {n}";
+
+// ---- Supplies screen ------------------------------------------------------
+
+export const suppliesHeading = "Supplies";
+
+// ---- Endings --------------------------------------------------------------
+
+export const died = {
+    heading: "Here Lies the Caravan",
+    body: "The wasteland finally caught up with you. Whoever's left of your crew splits the cargo and " +
+        "scatters, and the traffic on the Long 15 rolls right past your grave.",
+};
+
+export const stranded = {
+    heading: "The Wagon Is Dead",
+    body: "The axle split and you had no parts to fix it. Your crew scattered on foot, and your " +
+        "cargo went to the first raider who found it.",
+};
+
+export const noBrahmin = {
+    heading: "Nothing to Pull the Wagon",
+    body: "Your last brahmin is gone, and a wagon doesn't pull itself. You sell what you can carry " +
+        "to the next caravan that passes and walk the rest of the way with empty pockets.",
+};
+
+export const scoreHeading = "Journey's End";
+export const playAgain = "Back to the title";

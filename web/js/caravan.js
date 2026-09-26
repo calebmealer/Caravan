@@ -1,0 +1,174 @@
+// The caravan's state (supplies, crew, position) and what happens to it each day.
+
+import * as rules from '../data/rules.js';
+import * as text from '../data/text.js';
+import { landmarks } from '../data/trail.js';
+import { goods } from '../data/market.js';
+import * as crew from './crew.js';
+import { pickEvent } from './events.js';
+import { rand, randRange } from './util.js';
+
+export const trailLength = landmarks[landmarks.length - 1].mile;
+
+export function newCaravan() {
+    return {
+        day: 1,
+        miles: 0,
+        nextLandmark: 1,                // index into landmarks
+        crew: crew.members.map(() => crew.newMember()),
+        caps: rules.startingCaps,
+        food: 0,                        // pounds
+        water: 0,                       // bottles
+        ammo: 0,
+        stimpaks: 0,
+        radaway: 0,
+        brahmin: 0,
+        parts: 0,
+        wagon: 100,                     // condition, 0 to 100
+        goods: goods.map(() => 0),      // crates of each trade good
+        pace: rules.defaultPace,
+        rations: rules.defaultRations,
+        wildWasteland: false,
+        memories: {},                   // choices events remember, set with "sets:"
+        eventSeen: {},
+        eventGap: {},                   // events left before each one can happen again
+    };
+}
+
+export const milesToNextLandmark = (state) => landmarks[state.nextLandmark].mile - state.miles;
+
+export function dailyMiles(state) {
+    const speed = rules.brahminSpeedPercent[Math.min(state.brahmin, 3)];
+    let miles = Math.floor(rules.paces[state.pace].miles * speed / 100);
+
+    if (miles > 0) {
+        miles += randRange(-rules.dailyMilesWobble, rules.dailyMilesWobble + 1);
+    }
+
+    return Math.max(miles, 0);
+}
+
+// Uses a spare part if the wagon has broken down. Returns true if it did.
+export function fixWagon(state) {
+    if (state.wagon > 0) return false;
+
+    state.wagon = 0;
+
+    if (state.parts === 0) return false;
+
+    --state.parts;
+    state.wagon = 100;
+    return true;
+}
+
+// Whether the journey can go on: 'traveling', or how it ended
+export function checkStatus(state) {
+    if (!state.crew[0].alive || crew.living(state) === 0) return 'died';
+    if (state.wagon <= 0) return 'stranded';
+    if (state.brahmin <= 0) return 'noBrahmin';
+    return 'traveling';
+}
+
+// Moves the caravan through one day, either traveling or resting
+export function advanceDay(state, resting) {
+    const result = {
+        message: '', icon: null, stop: false, reachedLandmark: false, landmark: 0, event: -1, death: false,
+        result: 'traveling',
+    };
+    const pace = rules.paces[state.pace];
+    const ration = rules.rations[state.rations];
+    const oldLevel = crew.healthLevel(crew.averageHealth(state));
+
+    // Eating and drinking
+    const mouths = crew.living(state);
+    const foodNeeded = mouths * ration.food;
+    const waterNeeded = mouths * (resting ? 1 : pace.water);
+    const starving = state.food < foodNeeded;
+    const parched = state.water < waterNeeded;
+    const foodJustRanOut = starving && state.food > 0;
+    const waterJustRanOut = parched && state.water > 0;
+    state.food = Math.max(state.food - foodNeeded, 0);
+    state.water = Math.max(state.water - waterNeeded, 0);
+
+    if (resting) result.message = text.msgRested;
+
+    // Everyone's health, one by one
+    const health = crew.dailyHealth(state, resting, starving, parched);
+
+    if (crew.healthLevel(crew.averageHealth(state)) > oldLevel) {
+        Object.assign(result, { message: text.msgWeaker, icon: 'weak', stop: true });
+    }
+
+    if (starving) {
+        Object.assign(result, { message: text.msgNoFood, icon: 'food' });
+        result.stop = result.stop || foodJustRanOut;
+    }
+
+    if (parched) {
+        Object.assign(result, { message: text.msgNoWater, icon: 'water' });
+        result.stop = result.stop || waterJustRanOut;
+    }
+
+    if (health.message) {
+        Object.assign(result, { message: health.message, icon: health.icon, stop: true });
+    }
+
+    if (state.crew.some((member) => member.justDied)) {
+        result.death = true;
+        result.stop = true;
+    }
+
+    // Moving and wagon wear
+    if (!resting) {
+        state.wagon -= pace.wagonWear;
+
+        if (fixWagon(state)) {
+            Object.assign(result, { message: text.msgWagonFixed, icon: 'wagon', stop: true });
+        }
+    }
+
+    if (!resting && checkStatus(state) === 'traveling') {
+        const miles = Math.min(dailyMiles(state), milesToNextLandmark(state));
+        state.miles += miles;
+
+        if (milesToNextLandmark(state) === 0) {
+            result.reachedLandmark = true;
+            result.landmark = state.nextLandmark;
+            result.stop = true;
+
+            if (state.nextLandmark === landmarks.length - 1) {
+                result.result = 'arrived';
+            } else {
+                ++state.nextLandmark;
+            }
+        }
+    }
+
+    if (result.result === 'arrived') {
+        // Reaching New Vegas on your last legs still counts
+        const you = state.crew[0];
+
+        if (you.justDied) {
+            Object.assign(you, { alive: true, justDied: false, health: 1 });
+        }
+    } else {
+        result.result = checkStatus(state);
+    }
+
+    if (result.result !== 'traveling') result.stop = true;
+
+    // A chance of a random event on an ordinary travel day
+    if (!resting && !result.stop && rand(100) < rules.eventChance) {
+        result.event = pickEvent(state);
+        result.stop = result.event >= 0;
+    }
+
+    ++state.day;
+    return result;
+}
+
+export function cargoUsed(state) {
+    return state.goods.reduce((total, crates) => total + crates, 0);
+}
+
+export const cargoCapacity = (state) => state.brahmin * rules.cargoPerBrahmin;

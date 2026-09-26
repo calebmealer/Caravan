@@ -1,0 +1,92 @@
+/*
+ * THE ROUTE
+ *
+ * Every stop on the trail, in order, from the start to the destination.
+ * Rename stops, rewrite their text, change distances, or add and remove stops.
+ * Keep them in order of miles, first at 0 and last at the finish.
+ *
+ * Each stop has:
+ *   name      shown on screen (keep it under about 20 characters)
+ *   mile      how far from the start
+ *   town      true for towns you can trade in, false for sights
+ *   arrival   shown when the caravan arrives. Write as much as you like.
+ *             Put \n where you want a line break, \n\n between paragraphs.
+ *   art       which landmark picture shows on the horizon as you approach
+ *             (the order of the pictures in assets/img/landmarks.png)
+ *
+ * Towns also have:
+ *   supplies  supply prices in percent: 100 is normal, 130 is 30% dearer
+ *   goods     the price of each trade good, in the order listed in market.js:
+ *             hides, medicine, scrap, books, moonshine. 0 means the town
+ *             doesn't trade in it. Selling gets you less (see rules.js).
+ *             At New Vegas, anything left in the wagon sells at its prices.
+ */
+
+export const landmarks = [
+    {
+        name: "Shady Sands",
+        mile: 0,
+        town: true,
+        art: 0,
+        arrival: "The capital of the New California Republic, grown from a walled farming village into the biggest city in the west.",
+        supplies: 100,
+        goods: [8, 30, 12, 20, 0],
+    },
+    {
+        name: "Necropolis",
+        mile: 95,
+        town: false,
+        art: 1,
+        arrival: "The ruins of Necropolis, the old ghoul city, lie half-buried in sand. Most of the ghouls moved on long ago.\n\nThe few who stayed don't like visitors, and they aren't shy about saying so.",
+    },
+    {
+        name: "The Hub",
+        mile: 170,
+        town: true,
+        art: 2,
+        arrival: "The Hub, the oldest trading town in the west. Caravan houses have run their business from here since before the NCR had a flag.\n\nWater merchants, gun runners, and brahmin barons all haggle in the same dusty streets.",
+        supplies: 110,
+        goods: [10, 35, 10, 24, 12],
+    },
+    {
+        name: "Baker",
+        mile: 235,
+        town: false,
+        art: 3,
+        arrival: "The ruins of Baker sit at the edge of a dry lake. The town's giant thermometer is still standing, its dial stuck at 134 degrees.\n\nNobody has ever checked whether it's broken.",
+    },
+    {
+        name: "Mojave Outpost",
+        mile: 300,
+        town: true,
+        art: 4,
+        arrival: "Two giant statues of NCR Rangers shake hands over the highway, marking the border of the Mojave.\n\nThe outpost is crowded with troopers, prospectors, and caravaners who turned back. Some of them warn you about what's ahead.",
+        supplies: 140,
+        goods: [14, 60, 15, 26, 20],
+    },
+    {
+        name: "Primm",
+        mile: 345,
+        town: true,
+        art: 5,
+        arrival: "Primm was built for gamblers passing through. Now its hotels hold whoever can defend them.\n\nA rusted roller coaster twists around the Bison Steve Hotel, and the townsfolk watch the road for escaped convicts.",
+        supplies: 125,
+        goods: [16, 45, 20, 30, 24],
+    },
+    {
+        name: "Sloan",
+        mile: 385,
+        town: false,
+        art: 6,
+        arrival: "The quarry town of Sloan is quiet. The workers left when something moved into the quarry.\n\nSmart travelers keep their voices down and their wheels on the road.",
+    },
+    {
+        name: "New Vegas",
+        mile: 420,
+        town: true,
+        art: 7,
+        arrival: "The lights of the Strip rise out of the desert, still glowing after two hundred years.\n\nYou roll your wagon through the gates of Freeside with whatever you have left. You made it to New Vegas.",
+        supplies: 150,
+        goods: [24, 50, 18, 48, 30],
+    },
+];

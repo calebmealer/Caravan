@@ -1,0 +1,182 @@
+/*
+ * GAME RULES AND BALANCE
+ *
+ * The numbers that decide how hard the trail is. Change them and reload the
+ * game to try a different balance. The pace and ration lists also hold the
+ * names and descriptions players see when choosing them.
+ */
+
+// ---- Starting out ---------------------------------------------------------
+
+export const startingCaps = 800;
+
+// The date the caravan leaves Shady Sands. New Vegas begins on October 19,
+// 2281, so a thirty-day trip from here arrives just before it.
+export const startYear = 2281;
+export const startMonth = 9;
+export const startDay = 15;
+
+// ---- Time -----------------------------------------------------------------
+
+// How long one day on the trail takes on screen, in seconds. The sky goes
+// through a full day and night in this time.
+export const daySeconds = 2;
+
+// How long the campfire scene shows when the crew rests (a tap skips it).
+export const restSeconds = 3.5;
+
+// Random wobble in miles traveled each day (plus or minus this many).
+export const dailyMilesWobble = 2;
+
+// Chance of a random event on each travel day, in percent.
+// The events themselves are written in events.txt.
+export const eventChance = 25;
+
+// An event can't happen again until this many other events have happened.
+export const eventRepeatGap = 3;
+
+// Chance of weather on each travel day, in percent. Weather is only for looks.
+export const dustChanceCalifornia = 10;
+export const dustChanceMojave = 25;
+export const heatChanceMojave = 30;
+export const mojaveMile = 300;
+
+// ---- Pace -----------------------------------------------------------------
+// miles:       miles per day with 3 or more brahmin
+// healthCost:  crew health lost per day
+// wagonWear:   wagon condition lost per day (the wagon starts at 100)
+// water:       bottles each crew member drinks per day
+
+export const paces = [
+    { name: "Steady", description: "An easy pace with plenty of breaks. About thirty days to New Vegas.",
+      miles: 16, healthCost: 0, wagonWear: 1, water: 1 },
+    { name: "Strenuous", description: "Push from dawn to dusk. Faster, but the crew and the wagon feel it.",
+      miles: 20, healthCost: 3, wagonWear: 2, water: 1 },
+    { name: "Grueling", description: "March through the heat of the day. Fast, thirsty, and dangerous.",
+      miles: 25, healthCost: 7, wagonWear: 4, water: 2 },
+];
+
+export const defaultPace = 0;
+
+// ---- Rations --------------------------------------------------------------
+// food:        pounds each crew member eats per day
+// healthCost:  crew health lost per day
+
+export const rations = [
+    { name: "Filling", description: "Three square meals of iguana on a stick. Keeps the crew strong.",
+      food: 3, healthCost: 0 },
+    { name: "Meager", description: "Small meals. The crew grumbles, but it stretches the food.",
+      food: 2, healthCost: 2 },
+    { name: "Bare bones", description: "A few bites of jerky a day. Nobody stays healthy on this for long.",
+      food: 1, healthCost: 5 },
+];
+
+export const defaultRations = 1;
+
+// ---- Brahmin --------------------------------------------------------------
+// Percent of full speed with 0, 1, 2, and 3 or more brahmin.
+
+export const brahminSpeedPercent = [0, 60, 80, 100];
+
+// ---- Health ---------------------------------------------------------------
+// Each crew member's health runs from 0 (dead) to 100.
+
+export const maxHealth = 100;
+export const dailyRecovery = 3;        // health gained each day, before costs
+export const restRecovery = 8;         // health gained on a rest day instead
+export const starvingCost = 12;        // lost each day with no food
+export const dehydrationCost = 18;     // lost each day with no water
+
+// The lowest health for each word: Good, Fair, Poor (below that: Very poor)
+export const healthGood = 80;
+export const healthFair = 55;
+export const healthPoor = 30;
+
+// ---- Conditions -----------------------------------------------------------
+// cost:     health lost per day while someone has the condition
+// recover:  chance in percent each day of getting over it (travel / resting)
+
+export const injuryCost = 3;
+export const injuryRecover = 8;
+export const injuryRecoverResting = 25;
+
+export const sicknessCost = 4;
+export const sicknessRecover = 12;
+export const sicknessRecoverResting = 30;
+
+export const addictionCost = 2;
+export const addictionRecover = 4;
+export const addictionRecoverResting = 6;
+
+// Chance each person falls sick on a given day, in tenths of a percent
+// (10 = 1%). Added together when several apply.
+export const sicknessChance = 6;
+export const sicknessChanceBareBones = 10;
+export const sicknessChanceGrueling = 10;
+export const sicknessChanceDehydrated = 25;
+
+// ---- Radiation ------------------------------------------------------------
+// Rads build up from events and never wear off on their own; RadAway
+// removes them. Health lost per day at each level of rad sickness:
+
+export const radsMild = 200;           // rad sick from here...
+export const radsMildCost = 1;
+export const radsSevere = 400;
+export const radsSevereCost = 3;
+export const radsCritical = 600;
+export const radsCriticalCost = 6;
+export const radsFatal = 1000;         // ...and dead at this many
+
+// ---- Sound ----------------------------------------------------------------
+// Volumes in percent.
+
+export const musicVolume = 60;
+export const soundVolume = 80;
+
+// ---- Towns and trading ----------------------------------------------------
+
+// Selling a trade good gets you this percent of the town's price.
+export const sellPercent = 80;
+
+// Crates of trade goods each brahmin can haul.
+export const cargoPerBrahmin = 10;
+
+// Caps per point of wagon condition to have it repaired in town.
+export const repairCost = 2;
+
+// Caps per crew member to see a town doctor, and what the doctor does:
+// heals this much health and cures injuries and sickness.
+export const doctorCost = 20;
+export const doctorHeal = 30;
+
+// ---- S.P.E.C.I.A.L. -------------------------------------------------------
+
+// Stats above or below this count for or against you.
+export const specialAverage = 5;
+
+// Each point of your Charisma above average takes this percent off store
+// prices and adds it to what you get for selling (and the reverse below average).
+export const charismaDiscount = 4;
+
+// Each point of the crew's best Intelligence above average adds this much to
+// a Stimpak's healing.
+export const intelligenceHealBonus = 3;
+
+// Each point of someone's Endurance above average lowers their daily chance
+// of falling sick by this much (in tenths of a percent, like sicknessChance).
+export const enduranceSicknessBonus = 1;
+
+// ---- Medicine -------------------------------------------------------------
+
+export const stimpakHeal = 25;         // also cures injuries
+export const radawayRads = 250;        // rads removed per dose
+
+// ---- Score ----------------------------------------------------------------
+
+export const scorePerSurvivor = 100;
+export const scorePerHealth = 1;       // per point of health, per survivor
+export const scorePerBrahmin = 50;
+export const scorePerSparePart = 20;
+export const scorePerStimpak = 25;
+export const scoreTargetDays = 35;     // each day faster than this...
+export const scorePerDaySaved = 20;    // ...is worth this many points

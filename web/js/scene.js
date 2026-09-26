@@ -1,0 +1,481 @@
+// The animated scene: the caravan crossing the wasteland (or camped around a
+// fire), drawn as pixel art on a 432x200 canvas, with the HUD, crew cards,
+// banners, and speech bubbles as crisp text on top.
+
+import * as rules from '../data/rules.js';
+import * as text from '../data/text.js';
+import * as crewData from '../data/crew.js';
+import { landmarks } from '../data/trail.js';
+import { images, drawFrame } from './assets.js';
+import { dateOn } from './calendar.js';
+import * as crew from './crew.js';
+import { milesToNextLandmark, dailyMiles } from './caravan.js';
+import { escapeHtml, pick, rand, randRange } from './util.js';
+
+export const WIDTH = 432;
+export const HEIGHT = 200;
+const BG_WIDTH = 512;
+
+// How fast each layer scrolls, in pixels per second. Farther layers move slower.
+const SPEEDS = { sky: 5, mid: 21, near: 66, front: 114 };
+
+// Kept between scenes so the scenery picks up where it left off
+const scroll = { sky: 0, mid: 0, near: 0, front: 0 };
+
+// Where the caravan stands while traveling (top-left corners)
+const WAGON = { x: 150, y: 126 };
+const BRAHMIN = [{ x: 211, y: 127 }, { x: 233, y: 124 }, { x: 255, y: 127 }];
+const CREW_X = [102, 294, 246, 122, 142];      // centers, in crew.js order
+const CREW_Y = 136;
+const CREW_FRAMES = 4;
+
+// Where everything stands at camp
+const CAMP_FIRE = { x: 220, y: 134 };
+const CAMP_WAGON = { x: 92, y: 126 };
+const CAMP_CREW_X = [206, 262, 280, 186, 248];
+const CAMP_CREW_Y = [0, -2, -4, 3, 5];
+const CAMP_BRAHMIN_X = [318, 342, 296];
+
+// Landmarks appear on the horizon this many miles out, and grow as you approach
+const LANDMARK_RANGE = 40;
+const LANDMARK_ARRIVAL_X = 250;
+const LANDMARK_PIXELS_PER_MILE = 4;
+const LANDMARK_BASE_Y = 120;
+
+const STARS = [
+    [12, 8], [40, 30], [66, 12], [92, 44], [118, 20], [146, 6], [170, 36], [198, 16], [224, 48], [250, 10],
+    [276, 28], [300, 8], [326, 40], [350, 18], [378, 34], [404, 10], [424, 42], [30, 58], [134, 62], [210, 66],
+    [290, 60], [370, 64], [58, 74], [314, 76],
+];
+
+const CLOUD_STARTS = [[20, 26, 0, 4], [120, 14, 1, 7], [220, 32, 1, 5], [320, 20, 0, 6], [400, 40, 1, 4]];
+
+// The sky through one day: when (percent of the day), the tint color, and its strength
+const SKY_KEYS = [
+    { time: 0, color: [16, 24, 80], strength: 55 },
+    { time: 10, color: [240, 112, 48], strength: 30 },
+    { time: 20, color: [0, 0, 0], strength: 0 },
+    { time: 62, color: [0, 0, 0], strength: 0 },
+    { time: 74, color: [240, 96, 48], strength: 35 },
+    { time: 84, color: [16, 24, 80], strength: 55 },
+    { time: 100, color: [16, 24, 80], strength: 55 },
+];
+
+const WEATHER_TINTS = { dust: { color: [184, 152, 104], strength: 30 }, heat: { color: [248, 232, 160], strength: 15 } };
+const CAMP_TINT = { color: [72, 40, 136], strength: 52 };
+
+const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak: 5 };
+
+function skyTint(percent) {
+    let index = 0;
+
+    while (SKY_KEYS[index + 1].time < percent) ++index;
+
+    const from = SKY_KEYS[index];
+    const to = SKY_KEYS[index + 1];
+    const progress = (percent - from.time) / Math.max(to.time - from.time, 1);
+
+    // Fading from or to no tint keeps the other end's color instead of blending to black
+    const colorFrom = from.strength ? from.color : to.color;
+    const colorTo = to.strength ? to.color : from.color;
+    return {
+        color: colorFrom.map((channel, i) => channel + (colorTo[i] - channel) * progress),
+        strength: from.strength + (to.strength - from.strength) * progress,
+    };
+}
+
+function combine(time, weather) {
+    if (!weather) return time;
+
+    const total = time.strength + weather.strength;
+    return {
+        color: time.color.map((channel, i) => (channel * time.strength + weather.color[i] * weather.strength) / total),
+        strength: Math.min(time.strength + weather.strength * (100 - time.strength) / 100, 80),
+    };
+}
+
+const u = (n) => `calc(var(--u) * ${n})`;
+
+export class Scene {
+    // options.camp: the crew around a campfire at night, with no HUD
+    // options.logo: draw the title logo at the top
+    constructor(canvas, hud, state, options = {}) {
+        this.canvas = canvas;
+        this.context = canvas.getContext('2d');
+        this.context.imageSmoothingEnabled = false;
+        this.world = document.createElement('canvas');
+        this.world.width = WIDTH;
+        this.world.height = HEIGHT;
+        this.worldContext = this.world.getContext('2d');
+        this.worldContext.imageSmoothingEnabled = false;
+        this.hud = hud;
+        this.camp = Boolean(options.camp);
+        this.logo = Boolean(options.logo);
+        this.time = 0;
+        this.dayProgress = 0;
+        this.weather = null;
+        this.motes = [];
+        this.sparks = [0, 1, 2, 3, 4].map((index) => ({ y: CAMP_FIRE.y + 8 - index * 9, x: 0 }));
+        this.clouds = CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x, y, shape, speed }));
+        this.bannerTime = 0;
+        this.bubbleTime = 0;
+        this.bubbleWait = 1.5;
+        this.lines = [];
+        this.state = state;
+        this.buildHud();
+        this.newDay(state);
+    }
+
+    // ---- The HUD, crew cards, banners, and bubbles (crisp text over the canvas) --------
+
+    buildHud() {
+        const hud = this.hud;
+        hud.innerHTML = '';
+        hud.hidden = false;
+
+        const make = (className, parent = hud) => {
+            const element = document.createElement('div');
+            element.className = className;
+            parent.appendChild(element);
+            return element;
+        };
+
+        this.banner = make('banner');
+        this.banner.hidden = true;
+        this.bubble = make('bubble');
+        this.bubble.hidden = true;
+
+        if (this.camp) return;
+
+        this.topLeft = make('hud-top-left');
+        this.topRight = make('hud-top-right');
+        this.nextStop = make('hud-next');
+        this.hint = make('hud-hint');
+        this.hint.textContent = text.travelingHint;
+        this.cards = make('cards');
+        this.cardElements = crew.members.map((member, index) => {
+            const card = make('card', this.cards);
+            const portrait = document.createElement('canvas');
+            portrait.width = 16;
+            portrait.height = 16;
+            portrait.className = 'portrait';
+            card.appendChild(portrait);
+            const info = make('card-info', card);
+            const name = make('card-name', info);
+            name.textContent = member.name;
+            const bar = make('bar', info);
+            const fill = make('bar-fill', bar);
+            const condition = make('card-condition', info);
+            return { card, portrait, name, fill, condition, index };
+        });
+    }
+
+    updateHud(state) {
+        if (this.camp) return;
+
+        const pace = rules.paces[state.pace].name;
+        const ration = rules.rations[state.rations].name;
+        this.topLeft.innerHTML = `<div class="hud-strong">${escapeHtml(pace)} · ${escapeHtml(ration)}</div>` +
+            `<div class="hud-dim">Day ${state.day}</div>`;
+        this.topRight.innerHTML = [['Food', `${state.food} lb`], ['Water', state.water], ['Caps', state.caps]]
+            .map(([label, value]) => `<div class="stat"><span class="hud-dim">${label}</span> <span class="hud-strong">${value}</span></div>`)
+            .join('');
+        this.nextStop.innerHTML = `<div class="next-name">${escapeHtml(landmarks[state.nextLandmark].name)} ›</div>` +
+            `<div class="hud-dim">${milesToNextLandmark(state)} miles</div>`;
+
+        for (const card of this.cardElements) {
+            const member = state.crew[card.index];
+            const context = card.portrait.getContext('2d');
+            context.clearRect(0, 0, 16, 16);
+            drawFrame(context, 'portraits', 16, 16, member.alive ? card.index : card.index + crew.count, 0, 0);
+            card.card.classList.toggle('dead', !member.alive);
+            card.fill.style.width = member.alive ? `${member.health}%` : '0%';
+            card.fill.classList.toggle('low', member.health < rules.healthPoor);
+            card.condition.textContent = member.alive ? (crew.conditions(member)[0] || text.cardOk) : text.crewDead;
+        }
+    }
+
+    // A framed message over the scene, like "Juno has come down with a fever."
+    showBanner(message, icon) {
+        if (!message) return;
+
+        this.banner.innerHTML = '';
+
+        if (icon && icon in BANNER_ICONS) {
+            const iconCanvas = document.createElement('canvas');
+            iconCanvas.width = 16;
+            iconCanvas.height = 16;
+            iconCanvas.className = 'banner-icon';
+            drawFrame(iconCanvas.getContext('2d'), 'banner_icons', 16, 16, BANNER_ICONS[icon], 0, 0);
+            this.banner.appendChild(iconCanvas);
+        }
+
+        const words = document.createElement('span');
+        words.textContent = message;
+        this.banner.appendChild(words);
+        this.banner.hidden = false;
+        this.banner.classList.remove('show');
+        void this.banner.offsetWidth;
+        this.banner.classList.add('show');
+        this.bannerTime = 3;
+    }
+
+    say(member, line) {
+        const x = this.crewX(member);
+        this.bubble.textContent = line;
+        this.bubble.style.left = u(x);
+        this.bubble.hidden = false;
+        this.bubbleTime = 2;
+    }
+
+    crewX(member) {
+        return this.camp ? CAMP_CREW_X[member] : CREW_X[member];
+    }
+
+    // ---- Each day -----------------------------------------------------------------------
+
+    newDay(state) {
+        this.state = state;
+        this.weather = null;
+        this.motes = [];
+
+        if (!this.camp) {
+            const mojave = state.miles >= rules.mojaveMile;
+
+            if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) {
+                this.weather = 'dust';
+                this.motes = Array.from({ length: 14 }, () => ({ x: rand(WIDTH), y: randRange(20, 170), speed: randRange(90, 170) }));
+            } else if (mojave && rand(100) < rules.heatChanceMojave) {
+                this.weather = 'heat';
+            }
+        }
+
+        this.landmark = landmarks[state.nextLandmark];
+        this.milesLeft = milesToNextLandmark(state);
+        this.dailyMiles = dailyMiles(state);
+
+        // What each crew member might say today, going by how they're doing
+        this.lines = state.crew.map((member) => {
+            if (!member.alive) return null;
+            if (member.sick) return crewData.say.sick;
+            if (member.dehydrated) return crewData.say.thirsty;
+            if (member.rads >= rules.radsMild) return crewData.say.radSick;
+            if (member.injured) return crewData.say.injured;
+            if (member.addicted) return crewData.say.addicted;
+            if (state.food === 0) return crewData.say.hungry;
+            if (member.health < rules.healthPoor) return crewData.say.weak;
+            return crewData.say.fine;
+        });
+
+        this.updateHud(state);
+    }
+
+    // ---- Every frame ----------------------------------------------------------------------
+
+    update(seconds, dayProgress) {
+        this.time += seconds;
+        this.dayProgress = dayProgress;
+
+        if (!this.camp) {
+            for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
+        }
+
+        for (const cloud of this.clouds) {
+            cloud.x -= cloud.speed * seconds * (this.camp ? 0.5 : 1);
+            if (cloud.x < -40) cloud.x = WIDTH + 10;
+        }
+
+        for (const mote of this.motes) {
+            mote.x -= mote.speed * seconds;
+            if (mote.x < -8) mote.x = WIDTH + 4;
+        }
+
+        for (const spark of this.sparks) {
+            spark.y -= 18 * seconds;
+            if (spark.y < CAMP_FIRE.y - 40) spark.y = CAMP_FIRE.y + 8;
+        }
+
+        if (this.bannerTime > 0) {
+            this.bannerTime -= seconds;
+            if (this.bannerTime <= 0) this.banner.hidden = true;
+        }
+
+        if (this.bubbleTime > 0) {
+            this.bubbleTime -= seconds;
+            if (this.bubbleTime <= 0) this.bubble.hidden = true;
+        } else {
+            this.bubbleWait -= seconds;
+
+            if (this.bubbleWait <= 0) {
+                this.bubbleWait = randRange(25, 55) / 10;
+                this.chatter();
+            }
+        }
+    }
+
+    // People with problems speak up more; healthy people chat now and then
+    chatter() {
+        const living = [];
+        const troubled = [];
+
+        this.lines.forEach((lines, member) => {
+            if (!lines) return;
+            living.push(member);
+            if (lines !== crewData.say.fine) troubled.push(member);
+        });
+
+        let member = -1;
+
+        if (troubled.length && rand(100) < 75) {
+            member = pick(troubled);
+        } else if (living.length && rand(100) < 50) {
+            member = pick(living);
+        }
+
+        if (member >= 0) this.say(member, pick(this.lines[member]));
+    }
+
+    render() {
+        const context = this.context;
+        const world = this.worldContext;
+        const frame = Math.floor(this.time * 60);
+        const percent = this.camp ? 92 : this.dayProgress * 100;
+        const tint = this.camp ? CAMP_TINT : combine(skyTint(percent), WEATHER_TINTS[this.weather]);
+        const tintStyle = `rgba(${tint.color.map(Math.round).join(',')},${tint.strength / 100})`;
+
+        // The sky and clouds, tinted by the time of day
+        context.clearRect(0, 0, WIDTH, HEIGHT);
+        this.drawLayer(context, 'bg_sky', scroll.sky);
+
+        for (const cloud of this.clouds) drawFrame(context, 'clouds', 32, 16, cloud.shape, cloud.x, cloud.y);
+
+        context.fillStyle = tintStyle;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+
+        // Stars, then the sun or moon on its arc (they set behind the ruins)
+        const night = this.camp || percent < 12 || percent > 80;
+
+        if (night && this.weather !== 'dust') {
+            STARS.forEach(([x, y], index) => drawFrame(context, 'star', 8, 8, (Math.floor(frame / (12 + (index % 5) * 3)) + index) % 2, x, y));
+        }
+
+        const sunrise = 8;
+        const sunset = 76;
+        const day = !this.camp && percent >= sunrise && percent < sunset;
+        const progress = day ? (percent - sunrise) / (sunset - sunrise) :
+            (((this.camp ? 60 : percent) + 100 - sunset) % 100) / (100 - sunset + sunrise);
+        drawFrame(context, 'sun_moon', 16, 16, day ? 0 : 1, 8 + progress * (WIDTH - 32), 74 - Math.sin(progress * Math.PI) * 56);
+
+        // Everything on the ground, drawn separately so it can be tinted as one
+        world.clearRect(0, 0, WIDTH, HEIGHT);
+        this.drawLayer(world, 'bg_mid', scroll.mid);
+        this.drawLandmark(world);
+        this.drawLayer(world, 'bg_near', scroll.near);
+        this.drawCaravan(world, frame);
+        this.drawLayer(world, 'bg_front', scroll.front);
+        world.globalCompositeOperation = 'source-atop';
+        world.fillStyle = tintStyle;
+        world.fillRect(0, 0, WIDTH, HEIGHT);
+        world.globalCompositeOperation = 'source-over';
+        context.drawImage(this.world, 0, 0);
+
+        if (this.camp) {
+            // The fire isn't dimmed by the night; its sparks drift up
+            drawFrame(context, 'fire', 32, 32, Math.floor(frame / 5) % 4, CAMP_FIRE.x, CAMP_FIRE.y);
+
+            this.sparks.forEach((spark, index) => {
+                const drift = ((Math.floor(frame / 8) + index * 3) % 7) - 3;
+                drawFrame(context, 'spark', 8, 8, (Math.floor(frame / 6) + index) % 2, CAMP_FIRE.x + 12 + drift, spark.y);
+            });
+        }
+
+        for (const mote of this.motes) drawFrame(context, 'dust', 8, 8, 0, mote.x, mote.y);
+
+        if (!this.camp) {
+            // The calendar and time-of-day icon in the corner
+            const date = dateOn(this.state.day);
+            drawFrame(context, 'calendar', 32, 32, date.month - 1, 3, 2);
+
+            if (date.day >= 10) {
+                drawFrame(context, 'calendar_digits', 8, 16, Math.floor(date.day / 10), 11, 15);
+                drawFrame(context, 'calendar_digits', 8, 16, date.day % 10, 19, 15);
+            } else {
+                drawFrame(context, 'calendar_digits', 8, 16, date.day, 15, 15);
+            }
+
+            const icon = percent < 6 || percent >= 80 ? 2 : (percent < 18 || percent >= 66 ? 1 : 0);
+            drawFrame(context, 'sky_icon', 16, 16, icon, 38, 6);
+        }
+
+        if (this.logo && images.logo.complete) {
+            context.drawImage(images.logo, Math.round((WIDTH - 192) / 2), 6);
+        }
+    }
+
+    drawLayer(context, name, offset) {
+        const image = images[name];
+
+        if (!image || !image.complete) return;
+
+        for (let x = -Math.round(offset); x < WIDTH; x += BG_WIDTH) context.drawImage(image, x, 0);
+    }
+
+    drawLandmark(context) {
+        if (this.camp || !this.landmark || !images.landmarks.complete) return;
+
+        const art = this.landmark.art;
+
+        if ((art + 1) * 128 > images.landmarks.height) return;
+
+        const miles = Math.max(this.milesLeft - this.dailyMiles * this.dayProgress, 0);
+
+        if (miles > LANDMARK_RANGE) return;
+
+        const scale = 1 - miles / (LANDMARK_RANGE * 2);
+        const width = Math.round(64 * scale);
+        const height = Math.round(128 * scale);
+        const x = LANDMARK_ARRIVAL_X + miles * LANDMARK_PIXELS_PER_MILE;
+        context.drawImage(images.landmarks, 0, art * 128, 64, 128, Math.round(x - width / 2), LANDMARK_BASE_Y - height, width, height);
+    }
+
+    drawCaravan(context, frame) {
+        const state = this.state;
+        const wagon = this.camp ? CAMP_WAGON : WAGON;
+        const rock = !this.camp && Math.floor(frame / 12) % 3 === 0 ? -1 : 0;
+        drawFrame(context, 'wagon', 64, 32, this.camp ? 0 : Math.floor(frame / 6) % 2, wagon.x, wagon.y + rock);
+
+        if (!this.camp) {
+            // Dust kicked up behind the wheels
+            for (let index = 0; index < 3; ++index) {
+                const age = (frame + index * 8) % 24;
+                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, WAGON.x + 10 - age, WAGON.y + 25 - age / 6);
+            }
+        }
+
+        const brahmin = Math.min(state.brahmin, 3);
+        const order = [1, 0, 2].filter((index) => index < brahmin);
+
+        for (const index of order) {
+            const spot = BRAHMIN[index];
+            const x = this.camp ? CAMP_BRAHMIN_X[index] : spot.x;
+            const pose = this.camp ? ((Math.floor(frame / 45) + index) % 3 === 0 ? 1 : 0) : (Math.floor(frame / 8) + index) % 4;
+            drawFrame(context, 'brahmin', 32, 32, pose, x, spot.y);
+        }
+
+        state.crew.forEach((member, index) => {
+            if (!member.alive) return;
+
+            if (this.camp) {
+                const x = CAMP_CREW_X[index];
+                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + 1, x - 8, CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
+            } else {
+                const step = (Math.floor(frame / 7) + index) % CREW_FRAMES;
+                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + step, CREW_X[index] - 8, CREW_Y);
+            }
+        });
+    }
+
+    destroy() {
+        this.hud.innerHTML = '';
+    }
+}

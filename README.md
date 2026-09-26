@@ -1,16 +1,42 @@
-# Fallout Caravan Trail (GBA)
+# Fallout Caravan Trail
 
-An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
-Personal fan project, not for distribution.
+An Oregon Trail-style caravan game set in the Fallout wasteland. Personal fan project, not
+for distribution. Setting: 2281, just before the events of Fallout: New Vegas.
 
-**Current phase: 8 (polish).** A title screen, music and sound effects, and saving. Outfit
-your caravan in Shady Sands, then travel the Long 15 to New Vegas through an animated scene
-with landmarks rising on the horizon. Five named crew members with S.P.E.C.I.A.L. stats,
-towns with trading, and 53 random events with stat checks and follow-ups. The game saves
-itself on the trail; choose "Continue journey" on the title screen to pick up where you
-left off. The save is erased when the journey ends, win or lose.
+Outfit your caravan in Shady Sands, then travel the Long 15 to New Vegas through an
+animated scene with landmarks rising on the horizon. Five named crew members with
+S.P.E.C.I.A.L. stats, towns with trading, and 53 random events with stat checks and
+follow-ups.
 
-Setting: 2281, just before the events of Fallout: New Vegas.
+## The phone version (current)
+
+The game now runs in a web browser, sized for a phone held sideways. It lives in `web/`
+and is published as a private claude.ai Artifact. Tap the screen once to start (this also
+turns on the sound). The game saves itself each day on the trail.
+
+Files you can edit for the phone version, no programming needed:
+
+| File | What's in it |
+|---|---|
+| `events/events.txt` | Every random event (shared with the GBA version) |
+| `web/data/crew.js` | Crew names, descriptions, S.P.E.C.I.A.L. stats, what they say |
+| `web/data/text.js` | Intro, town tips, endings, and all other screen text |
+| `web/data/trail.js` | Landmarks, their mileage, and what each town sells |
+| `web/data/store.js` | The Shady Sands store |
+| `web/data/market.js` | Trade goods |
+| `web/data/rules.js` | Balance numbers: prices, health, pace, rations, event chance |
+
+Each file has instructions at the top. The art and sound in `web/assets/` are made by
+`tools/make_web_assets.py` from the GBA art and music.
+
+To try it on a computer: run `python3 -m http.server` inside `web/` and open
+http://localhost:8000 (the page is published without its own `<html>` wrapper, but
+browsers cope).
+
+## The GBA version (frozen)
+
+The original Game Boy Advance version is kept below as it was at the end of phase 8. It
+still builds and plays, but new work goes into the phone version.
 
 ## Playing it
 
