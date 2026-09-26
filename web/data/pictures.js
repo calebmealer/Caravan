@@ -20,7 +20,7 @@
  *             deathclaw, mrHandy, securitron,
  *             wagon, brahmin, fire, rock, boulder, car
  *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit)
- *             creatures: move, attack, dead (deathclaw: stand, attack); brahmin: walk, graze, stand
+ *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar); brahmin: walk, graze, stand
  *     x:      across the picture, 0 (left) to 200 (right)
  *     y:      where their feet are; 56 is the front of the road, smaller is farther back
  *     flip:   true to face left (everyone faces right unless flipped)
@@ -337,7 +337,7 @@ export const pictures = {
         actors: [
             { who: 'juno', pose: 'stand', x: 48 },
             { who: 'marlow', pose: 'stand', x: 70, y: 54 },
-            { who: 'deathclaw', pose: 'attack', x: 146, y: 55, flip: true },
+            { who: 'deathclaw', pose: 'roar', x: 146, y: 55, flip: true },
         ],
     },
     robot: {

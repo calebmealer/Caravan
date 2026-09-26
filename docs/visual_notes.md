@@ -205,6 +205,19 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   arrow out front. At night the sign, the arrow's bulbs, and a few motel windows light up.
 - Saved games already past mile 322 skip straight on to Primm.
 
+## The deathclaw, redrawn
+
+- Rebuilt at 96x96 (half again as tall as the crew) instead of 64x64, so it towers over people.
+- Built part by part (tail, far limbs, body, chest, near leg, head, near arm), each shaded on its
+  own: lit along the top left, dithered into shadow at the bottom right, with a scale pattern.
+  A dark inner edge keeps the near arm, leg and head apart from the body.
+- The deathclaw shape: huge hunched shoulders and long arms over lean hips, backward-bending
+  legs with a raised heel, a spiked ridge down the back, dark stripes, pale banded belly and
+  throat, bull-like horns, three hooked claws per hand, old scars across the shoulder.
+- Four poses: stand, lunge (winding up a swipe), roar (arms up, jaws open), and prowl (low,
+  head forward). Its eyes glow in night pictures.
+- Everyone in event pictures now has a soft shadow on the ground.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.

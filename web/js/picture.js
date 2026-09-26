@@ -16,7 +16,8 @@ const WORLD_TOP = 94;          // the scene's y at the top of the picture
 const GROUND = 56;             // where feet stand, in picture pixels
 
 // Who can appear in a picture, and how to draw them: the sheet, its frame size,
-// the first frame for this one, and frames for each pose
+// the first frame for this one, frames for each pose, and a sheet of parts that
+// glow in the dark (like eyes), if any
 const PEOPLE_POSES = { run: 0, walk: 0, aim: 2, fire: 3, down: 4, stand: 0 };
 const CREW_POSES = { walk: 0, stand: 8, sit: 9 };
 const CREATURE_POSES = { move: 0, walk: 0, attack: 2, dead: 3, stand: 0 };
@@ -39,9 +40,9 @@ const CAST = {
     bighorner: ['creatures_hd', 64, 48, 8, CREATURE_POSES],
     radscorpion: ['creatures_hd', 64, 48, 12, CREATURE_POSES],
     cazador: ['creatures_hd', 64, 48, 16, CREATURE_POSES],
-    deathclaw: ['specials_hd', 64, 64, 0, { stand: 0, move: 0, walk: 0, attack: 1 }],
-    mrHandy: ['specials_hd', 64, 64, 2, { stand: 0 }],
-    securitron: ['specials_hd', 64, 64, 3, { stand: 0 }],
+    deathclaw: ['deathclaw_hd', 96, 96, 0, { stand: 0, attack: 1, lunge: 1, roar: 2, prowl: 3, move: 3, walk: 3 }, 'deathclaw_hd_lights'],
+    mrHandy: ['specials_hd', 64, 64, 0, { stand: 0 }],
+    securitron: ['specials_hd', 64, 64, 1, { stand: 0 }],
     wagon: ['wagon_hd', 144, 80, 0, { stand: 0, walk: 0 }],
     brahmin: ['brahmin_hd', 80, 64, 0, { walk: 0, graze: 4, stand: 5 }],
     fire: ['fire_hd', 64, 64, 0, { stand: 0 }],
@@ -64,17 +65,27 @@ function hash(text) {
     return value;
 }
 
-function drawActor(context, actor) {
+// With `lights`, draws only the parts of the actor that glow in the dark
+function drawActor(context, actor, lights = false) {
     const cast = CAST[actor.who];
-    if (!cast) return;
+    if (!cast || (lights && !cast[5])) return;
 
-    const [sheet, width, height, first, poses] = cast;
+    const [art, width, height, first, poses] = cast;
+    const sheet = lights ? cast[5] : art;
     const frame = first + (poses[actor.pose] ?? 0);
     const w = width / 2;
     const h = height / 2;
     const foot = actor.y ?? GROUND;
     const x = actor.x - w / 2;
-    const y = foot - h + (sheet === 'creatures_hd' ? 2 : sheet === 'cover_hd' ? 3 : 1);
+    const y = foot - h + (art === 'creatures_hd' ? 2 : art === 'cover_hd' ? 3 : 1);
+
+    // A soft shadow on the ground, for anyone standing on it
+    if (!lights && actor.who !== 'cazador' && foot >= 46) {
+        context.fillStyle = 'rgba(28, 18, 20, 0.28)';
+        context.beginPath();
+        context.ellipse(actor.x, foot + 0.5, Math.max(width * 0.15, 4), 1.6, 0, 0, Math.PI * 2);
+        context.fill();
+    }
 
     if (actor.tilt) {
         context.save();
@@ -214,6 +225,15 @@ export function drawPicture(canvas, name, region) {
             drawActor(ctx, { ...actor, faint, tilt: actor.tilt ?? (effects.has('tilt') && actor.who === 'wagon' ? -6 : 0) });
         }
     }, 0);
+
+    // Eyes that glow in the dark
+    if (light.dark > 0.2) {
+        context.globalCompositeOperation = 'lighter';
+        context.globalAlpha = Math.min(1, light.dark * 1.6);
+        for (const actor of spec.actors || []) drawActor(context, actor, true);
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = 'source-over';
+    }
 
     // Effects over everything
     if (effects.has('glow')) {

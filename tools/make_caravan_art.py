@@ -5,6 +5,9 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
+    deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
+                    deathclaw_hd_lights.png, its eyes, which glow at night)
+    specials_hd.png  64x64 frames: Mr. Handy, a Securitron
     fire_hd.png     64x64 frames: 6 of the campfire flickering
     enemies_hd.png  48x64 frames, 5 per attacker: run, run, aim, fire, down
     cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
@@ -920,36 +923,298 @@ def make_fire():
     image.save(os.path.join(IMG_OUT, 'fire_hd.png'))
 
 
-# ---- Specials: a deathclaw and two robots, for event pictures ---------------------------
+# ---- The deathclaw: bigger than anyone, for event pictures ------------------------------
+
+DEATHCLAW_SIZE = 96
+DEATHCLAW_POSES = ('stand', 'lunge', 'roar', 'prowl')
+
+BAYER4 = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+
+def limb(draw, points, radii):
+    """A tapering limb through the points, thickest at the first."""
+    for (x0, y0), (x1, y1), r0, r1 in zip(points, points[1:], radii, radii[1:]):
+        angle = math.atan2(y1 - y0, x1 - x0) + math.pi / 2
+        dx, dy = math.cos(angle), math.sin(angle)
+        draw.polygon([(x0 + dx * r0, y0 + dy * r0), (x1 + dx * r1, y1 + dy * r1),
+                      (x1 - dx * r1, y1 - dy * r1), (x0 - dx * r0, y0 - dy * r0)], fill=255)
+        draw.ellipse((x0 - r0, y0 - r0, x0 + r0, y0 + r0), fill=255)
+        draw.ellipse((x1 - r1, y1 - r1, x1 + r1, y1 + r1), fill=255)
+
+
+def shade_part(mask, palette, scales=True):
+    """Colors a part from its shape: lit along the top left, shadowed toward the bottom
+    right with a dithered edge between, and a pattern of scales."""
+    lit, mid, shade, deep = palette
+    size = mask.size
+    part = Image.new('RGBA', size, (0, 0, 0, 0))
+    m, px = mask.load(), part.load()
+    w, h = size
+
+    def inside(x, y):
+        return 0 <= x < w and 0 <= y < h and m[x, y]
+
+    for y in range(h):
+        for x in range(w):
+            if not m[x, y]:
+                continue
+            # How far to the shape's edge down and to the right, and up and to the left
+            down = next((d for d in range(1, 9) if not inside(x + d // 2, y + d)), 9)
+            up = next((d for d in range(1, 5) if not inside(x - d // 2, y - d)), 5)
+            threshold = BAYER4[(y % 4) * 4 + x % 4]
+            color = mid
+            if down <= 2:
+                color = deep
+            elif down <= 5 or (down <= 7 and threshold < 6):
+                color = shade
+            if up <= 1 or (up == 2 and threshold < 8):
+                color = lit
+            if scales and color in (mid, shade) and y % 3 == 0 and (x + (y // 3) % 2 * 3) % 6 < 2:
+                color = darker(color, 0.86)
+            px[x, y] = rgba(color)
+    return part
+
+
+def claw(draw, base, angle, length, color, shadow, width=1.8, curl=1.1):
+    """A long hooked claw (or horn): thick at the base, curling to a point."""
+    x, y = base
+    left, right = [], []
+    for i in range(7):
+        t = i / 6
+        a = angle + t * t * curl
+        x += math.cos(a) * length / 6
+        y += math.sin(a) * length / 6
+        half = width * (1 - t) + 0.2
+        nx, ny = -math.sin(a) * half, math.cos(a) * half
+        left.append((x + nx, y + ny))
+        right.append((x - nx, y - ny))
+    draw.polygon(left + right[::-1], fill=rgba(color))
+    draw.line(right, fill=rgba(shadow))
+
+
+def draw_deathclaw(pose):
+    size = DEATHCLAW_SIZE
+    hide = ((128, 142, 166), (86, 98, 124), (58, 66, 92), (38, 42, 62))
+    far_hide = tuple(darker(c, 0.72) for c in hide)
+    belly = ((226, 222, 204), (188, 186, 170), (146, 146, 138), (112, 112, 108))
+    bone, bone_shade = (238, 228, 204), (176, 164, 140)
+    cell = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+
+    lean = {'stand': 0, 'lunge': 6, 'roar': -4, 'prowl': 3}[pose]
+    # How far the near and far feet reach forward (+) or back (-)
+    near_step, far_step = {'stand': (0, 0), 'lunge': (7, -6), 'roar': (4, -4), 'prowl': (-5, 6)}[pose]
+
+    def layer(draw_shape, palette, scales=True, inner=False):
+        mask = Image.new('L', (size, size), 0)
+        draw_shape(ImageDraw.Draw(mask))
+        behind = cell.copy().load()
+        cell.alpha_composite(shade_part(mask, palette, scales))
+        if inner:
+            # A dark edge where this part overlaps what's behind it, to keep the forms apart
+            m, px = mask.load(), cell.load()
+            for y in range(1, size - 1):
+                for x in range(1, size - 1):
+                    # Only on the shadow side: edges facing right and down
+                    if m[x, y] and behind[x, y][3] and any(not m[x + dx, y + dy] for dx, dy in ((1, 0), (0, 1), (1, 1))):
+                        px[x, y] = rgba(palette[3])
+        return mask
+
+    # Where the joints are: hips low and back, shoulders hunched high and forward
+    hip = (38, 62)
+    shoulder = (58 + lean, 34 + lean // 2)
+    head = {'stand': (76, 30), 'lunge': (76, 38), 'roar': (70, 24), 'prowl': (77, 44)}[pose]
+
+    # The tail, sweeping back and down to the ground
+    tail = [(hip[0] - 2, hip[1]), (23, 70), (12, 80), (6, 89)]
+    layer(lambda d: limb(d, tail, (10, 7, 4, 2)), hide)
+
+    # The far arm and leg, in shadow behind the body
+    far_arm = {'stand': [(shoulder[0] - 2, shoulder[1] + 4), (66, 54), (74, 64)],
+               'lunge': [(shoulder[0] - 2, shoulder[1] + 2), (46, 26), (36, 19)],
+               'roar': [(shoulder[0] - 4, shoulder[1] + 2), (42, 28), (32, 18)],
+               'prowl': [(shoulder[0] - 2, shoulder[1] + 6), (66, 64), (74, 74)]}[pose]
+    layer(lambda d: limb(d, far_arm, (7, 5, 3)), far_hide)
+    f = far_step
+    far_leg = [(hip[0] - 2, hip[1]), (hip[0] + 6 + f // 2, hip[1] + 14), (hip[0] - 7 + f, 82), (hip[0] - 3 + f, 92), (hip[0] + 8 + f, 93)]
+    layer(lambda d: limb(d, far_leg, (8, 5, 4, 3, 3)), far_hide)
+
+    # The body: a heavy, hunched barrel, with a spiny ridge down the back
+    def body(d):
+        sx, sy = shoulder
+        d.polygon([(hip[0] - 8, hip[1] + 2), (hip[0] - 6, hip[1] - 14), (sx - 18, sy - 2), (sx - 4, sy - 8),
+                   (sx + 10, sy - 4), (sx + 14, sy + 10), (sx + 8, sy + 24), (hip[0] + 16, hip[1] + 8),
+                   (hip[0] - 2, hip[1] + 10)], fill=255)
+        d.ellipse((hip[0] - 10, hip[1] - 10, hip[0] + 10, hip[1] + 10), fill=255)
+        d.ellipse((sx - 15, sy - 12, sx + 16, sy + 18), fill=255)
+        # The neck, reaching forward to the head
+        limb(d, [(sx + 4, sy + 2), head], (9, 7))
+    body_mask = layer(body, hide)
+    # Dark stripes across the back, like a lizard's
+    bm, cpx = body_mask.load(), cell.load()
+    for x in range(size):
+        for y in range(size):
+            if bm[x, y] and (x + y * 0.6) % 9 < 2 and y < hip[1] - (x - hip[0]) * 0.3 and cpx[x, y][:3] != hide[0]:
+                cpx[x, y] = rgba(darker(cpx[x, y][:3], 0.78))
+
+    # Old scars: three pale claw rakes across the shoulder
+    draw = ImageDraw.Draw(cell)
+    sx, sy = shoulder
+    for i in range(3):
+        draw.line([(sx - 10 + i * 3, sy - 2 + i), (sx - 4 + i * 3, sy + 6 + i)], fill=rgba((150, 150, 164)))
+
+    # Spines along the back, from the head down to the tail
+    spine = [(head[0] - 8, head[1] - 6), (shoulder[0] - 2, shoulder[1] - 10), (shoulder[0] - 16, shoulder[1] - 4),
+             (hip[0] - 4, hip[1] - 12), (hip[0] - 14, hip[1] + 2), (20, 66)]
+    draw = ImageDraw.Draw(cell)
+    for n, ((x0, y0), (x1, y1)) in enumerate(zip(spine, spine[1:])):
+        for t in (0.25, 0.75):
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            # Point away from the body: whichever side of the ridge faces up
+            nx, ny = -(y1 - y0), x1 - x0
+            if ny > 0:
+                nx, ny = -nx, -ny
+            length = math.hypot(nx, ny) or 1
+            tall = 6 - n * 0.7
+            tip = (x + nx / length * tall - 1.5, y + ny / length * tall)
+            draw.polygon([(x - 3, y + 1), tip, (x + 3, y)], fill=rgba(hide[3]))
+            draw.line([((x + tip[0]) / 2, (y + tip[1]) / 2), tip], fill=rgba(bone_shade))
+            draw.point(tip, fill=rgba(bone))
+
+    # The pale chest and belly, banded like a crocodile's
+    def chest(d):
+        sx, sy = shoulder
+        d.polygon([(sx + 4, sy + 1), (sx + 15, sy + 10), (sx + 10, sy + 25), (hip[0] + 18, hip[1] + 9),
+                   (hip[0] + 6, hip[1] + 2), (sx - 4, sy + 12)], fill=255)
+        # The throat, up the underside of the neck to the jaw
+        hx, hy = head
+        limb(d, [(sx + 10, sy + 8), (hx - 2, hy + 5)], (4, 3))
+    chest_mask = layer(chest, belly, scales=False)
+    cm = chest_mask.load()
+    for x in range(size):
+        for y in range(size):
+            # Bands running across the belly, slanting with the body
+            if cm[x, y] and y and cm[x, y - 1] and (y + x // 3) % 5 == 0:
+                cell.putpixel((x, y), rgba(darker(cell.getpixel((x, y))[:3], 0.8)))
+
+    # The near leg: a huge thigh, a backward knee, and a clawed foot
+    def near_leg(d):
+        # Thigh: a muscular wedge sloping forward to the knee
+        limb(d, [(hip[0] + 1, hip[1] - 1), (hip[0] + 13, hip[1] + 14)], (10, 6))
+        n = near_step
+        limb(d, [(hip[0] + 13, hip[1] + 14), (hip[0] + 3 + n, 82), (hip[0] + 8 + n, 92), (hip[0] + 19 + n, 93)], (6, 4, 3, 3))
+    layer(near_leg, hide, inner=True)
+    draw = ImageDraw.Draw(cell)
+    # The thigh's curve and the backward knee
+    for fx, (x0, y) in (('far', (hip[0] + 8 + far_step, 94)), ('near', (hip[0] + 19 + near_step, 94))):
+        for dx in (0, 5):
+            color = bone if fx == 'near' else bone_shade
+            draw.polygon([(x0 + dx - 1, y - 4), (x0 + dx + 5, y), (x0 + dx - 1, y)], fill=rgba(color))
+
+    def draw_head():
+        nonlocal draw
+        # The head: a long, heavy skull with jaws that open when it attacks
+        open_jaw = pose in ('lunge', 'roar')
+        hx, hy = head
+
+        def skull(d):
+            d.ellipse((hx - 9, hy - 8, hx + 7, hy + 7), fill=255)
+            d.polygon([(hx - 2, hy - 7), (hx + 16, hy - 3), (hx + 18, hy + 1), (hx + 2, hy + 3)], fill=255)
+            jaw = 7 if open_jaw else 1
+            d.polygon([(hx - 4, hy + 2), (hx + 14, hy + 2 + jaw), (hx + 13, hy + 5 + jaw), (hx - 6, hy + 7)], fill=255)
+        layer(skull, hide, inner=True)
+        draw = ImageDraw.Draw(cell)
+        if open_jaw:
+            draw.polygon([(hx + 1, hy + 3), (hx + 17, hy + 1), (hx + 14, hy + 8)], fill=rgba((96, 24, 32)))
+            draw.polygon([(hx + 3, hy + 5), (hx + 12, hy + 7), (hx + 5, hy + 7)], fill=rgba((168, 60, 66)))     # tongue
+            for x in range(hx + 4, hx + 17, 4):
+                draw.line([(x, hy + 2), (x, hy + 4)], fill=rgba(bone))
+                yl = hy + 3 + 7 * (x - hx) / 14
+                draw.line([(x - 2, yl + 1), (x - 2, yl - 1)], fill=rgba(bone_shade))
+        else:
+            for x in range(hx + 3, hx + 16, 3):
+                draw.point((x, hy + 3), fill=rgba(bone))
+        # A glaring eye under a heavy brow, and a nostril
+        draw.line([(hx - 3, hy - 5), (hx + 5, hy - 4)], fill=rgba(hide[3]), width=2)
+        draw.rectangle((hx, hy - 3, hx + 3, hy - 1), fill=rgba((255, 204, 64)))
+        draw.rectangle((hx + 2, hy - 3, hx + 2, hy - 1), fill=rgba((150, 24, 20)))
+        draw.point((hx + 15, hy - 2), fill=rgba(hide[3]))
+        # Two great horns sweeping back off the skull, then hooking forward
+        horn = 0.85 if pose == 'roar' else 1.0
+        for bx, by, angle, length, color, shadow in ((hx + 1, hy - 6, -1.75, 13, bone_shade, darker(bone_shade, 0.7)),
+                                                     (hx - 6, hy - 5, -2.25, 18, bone, bone_shade)):
+            claw(draw, (bx, by), angle, length * horn, color, shadow, width=2.0, curl=1.5)
+
+
+    def draw_near_arm():
+        nonlocal draw
+        # The near arm: long, with three hooked claws as long as a man's forearm
+        near_arm = {'stand': [(shoulder[0] + 4, shoulder[1] + 6), (74, 50), (84, 60)],
+                    'lunge': [(shoulder[0] + 4, shoulder[1] + 6), (74, 60), (84, 64)],
+                    'roar': [(shoulder[0] + 4, shoulder[1] + 6), (70, 56), (81, 53)],
+                    'prowl': [(shoulder[0] + 4, shoulder[1] + 8), (78, 62), (86, 72)]}[pose]
+        layer(lambda d: limb(d, near_arm, (8, 6, 4)), hide, inner=True)
+        draw = ImageDraw.Draw(cell)
+        # The elbow: a knob of bone and a crease where the forearm bends
+        (sx0, sy0), (ex, ey), (wx, wy) = near_arm
+        draw.ellipse((ex - 3, ey - 3, ex + 3, ey + 3), fill=rgba(hide[2]))
+        draw.ellipse((ex - 2, ey - 3, ex + 1, ey), fill=rgba(hide[0]))
+        fx, fy = (ex + wx) / 2, (ey + wy) / 2
+        draw.line([(ex, ey - 4), (fx, fy - 4)], fill=rgba(hide[0]))       # light along the forearm
+        draw.polygon([(wx - 3, wy - 2), (wx + 2, wy - 5), (wx + 3, wy - 1)], fill=rgba(bone_shade))   # a spur at the wrist
+        for arm, color, shadow in ((far_arm, bone_shade, darker(bone_shade, 0.8)), (near_arm, bone, bone_shade)):
+            (ex, ey), (wx, wy) = arm[-2], arm[-1]
+            angle = math.atan2(wy - ey, wx - ex)
+            for spread in (-0.45, 0, 0.45):
+                claw(draw, (wx, wy), angle + spread, 13, color, shadow)
+
+
+    # Prowling, the head hangs low in front of the arm
+    if pose == 'prowl':
+        draw_near_arm()
+        draw_head()
+    else:
+        draw_head()
+        draw_near_arm()
+
+    # A little darker toward the feet, away from the sky
+    px = cell.load()
+    for y in range(78, size):
+        for x in range(size):
+            if px[x, y][3] and BAYER4[(y % 4) * 4 + x % 4] < (y - 78) * 0.8:
+                px[x, y] = rgba(darker(px[x, y][:3], 0.85))
+
+    # Nudge it all left, clear of the right edge, then outline it
+    shifted = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    shifted.alpha_composite(cell.crop((2, 0, size, size)), (0, 0))
+    cell = shifted
+    hx, hy = head[0] - 2, head[1]
+    outline(cell, (0, 0, size, size))
+
+    # The eye again, on its own, to glow in the dark
+    glow = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    gdraw.rectangle((hx - 1, hy - 4, hx + 4, hy), fill=(120, 60, 10, 255))
+    gdraw.rectangle((hx, hy - 3, hx + 3, hy - 1), fill=(255, 190, 60, 255))
+    gdraw.point((hx + 1, hy - 2), fill=(255, 240, 170, 255))
+    return cell, glow
+
+
+def make_deathclaw():
+    size = DEATHCLAW_SIZE
+    image = Image.new('RGBA', (size, size * len(DEATHCLAW_POSES)), (0, 0, 0, 0))
+    lights = Image.new('RGBA', image.size, (0, 0, 0, 0))
+    for frame, pose in enumerate(DEATHCLAW_POSES):
+        cell, glow = draw_deathclaw(pose)
+        image.alpha_composite(cell, (0, frame * size))
+        lights.alpha_composite(glow, (0, frame * size))
+    image.save(os.path.join(IMG_OUT, 'deathclaw_hd.png'))
+    lights.save(os.path.join(IMG_OUT, 'deathclaw_hd_lights.png'))
+
+
+# ---- Specials: two robots, for event pictures -------------------------------------------
 
 def make_specials():
-    image = Image.new('RGBA', (64, 64 * 4), (0, 0, 0, 0))
-
-    for frame, lunge in ((0, False), (1, True)):
-        cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(cell)
-        hide, hide_lit, belly, bone = (70, 80, 100), (104, 116, 138), (150, 150, 140), (226, 214, 190)
-        # Tail, legs, a hunched body, a horned head, and long arms ending in claws
-        thick_line(draw, [(20, 44), (8, 50), (2, 58)], hide, 5)
-        thick_line(draw, [(26, 44), (22, 54), (26, 62)], hide, 6)
-        thick_line(draw, [(34, 44), (38, 54), (34, 62)], hide, 6)
-        draw.ellipse((16, 20, 44, 48), fill=rgba(hide))
-        draw.ellipse((18, 21, 34, 36), fill=rgba(hide_lit))
-        draw.ellipse((28, 30, 42, 46), fill=rgba(belly))
-        hx, hy = (46, 20) if not lunge else (50, 26)
-        draw.ellipse((hx - 8, hy - 6, hx + 8, hy + 6), fill=rgba(hide))
-        draw.polygon([(hx + 4, hy - 2), (hx + 14, hy + 2), (hx + 4, hy + 5)], fill=rgba(hide))
-        for tooth in range(hx + 6, hx + 13, 2):
-            draw.point((tooth, hy + 3), fill=rgba(bone))
-        draw.point((hx + 2, hy - 2), fill=rgba((230, 60, 40)))
-        draw.line([(hx - 4, hy - 5), (hx - 8, hy - 12), (hx - 4, hy - 16)], fill=rgba(bone), width=2)
-        draw.line([(hx + 1, hy - 5), (hx + 2, hy - 13)], fill=rgba(bone), width=2)
-        reach = 10 if lunge else 0
-        thick_line(draw, [(38, 28), (46 + reach, 34), (50 + reach, 42 - reach // 2)], hide, 4)
-        for dx in (0, 3, 6):
-            draw.line([(50 + reach + dx, 42 - reach // 2), (53 + reach + dx, 48 - reach // 2)], fill=rgba(bone), width=1)
-        outline(cell, (0, 0, 64, 64))
-        image.alpha_composite(cell, (0, frame * 64))
+    image = Image.new('RGBA', (64, 64 * 2), (0, 0, 0, 0))
 
     # Mr. Handy: a round metal body hovering on a jet, three eyes on stalks, three arms
     cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
@@ -969,7 +1234,7 @@ def make_specials():
     draw.line([(4, 48), (8, 50)], fill=rgba(metal_dark), width=2)      # a pincer
     thick_line(draw, [(32, 44), (30, 50)], metal_dark, 2)
     outline(cell, (0, 0, 64, 64))
-    image.alpha_composite(cell, (0, 128))
+    image.alpha_composite(cell, (0, 0))
 
     # A Securitron: a boxy head with a green monitor face, shoulders, a column, one wheel
     cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
@@ -994,7 +1259,7 @@ def make_specials():
     thick_line(draw, [(10, 32), (8, 44)], blue_dark, 3)
     thick_line(draw, [(54, 32), (56, 44)], blue_dark, 3)
     outline(cell, (0, 0, 64, 64))
-    image.alpha_composite(cell, (0, 192))
+    image.alpha_composite(cell, (0, 64))
 
     image.save(os.path.join(IMG_OUT, 'specials_hd.png'))
 
@@ -1035,6 +1300,7 @@ if __name__ == '__main__':
     make_creatures()
     make_sun_moon()
     make_specials()
+    make_deathclaw()
     for sheet in ('crew_hd', 'wagon_hd', 'brahmin_hd'):
         make_rims(sheet)
     print('Caravan art written to web/assets/img/')
