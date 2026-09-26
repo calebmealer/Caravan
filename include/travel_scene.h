@@ -4,7 +4,8 @@
  * changing through the day, and the weather.
  *
  * The art is in graphics/: bg_sky, bg_mid, bg_near, bg_front (the four layers, back
- * to front), wagon, brahmin, crew, dust, health_bar, and sky_icon.
+ * to front), wagon, brahmin, crew, dust, landmarks, sun_moon, star, clouds,
+ * health_bar, and sky_icon.
  */
 
 #ifndef TRAVEL_SCENE_H
@@ -13,6 +14,7 @@
 #include "bn_fixed.h"
 #include "bn_random.h"
 #include "bn_vector.h"
+#include "bn_optional.h"
 #include "bn_sprite_ptr.h"
 #include "bn_regular_bg_ptr.h"
 
@@ -53,11 +55,22 @@ private:
     bn::vector<bn::sprite_ptr, crew::count> _health_bars;
     bn::vector<bn::sprite_ptr, 8> _dust;
     bn::vector<bn::sprite_ptr, 3> _wheel_dust;
+    bn::sprite_ptr _sun;
+    bn::sprite_ptr _moon;
+    bn::vector<bn::sprite_ptr, 16> _stars;
+    bn::vector<bn::sprite_ptr, 4> _clouds;
+    bn::optional<bn::sprite_ptr> _landmark_top;
+    bn::optional<bn::sprite_ptr> _landmark_bottom;
+    int _landmark = 0;              // the next stop
+    int _miles_left = 0;            // to the next stop, at the start of the day
+    int _daily_miles = 0;           // roughly how far the caravan goes in a day
     weather _weather = weather::clear;
     int _frame = 0;
 
     void _build_caravan(const caravan& state);
     void _update_light(int frame_in_day);
+    void _update_sky(int frame_in_day, int night_strength);
+    void _update_landmark(int frame_in_day);
 };
 
 #endif

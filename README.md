@@ -5,8 +5,8 @@ Personal fan project, not for distribution.
 
 **Current phase: 6 (travel scene).** Outfit your caravan in Shady Sands, then travel the
 Long 15 to New Vegas. On the road, an animated scene shows your wagon, brahmin, and crew
-crossing the wasteland, with four scrolling layers, day and night, weather, and crew cards
-with health bars. Five named crew members with S.P.E.C.I.A.L. stats, towns with trading,
+crossing the wasteland, with four scrolling layers, a sun and moon crossing the sky, stars, weather, landmarks rising
+on the horizon as you approach, and crew cards with health bars. Five named crew members with S.P.E.C.I.A.L. stats, towns with trading,
 and 53 random events with stat checks and follow-ups.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
@@ -83,7 +83,9 @@ images.
 | `bg_front.bmp` | 256x256 | Scrub in front of the caravan (scrolls fastest) |
 | `wagon.bmp` | 64x32 per frame, 2 frames | The wagon, wheels turning |
 | `brahmin.bmp` | 32x32 per frame, 4 frames | A walking brahmin |
-| `crew.bmp` | 16x32 per frame, 2 frames per person | The crew, in crew_data.h order |
+| `crew.bmp` | 16x32 per frame, 4 frames per person | The crew walking, in crew_data.h order |
+| `landmarks.bmp` | 64x128 per stop (two 64x64 halves) | Each stop as seen on the horizon, in trail_data.h order |
+| `sun_moon.bmp`, `star.bmp`, `clouds.bmp` | 16x16, 8x8, 32x16 | The sky |
 | `health_bar.bmp`, `sky_icon.bmp`, `dust.bmp` | small | Crew card bars, sun and moon, dust |
 
 The backgrounds repeat every 256 pixels, so make their left and right edges match. Once

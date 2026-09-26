@@ -15,8 +15,13 @@
 #include "bn_sprite_items_dust.h"
 #include "bn_sprite_items_health_bar.h"
 #include "bn_sprite_items_sky_icon.h"
+#include "bn_sprite_items_landmarks.h"
+#include "bn_sprite_items_sun_moon.h"
+#include "bn_sprite_items_star.h"
+#include "bn_sprite_items_clouds.h"
 
 #include "crew.h"
+#include "trail_data.h"
 
 namespace
 {
@@ -45,6 +50,32 @@ namespace
     bn::fixed mid_x;
     bn::fixed near_x;
     bn::fixed front_x;
+
+    // Crew walk cycles have this many frames each
+    constexpr int crew_frames = 4;
+
+    // Landmarks appear on the horizon this many miles out, starting small and far
+    // to the right, and grow and slide closer as the caravan approaches.
+    constexpr int landmark_range = 40;
+    constexpr int landmark_arrival_x = 44;      // where a landmark stands on arrival
+    constexpr int landmark_pixels_per_mile = 3;
+    constexpr int landmark_base_y = 8;          // where it meets the ground
+
+    // Stars, as positions in the night sky
+    constexpr int star_positions[][2] = {
+        { -110, -74 }, { -86, -58 }, { -64, -77 }, { -40, -52 }, { -18, -70 }, { 6, -60 }, { 28, -78 }, { 46, -55 },
+        { 70, -72 }, { 94, -60 }, { 112, -76 }, { -98, -40 }, { -52, -36 }, { 12, -40 }, { 60, -38 }, { 104, -44 },
+    };
+
+    struct cloud_info
+    {
+        int x;
+        int y;
+        int shape;
+    };
+
+    constexpr cloud_info cloud_starts[] = { { -90, -60, 0 }, { -30, -66, 1 }, { 30, -50, 1 }, { 100, -64, 0 } };
+    constexpr bn::fixed cloud_speeds[] = { 0.12, 0.2, 0.16, 0.14 };
 
     // Sprites with a lower z order are drawn in front
     constexpr int crew_z = 1;
@@ -141,8 +172,23 @@ travel_scene::travel_scene(const caravan& state) :
     _near(bn::regular_bg_items::bg_near.create_bg(near_x, bg_y)),
     _front(bn::regular_bg_items::bg_front.create_bg(front_x, bg_y)),
     _wagon(make_sprite(bn::sprite_items::wagon, wagon_x, wagon_y, wagon_z)),
-    _sky_icon(make_sprite(bn::sprite_items::sky_icon, -108, -70, 0, 0))
+    _sky_icon(make_sprite(bn::sprite_items::sky_icon, -108, -70, 0, 0)),
+    _sun(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3)),
+    _moon(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3))
 {
+    _moon.set_tiles(bn::sprite_items::sun_moon.tiles_item(), 1);
+
+    for(const auto& position : star_positions)
+    {
+        _stars.push_back(make_sprite(bn::sprite_items::star, position[0], position[1], 11, 3));
+    }
+
+    for(const cloud_info& cloud : cloud_starts)
+    {
+        _clouds.push_back(make_sprite(bn::sprite_items::clouds, cloud.x, cloud.y, 9, 3));
+        _clouds.back().set_tiles(bn::sprite_items::clouds.tiles_item(), cloud.shape);
+    }
+
     _sky.set_priority(3);
     _mid.set_priority(2);
     _near.set_priority(1);
@@ -177,6 +223,12 @@ void travel_scene::new_day(const caravan& state, bn::random& random)
     {
         _weather = weather::heat;
     }
+
+    // What the landmark ahead needs to know to move smoothly through the day
+    _landmark = state.next_landmark;
+    _miles_left = miles_to_next_landmark(state);
+    int brahmin_index = bn::min(state.brahmin, 3);
+    _daily_miles = rules::paces[state.pace].miles * rules::brahmin_speed_percent[brahmin_index] / 100;
 
     _dust.clear();
 
@@ -219,7 +271,7 @@ void travel_scene::_build_caravan(const caravan& state)
         if(person.alive)
         {
             _crew.push_back(make_sprite(bn::sprite_items::crew, crew_x[member], crew_y, crew_z));
-            _crew.back().set_tiles(bn::sprite_items::crew.tiles_item(), member * 2);
+            _crew.back().set_tiles(bn::sprite_items::crew.tiles_item(), member * crew_frames);
             _crew_members.push_back(member);
 
             // 15 bar lengths, plus 15 red ones for low health
@@ -254,8 +306,9 @@ void travel_scene::update(int frame_in_day)
     _near.set_x(near_x);
     _front.set_x(front_x);
 
-    // Walking and rolling animations
+    // Walking and rolling animations. The wagon rocks a little on the broken road.
     _wagon.set_tiles(bn::sprite_items::wagon.tiles_item(), (_frame / 6) % 2);
+    _wagon.set_y(wagon_y - ((_frame / 12) % 3 == 0));
 
     for(int index = 0; index < _brahmin.size(); ++index)
     {
@@ -265,9 +318,8 @@ void travel_scene::update(int frame_in_day)
     for(int index = 0; index < _crew.size(); ++index)
     {
         int member = _crew_members[index];
-        int step = ((_frame / 10) + member) % 2;
-        _crew[index].set_tiles(bn::sprite_items::crew.tiles_item(), (member * 2) + step);
-        _crew[index].set_y(crew_y - step);
+        int step = ((_frame / 7) + member) % crew_frames;
+        _crew[index].set_tiles(bn::sprite_items::crew.tiles_item(), (member * crew_frames) + step);
     }
 
     // Dust kicked up behind the wheels drifts back and resets
@@ -291,6 +343,7 @@ void travel_scene::update(int frame_in_day)
     }
 
     _update_light(frame_in_day);
+    _update_landmark(frame_in_day);
 }
 
 void travel_scene::_update_light(int frame_in_day)
@@ -307,7 +360,8 @@ void travel_scene::_update_light(int frame_in_day)
         weather_tint = { 31, 29, 20, 15 };
     }
 
-    tint light = combine(sky_tint(percent), weather_tint);
+    tint time_tint = sky_tint(percent);
+    tint light = combine(time_tint, weather_tint);
     bn::color color(light.red, light.green, light.blue);
     bn::fixed strength = bn::fixed(light.strength) / 100;
 
@@ -319,6 +373,19 @@ void travel_scene::_update_light(int frame_in_day)
 
     bn::sprite_palette_ptr caravan_palette = _wagon.palette();
     caravan_palette.set_fade(color, strength);
+
+    bn::sprite_palette_ptr cloud_palette = _clouds[0].palette();
+    cloud_palette.set_fade(color, strength);
+
+    if(_landmark_top)
+    {
+        bn::sprite_palette_ptr landmark_palette = _landmark_top->palette();
+        landmark_palette.set_fade(color, strength);
+    }
+
+    // Stars come out when it's dark enough, and the sun and moon cross the sky
+    bool night = percent < 20 || percent > 62;
+    _update_sky(frame_in_day, night ? time_tint.strength : 0);
 
     // The sun and moon icon
     int icon = 0;
@@ -333,4 +400,81 @@ void travel_scene::_update_light(int frame_in_day)
     }
 
     _sky_icon.set_tiles(bn::sprite_items::sky_icon.tiles_item(), icon);
+}
+
+void travel_scene::_update_sky(int frame_in_day, int night_strength)
+{
+    int percent = frame_in_day * 100 / rules::day_length_frames;
+
+    // The sun is up from sunrise to sunset, the moon the rest of the time.
+    // Each follows an arc from the left edge to the right, setting behind the ruins.
+    constexpr int sunrise = 8;
+    constexpr int sunset = 76;
+    bool day = percent >= sunrise && percent < sunset;
+    int progress_percent = day ? (percent - sunrise) * 100 / (sunset - sunrise) :
+            ((percent + 100 - sunset) % 100) * 100 / (100 - sunset + sunrise);
+    bn::fixed progress = bn::fixed(progress_percent) / 100;
+    bn::fixed x = -112 + (progress * 224);
+    bn::fixed y = -24 - (bn::sin(progress / 2) * 40);
+
+    bn::sprite_ptr& shown = day ? _sun : _moon;
+    bn::sprite_ptr& hidden = day ? _moon : _sun;
+    shown.set_position(x, y);
+    shown.set_visible(true);
+    hidden.set_visible(false);
+
+    for(int index = 0; index < _stars.size(); ++index)
+    {
+        bn::sprite_ptr& star = _stars[index];
+        star.set_visible(night_strength >= 30 && _weather != weather::dust);
+
+        // Stars twinkle at their own pace
+        star.set_tiles(bn::sprite_items::star.tiles_item(), ((_frame / (12 + (index % 5) * 3)) + index) % 2);
+    }
+
+    for(int index = 0; index < _clouds.size(); ++index)
+    {
+        bn::sprite_ptr& cloud = _clouds[index];
+        cloud.set_x(cloud.x() - cloud_speeds[index]);
+
+        if(cloud.x() < -140)
+        {
+            cloud.set_x(140);
+        }
+    }
+}
+
+void travel_scene::_update_landmark(int frame_in_day)
+{
+    const bn::sprite_item& item = bn::sprite_items::landmarks;
+    bool has_art = (_landmark * 2) + 1 < item.tiles_item().graphics_count();
+
+    // Where the caravan is right now, between the start and end of the day
+    int miles = _miles_left - (_daily_miles * frame_in_day / rules::day_length_frames);
+    miles = bn::max(miles, 0);
+    int x = landmark_arrival_x + (miles * landmark_pixels_per_mile);
+    bool visible = has_art && miles <= landmark_range && x - 32 < 124;
+
+    if(! visible)
+    {
+        _landmark_top.reset();
+        _landmark_bottom.reset();
+        return;
+    }
+
+    if(! _landmark_top)
+    {
+        _landmark_top = make_sprite(item, x, landmark_base_y, 20, 2);
+        _landmark_bottom = make_sprite(item, x, landmark_base_y, 20, 2);
+        _landmark_top->set_tiles(item.tiles_item(), _landmark * 2);
+        _landmark_bottom->set_tiles(item.tiles_item(), (_landmark * 2) + 1);
+    }
+
+    // Far away it's half size; on arrival it's full size
+    bn::fixed scale = bn::fixed(1) - (bn::fixed(miles) / (landmark_range * 2));
+    _landmark_top->set_scale(scale);
+    _landmark_bottom->set_scale(scale);
+    // The top half overlaps the bottom by a pixel so no seam shows between them
+    _landmark_top->set_position(x, landmark_base_y - (scale * 96) + 1);
+    _landmark_bottom->set_position(x, landmark_base_y - (scale * 32));
 }

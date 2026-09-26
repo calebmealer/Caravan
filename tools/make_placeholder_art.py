@@ -146,13 +146,6 @@ def make_sky():
 
             canvas.set(x, y, color)
 
-    # Clouds
-    for cx, cy, width in ((30, 10, 26), (120, 18, 34), (200, 8, 22)):
-        for puff in range(0, width, 6):
-            canvas.ellipse(cx + puff, cy + (2 if puff % 12 else 0), 6, 3, 8)
-
-        canvas.rect(cx - 2, cy + 3, cx + width + 2, cy + 4, 9)
-
     # Far mesas: flat-topped plateaus with a sunlit rim
     for x in range(256):
         height = 16 + 8 * wave(x, 2) + 5 * wave(x, 5, 1.3) + 3 * wave(x, 11, 0.4)
@@ -396,8 +389,13 @@ def make_brahmin():
         canvas.rect(7, oy + 20, 23, oy + 23, 3)
         canvas.ellipse(15, oy + 16, 8, 3, 2)
 
+        # Mottled hide
+        for spot_x, spot_y in ((10, 15), (17, 17), (13, 20)):
+            canvas.ellipse(spot_x, oy + spot_y, 2, 1.2, 3)
+
         # Tail
         canvas.line(5, oy + 15, 3, oy + 21, 3)
+        canvas.set(3, oy + 22, 8)
 
         # Two heads on two necks, the far one higher and darker
         bob = (0, 1, 0, 1)[frame]
@@ -467,26 +465,33 @@ def make_wagon():
 
 
 # One look per crew member, in the same order as crew_data.h:
-# (skin, top, bottom, hat or hair color, hat style)
+# (skin, top, bottom, hat or hair color, head style, signature item)
 CREW_LOOKS = [
-    (10, 15, 8, 8, 'hat'),          # Marlow: leather duster and a wide hat
-    (11, 14, 8, 8, 'hair'),         # Juno: green scout jacket
-    (10, 13, 8, 0, 'bald'),         # Big Tom: red shirt, big build
-    (11, 5, 12, 8, 'hair'),         # Doc Ines: pale coat
-    (10, 12, 15, 9, 'helmet'),      # Rook: NCR blue and a steel helmet
+    (10, 15, 8, 8, 'hat', 'holster'),       # Marlow: leather duster, wide hat, sidearm
+    (11, 14, 8, 8, 'hair', 'scarf'),        # Juno: green scout jacket, red scarf
+    (10, 13, 8, 0, 'bald', 'prod'),         # Big Tom: red shirt, big build, cattle prod
+    (11, 5, 12, 8, 'hair', 'bag'),          # Doc Ines: pale coat, medic bag
+    (10, 12, 15, 9, 'helmet', 'rifle'),     # Rook: NCR blue, steel helmet, rifle on his back
 ]
+
+CREW_FRAMES = 4
 
 
 def make_crew():
-    frames = 2
-    canvas = Canvas(16, 32 * frames * len(CREW_LOOKS), CARAVAN_PALETTE)
+    canvas = Canvas(16, 32 * CREW_FRAMES * len(CREW_LOOKS), CARAVAN_PALETTE)
 
-    for member, (skin, top, bottom, head, style) in enumerate(CREW_LOOKS):
+    for member, (skin, top, bottom, head, style, item) in enumerate(CREW_LOOKS):
         big = style == 'bald'
 
-        for frame in range(frames):
-            oy = (member * frames + frame) * 32
-            stride = 2 if frame else -2
+        for frame in range(CREW_FRAMES):
+            oy = (member * CREW_FRAMES + frame) * 32
+            stride = (-2, 0, 2, 0)[frame]
+            lift = 1 if frame % 2 else 0     # the body rises as the legs pass
+            by = oy - lift
+
+            if item == 'rifle':
+                canvas.line(3, by + 21, 12, by + 8, 7)
+                canvas.line(10, by + 11, 12, by + 8, 9)
 
             # Legs and boots
             canvas.line(7, oy + 20, 7 + stride, oy + 28, bottom)
@@ -494,29 +499,277 @@ def make_crew():
             canvas.rect(6 + stride, oy + 29, 8 + stride, oy + 29, 8)
             canvas.rect(7 - stride, oy + 29, 9 - stride, oy + 29, 8)
 
-            # Body and swinging arm
-            canvas.rect(5 - big, oy + 10, 10 + big, oy + 20, top)
-            canvas.line(7, oy + 12, 7 - stride, oy + 18, skin)
+            # Body with a belt
+            canvas.rect(5 - big, by + 10, 10 + big, by + 20, top)
+            canvas.rect(5 - big, by + 18, 10 + big, by + 18, 8)
 
             if top == 15:   # duster tails
-                canvas.rect(4, oy + 19, 11, oy + 22, 15)
+                canvas.rect(4, by + 19, 11, by + 22, 15)
+
+            # Signature items
+            if item == 'holster':
+                canvas.rect(10, by + 18, 11, by + 21, 8)
+            elif item == 'scarf':
+                canvas.rect(5, by + 9, 10, by + 10, 13)
+                canvas.line(5, by + 10, 3 - (frame % 2), by + 13, 13)
+            elif item == 'bag':
+                canvas.rect(3, by + 15, 6, by + 19, 15)
+                canvas.set(4, by + 17, 4)
+                canvas.line(5, by + 11, 9, by + 15, 8)
+
+            # Swinging arm
+            canvas.line(8, by + 11, 8, by + 14, top)
+            canvas.line(8, by + 14, 8 - stride, by + 18, skin)
+
+            if item == 'prod':
+                canvas.line(8 - stride, by + 18, 15, by + 10 - stride, 9)
+                canvas.set(15, by + 10 - stride, 4)
 
             # Head
-            canvas.ellipse(8, oy + 6, 3, 3.2, skin)
-            canvas.set(10, oy + 6, 1)
+            canvas.ellipse(8, by + 6, 3, 3.2, skin)
+            canvas.set(10, by + 6, 1)
 
             if style == 'hat':
-                canvas.rect(3, oy + 3, 13, oy + 3, head)
-                canvas.rect(5, oy + 1, 11, oy + 2, head)
+                canvas.rect(3, by + 3, 13, by + 3, head)
+                canvas.rect(5, by + 1, 11, by + 2, head)
             elif style == 'helmet':
-                canvas.ellipse(8, oy + 4, 4, 2.5, head)
+                canvas.ellipse(8, by + 4, 4, 2.5, head)
+                canvas.rect(4, by + 5, 12, by + 5, head)
             elif style == 'hair':
-                canvas.rect(5, oy + 2, 10, oy + 4, head)
-                canvas.rect(5, oy + 4, 6, oy + 7, head)
+                canvas.rect(5, by + 2, 10, by + 4, head)
+                canvas.rect(5, by + 4, 6, by + 7, head)
 
             canvas.outline(1, 0, oy, 15, oy + 31)
 
     canvas.save('crew', '{\n    "type": "sprite",\n    "height": 32\n}\n')
+
+
+# ---- Landmarks: each stop's silhouette, seen on the horizon -----------------
+# Each landmark is 64x128, stored as two 64x64 sprites (top half, bottom half),
+# in the same order as the stops in trail_data.h.
+
+LANDMARK_PALETTE = [
+    (40, 32, 32),       # 1 outline
+    (176, 168, 160),    # 2 concrete light
+    (136, 128, 120),    # 3 concrete
+    (104, 96, 96),      # 4 concrete dark
+    (56, 48, 48),       # 5 window
+    (128, 96, 64),      # 6 wood
+    (88, 64, 48),       # 7 wood dark
+    (152, 96, 64),      # 8 rust
+    (208, 192, 160),    # 9 canvas
+    (176, 176, 176),    # 10 metal
+    (184, 64, 56),      # 11 red
+    (248, 216, 96),     # 12 neon yellow
+    (232, 104, 168),    # 13 neon pink
+    (144, 120, 96),     # 14 ranger coat
+    (80, 72, 72),       # 15 dark steel
+]
+
+
+def draw_windows(canvas, x0, y0, x1, y1, color, lit=None, step_x=5, step_y=6, chance=0.8):
+    for y in range(y0, y1 - 2, step_y):
+        for x in range(x0, x1 - 1, step_x):
+            if random.random() < chance:
+                canvas.rect(x, y, x + 1, y + 2, lit if lit and random.random() < 0.35 else color)
+
+
+def landmark_shady_sands(c):
+    c.rect(4, 104, 60, 127, 6)
+    for x in range(4, 61, 4):
+        c.rect(x, 100, x + 2, 104, 6)
+    c.rect(28, 112, 36, 127, 7)
+    c.line(46, 60, 46, 104, 10)
+    for angle in range(4):
+        a = angle * math.pi / 2 + 0.3
+        c.line(46, 60, round(46 + 10 * math.cos(a)), round(60 + 10 * math.sin(a)), 9)
+
+
+def landmark_necropolis(c):
+    for left, width, top in ((2, 16, 60), (18, 18, 40), (38, 14, 74), (50, 12, 88)):
+        for x in range(left, left + width):
+            broken = random.randint(0, 6) if random.random() < 0.5 else 0
+            c.rect(x, top + broken, x, 127, 4 if x > left + width - 4 else 3)
+        draw_windows(c, left + 2, top + 8, left + width - 2, 124, 5)
+    c.rect(0, 118, 63, 127, 4)
+
+
+def landmark_hub(c):
+    # Water tower above the walls
+    c.rect(24, 40, 44, 58, 10)
+    c.rect(24, 40, 44, 42, 15)
+    for x in (26, 42):
+        c.line(x, 58, x - 2, 100, 15)
+    c.line(26, 70, 40, 90, 15)
+    c.line(42, 70, 28, 90, 15)
+    # Tents behind the wall
+    for x in (8, 50):
+        for row in range(10):
+            c.line(x - row, 88 + row, x + row, 88 + row, 9)
+    # Palisade wall and gate
+    for x in range(0, 64, 3):
+        c.rect(x, 98 - (x % 2) * 2, x + 1, 127, 6)
+    c.rect(24, 108, 39, 127, 7)
+    c.rect(22, 102, 41, 105, 7)
+
+
+def landmark_baker(c):
+    # The giant thermometer, stuck at 134
+    c.rect(26, 6, 38, 118, 2)
+    c.rect(27, 6, 28, 118, 3)
+    c.rect(31, 14, 33, 96, 11)
+    c.ellipse(32, 100, 4, 4, 11)
+    c.rect(18, 22, 46, 34, 15)
+    digits = {
+        '1': ['.#.', '##.', '.#.', '.#.', '###'],
+        '3': ['###', '..#', '###', '..#', '###'],
+        '4': ['#.#', '#.#', '###', '..#', '..#'],
+    }
+    for index, digit in enumerate('134'):
+        for row, pattern in enumerate(digits[digit]):
+            for column, pixel in enumerate(pattern):
+                if pixel == '#':
+                    c.set(22 + index * 7 + column, 25 + row, 12)
+    c.rect(10, 112, 54, 127, 4)
+    draw_windows(c, 12, 116, 52, 126, 5, step_y=8)
+
+
+def landmark_mojave_outpost(c):
+    # Two giant NCR Rangers shaking hands over the road
+    for side in (-1, 1):
+        cx = 32 + side * 20
+        c.rect(cx - 6, 44, cx + 6, 100, 14)        # duster
+        c.rect(cx - 7, 90, cx + 7, 104, 14)
+        c.rect(cx - 5, 104, cx - 2, 127, 15)        # legs
+        c.rect(cx + 2, 104, cx + 5, 127, 15)
+        c.ellipse(cx, 36, 5, 6, 15)                 # helmet
+        c.rect(cx - 3 + side, 35, cx + 3 + side, 36, 11)   # glowing eyes
+        c.rect(cx - 5, 43, cx + 5, 45, 15)          # gas mask collar
+        c.line(cx - side * 6, 50, 32 - side * 2, 58, 14)   # reaching arm
+        c.line(cx - side * 6, 51, 32 - side * 2, 59, 14)
+    c.ellipse(32, 59, 3, 3, 15)                     # the handshake
+
+
+def landmark_primm(c):
+    # The Bison Steve Hotel with a roller coaster wrapped around it
+    c.rect(28, 58, 62, 127, 3)
+    c.rect(56, 58, 62, 127, 4)
+    draw_windows(c, 31, 70, 55, 124, 5, lit=12)
+    c.rect(30, 60, 56, 66, 11)
+    for x in range(0, 64):
+        track = 72 + int(18 * math.cos(x / 64 * 2 * math.pi) + 6 * math.sin(x / 11))
+        c.set(x, track, 8)
+        c.set(x, track + 1, 8)
+        if x % 6 == 0:
+            c.line(x, track + 2, x, 127, 7)
+
+
+def landmark_sloan(c):
+    # Quarry crane, conveyor, and gravel piles
+    c.line(10, 30, 10, 127, 8)
+    c.line(12, 30, 12, 127, 8)
+    for y in range(34, 127, 8):
+        c.line(10, y, 12, y + 6, 8)
+    c.line(10, 30, 56, 38, 8)
+    c.line(10, 32, 56, 40, 8)
+    c.line(50, 40, 50, 70, 15)
+    c.rect(47, 70, 53, 74, 15)
+    c.line(20, 110, 44, 78, 7)
+    c.line(21, 110, 45, 78, 7)
+    for cx, width in ((34, 16), (54, 12)):
+        for row in range(width):
+            c.line(cx - row, 127 - width + row, cx + row, 127 - width + row, 2 if row < 3 else 3)
+    c.rect(0, 104, 16, 127, 4)
+    c.rect(0, 102, 17, 104, 10)
+
+
+def landmark_new_vegas(c):
+    # The Strip's skyline: the Lucky 38 in the middle, casinos around it
+    for left, width, top, lit in ((0, 14, 64, 13), (46, 16, 56, 12), (14, 10, 80, 12)):
+        c.rect(left, top, left + width, 127, 4)
+        draw_windows(c, left + 2, top + 4, left + width - 1, 124, 5, lit=lit, step_x=4, step_y=5)
+    c.rect(28, 30, 36, 127, 3)
+    c.rect(34, 30, 36, 127, 4)
+    c.ellipse(32, 26, 16, 5, 3)
+    c.ellipse(32, 25, 14, 3, 2)
+    for x in range(18, 47, 3):
+        c.set(x, 28, 12)
+    c.line(32, 6, 32, 20, 10)
+    c.set(32, 5, 11)
+    draw_windows(c, 29, 36, 34, 124, 5, lit=12, step_x=3, step_y=5)
+    c.rect(0, 116, 63, 127, 6)   # Freeside's wall
+
+
+LANDMARKS = [
+    landmark_shady_sands, landmark_necropolis, landmark_hub, landmark_baker,
+    landmark_mojave_outpost, landmark_primm, landmark_sloan, landmark_new_vegas,
+]
+
+
+def make_landmarks():
+    canvas = Canvas(64, 128 * len(LANDMARKS), LANDMARK_PALETTE)
+    random.seed(38)
+
+    for index, draw in enumerate(LANDMARKS):
+        piece = Canvas(64, 128, LANDMARK_PALETTE)
+        draw(piece)
+        piece.outline(1)
+
+        for y in range(128):
+            for x in range(64):
+                canvas.set(x, index * 128 + y, piece.get(x, y))
+
+    canvas.save('landmarks', '{\n    "type": "sprite",\n    "height": 64\n}\n')
+
+
+# ---- Sky: sun, moon, stars, and clouds --------------------------------------
+
+SKY_PALETTE = [
+    (248, 224, 120),    # 1 sun
+    (240, 168, 72),     # 2 sun glow
+    (224, 224, 232),    # 3 moon
+    (160, 168, 192),    # 4 moon shade
+    (255, 255, 255),    # 5 star
+    (160, 176, 208),    # 6 star dim
+    (232, 224, 208),    # 7 cloud
+    (192, 184, 184),    # 8 cloud shade
+    (144, 136, 144),    # 9 cloud dark
+]
+
+
+def make_sun_moon():
+    canvas = Canvas(16, 32, SKY_PALETTE)
+    canvas.ellipse(7.5, 7.5, 6.5, 6.5, 2)
+    canvas.ellipse(7.5, 7.5, 5, 5, 1)
+    canvas.ellipse(7.5, 16 + 7.5, 5.5, 5.5, 3)
+    for x, y in ((5, 21), (9, 25), (6, 26), (10, 20)):
+        canvas.set(x, y, 4)
+    canvas.save('sun_moon', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+
+def make_star():
+    # Frame 0: a small cross with a bright center; frame 1: the same, glinting brighter
+    canvas = Canvas(8, 16, SKY_PALETTE)
+
+    for frame in range(2):
+        oy = frame * 8
+        canvas.set(3, oy + 3, 5)
+
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            canvas.set(3 + dx, oy + 3 + dy, 5 if frame else 6)
+
+    canvas.save('star', '{\n    "type": "sprite",\n    "height": 8\n}\n')
+
+
+def make_clouds():
+    canvas = Canvas(32, 32, SKY_PALETTE)
+    for index, puffs in enumerate(((6, 13, 20, 26), (7, 15, 24))):
+        oy = index * 16
+        for puff_index, px in enumerate(puffs):
+            canvas.ellipse(px, oy + 7 - (puff_index % 2), 5, 3.5, 7)
+        canvas.rect(puffs[0] - 3, oy + 10, puffs[-1] + 3, oy + 11, 8)
+        canvas.rect(puffs[0], oy + 12, puffs[-1], oy + 12, 9)
+    canvas.save('clouds', '{\n    "type": "sprite",\n    "height": 16\n}\n')
 
 
 HUD_PALETTE = [
@@ -589,4 +842,8 @@ if __name__ == '__main__':
     make_dust()
     make_health_bar()
     make_sky_icon()
+    make_landmarks()
+    make_sun_moon()
+    make_star()
+    make_clouds()
     print('Placeholder art written to graphics/')
