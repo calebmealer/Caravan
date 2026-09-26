@@ -6,7 +6,7 @@ import * as rules from '../data/rules.js';
 import * as audio from './audio.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
-import { drawFrame } from './assets.js';
+import { drawFrameHD } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
 import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { fill, pick, rand, randRange } from './util.js';
@@ -102,7 +102,7 @@ class Animal {
 
         const shadowY = (this.flying && !this.dead ? this.ground : this.y) + 22;
         groundShadow(context, this.x + 16, shadowY, this.flying && !this.dead ? 7 : 11, this.flying ? 0.22 : 0.35);
-        drawFrame(context, 'creatures', 32, 24, base + frame, this.x, this.y, facingLeft);
+        drawFrameHD(context, 'creatures_hd', 64, 48, base + frame, this.x, this.y, facingLeft);
         context.globalAlpha = 1;
     }
 }

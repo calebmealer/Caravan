@@ -174,10 +174,9 @@ class Enemy {
         }
     }
 
-    // People and mutants have finer art; creatures still use the older sheet
     drawSprite(context, frame, x, y) {
         if (this.people) drawFrameHD(context, 'enemies_hd', 48, 64, frame, x, y, this.flip);
-        else drawFrame(context, this.info.sheet, this.width, this.height, frame, x, y, this.flip);
+        else drawFrameHD(context, 'creatures_hd', 64, 48, frame, x, y, this.flip);
     }
 
     draw(context, blink) {
@@ -346,7 +345,7 @@ async function battle(state, stage, canvas, hud, group) {
 
             // Shooters hide behind their rocks, so the rocks go on top
             for (const enemy of enemies) if (enemy.spot) enemy.draw(context, blink);
-            for (const spot of COVER) drawFrame(context, 'cover', 32, 16, spot.art, spot.x, spot.y);
+            for (const spot of COVER) drawFrameHD(context, 'cover_hd', 64, 32, spot.art, spot.x, spot.y);
             for (const enemy of enemies) if (!enemy.spot) enemy.draw(context, blink);
 
             marks.draw(context);

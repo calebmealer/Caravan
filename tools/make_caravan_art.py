@@ -6,6 +6,9 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
     wagon_hd.png    144x80 frames: 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
     fire_hd.png     64x64 frames: 6 of the campfire flickering
+    enemies_hd.png  48x64 frames, 5 per attacker: run, run, aim, fire, down
+    cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
+    creatures_hd.png  64x48 frames, 4 per creature: move, move, attack, dead
 
 The game draws these at half size (so a 32x64 frame fills 16x32 of the layout),
 which is what makes them look finer than the older art. Everyone faces right.
@@ -20,6 +23,7 @@ bottom so this script doesn't draw over it.
 
 import math
 import os
+import random
 import sys
 
 from PIL import Image, ImageDraw
@@ -656,6 +660,189 @@ def make_enemies():
     image.save(os.path.join(IMG_OUT, 'enemies_hd.png'))
 
 
+# ---- Cover for fights -----------------------------------------------------------------------
+
+def make_cover():
+    image = Image.new('RGBA', (64, 32 * 3), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    rng = random.Random(52)
+    lit, mid, shade, dark = (206, 170, 132), (170, 134, 104), (132, 100, 80), (96, 72, 60)
+
+    # Two boulders, lit from the upper left, cracked, with scrub at their feet.
+    # Their bottoms are cut off flat: they're half buried.
+    for frame, lumps in enumerate((((30, 22, 26, 18), (48, 26, 14, 10)), ((24, 24, 20, 14), (42, 20, 20, 16)))):
+        oy = frame * 32
+        for cx, cy, rx, ry in lumps:
+            for y in range(int(cy - ry), 32):
+                for x in range(int(cx - rx), int(cx + rx) + 1):
+                    dx, dy = (x - cx) / rx, (y - cy) / ry
+                    if dx * dx + dy * dy <= 1:
+                        light = dx * 0.7 + dy
+                        color = lit if light < -0.55 else mid if light < 0.2 else shade if light < 0.75 else dark
+                        draw.point((x, oy + y), fill=rgba(color))
+        for _ in range(3):
+            x, y = rng.randint(18, 46), rng.randint(10, 20)
+            draw.line([(x, oy + y), (x + rng.choice((-2, 2)), oy + y + 4), (x + rng.choice((-1, 1)), oy + y + 7)], fill=rgba(dark))
+        for x in range(6, 60, 5):
+            h = rng.randint(2, 5)
+            draw.line([(x, oy + 31), (x + rng.choice((-1, 1)), oy + 31 - h)], fill=rgba((110, 116, 70)))
+        outline(image, (0, oy, 64, oy + 32))
+
+    # A burned-out car, rusted through, windows gone, sitting on flat tires
+    oy = 64
+    rust, rust_dark, rust_lit = (156, 88, 56), (106, 58, 42), (192, 118, 76)
+    draw.polygon([(4, oy + 18), (12, oy + 14), (18, oy + 6), (44, oy + 6), (52, oy + 14), (60, oy + 16), (60, oy + 26), (4, oy + 26)], fill=rgba(rust))
+    draw.polygon([(18, oy + 6), (44, oy + 6), (48, oy + 12), (14, oy + 12)], fill=rgba(rust_lit))
+    draw.rectangle((4, oy + 22, 60, oy + 26), fill=rgba(rust_dark))
+    for x0, x1 in ((20, 30), (32, 44)):
+        draw.polygon([(x0, oy + 8), (x1, oy + 8), (x1 + 2, oy + 13), (x0 - 2, oy + 13)], fill=rgba((52, 44, 42)))
+    for x, y in ((10, 18), (26, 20), (40, 17), (54, 21)):
+        draw.point((x, oy + y), fill=rgba((60, 40, 34)))
+    draw.line([(6, oy + 16), (58, oy + 17)], fill=rgba(rust_dark))
+    for cx in (15, 49):
+        draw.ellipse((cx - 6, oy + 22, cx + 6, oy + 31), fill=rgba((44, 40, 40)))
+        draw.ellipse((cx - 2, oy + 25, cx + 2, oy + 28), fill=rgba((110, 104, 100)))
+    outline(image, (0, oy, 64, oy + 32))
+
+    image.save(os.path.join(IMG_OUT, 'cover_hd.png'))
+
+
+# ---- Wildlife ---------------------------------------------------------------------------
+
+CREATURE_W, CREATURE_H = 64, 48
+
+
+def blob(draw, cx, cy, rx, ry, lit, mid, shade):
+    """An oval lit from the upper left, shaded underneath."""
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        for x in range(int(cx - rx), int(cx + rx) + 1):
+            dx, dy = (x - cx) / rx, (y - cy) / ry
+            if dx * dx + dy * dy <= 1:
+                light = dx * 0.5 + dy
+                draw.point((x, y), fill=rgba(lit if light < -0.45 else mid if light < 0.45 else shade))
+
+
+def legs(draw, points, color, step, width=3):
+    """Legs from (hip x, hip y, foot y) triples, stepping in diagonal pairs."""
+    for i, (x, top, bottom) in enumerate(points):
+        swing = (3 if (i % 2) == step else -3)
+        thick_line(draw, [(x, top), (x + swing, bottom)], color, width)
+
+
+def draw_gecko(draw, step, attack):
+    lit, mid, shade = (184, 194, 104), (150, 160, 80), (108, 116, 58)
+    legs(draw, [(22, 34, 44), (38, 34, 44)], shade, step)
+    thick_line(draw, [(18, 34), (8, 36), (2, 32 + step * 2)], mid, 4)
+    blob(draw, 30, 32, 14, 6, lit, mid, shade)
+    for x in range(20, 42, 3):
+        draw.polygon([(x, 27), (x + 2, 23), (x + 3, 27)], fill=rgba((214, 120, 60)))
+    lift = -3 if attack else 0
+    blob(draw, 47, 29 + lift, 7, 5, lit, mid, shade)
+    draw.polygon([(50, 26 + lift), (58, 29 + lift), (50, 32 + lift)], fill=rgba(mid))
+    draw.point((49, 27 + lift), fill=rgba((240, 200, 60)))
+    if attack:
+        draw.polygon([(52, 31 + lift), (58, 33 + lift), (52, 34 + lift)], fill=rgba((200, 70, 60)))
+    legs(draw, [(26, 35, 45), (42, 35, 45)], mid, 1 - step)
+
+
+def draw_molerat(draw, step, attack):
+    lit, mid, shade = (220, 164, 146), (196, 136, 120), (150, 96, 88)
+    legs(draw, [(20, 36, 45), (40, 36, 45)], shade, step, 4)
+    thick_line(draw, [(12, 34), (4, 38), (2, 42)], shade, 2)
+    blob(draw, 30, 31, 19, 12, lit, mid, shade)
+    for x, y in ((22, 24), (30, 22), (26, 34), (36, 30)):
+        draw.line([(x, y), (x + 4, y + 1)], fill=rgba(shade))
+    reach = 3 if attack else 0
+    blob(draw, 48 + reach, 30, 8, 7, lit, mid, shade)
+    draw.rectangle((54 + reach, 33, 56 + reach, 38 + reach), fill=rgba((240, 230, 200)))
+    draw.rectangle((52 + reach, 33, 53 + reach, 37 + reach), fill=rgba((240, 230, 200)))
+    draw.point((51 + reach, 27), fill=rgba((30, 24, 22)))
+    legs(draw, [(24, 37, 46), (44, 37, 46)], mid, 1 - step, 4)
+
+
+def draw_bighorner(draw, step, attack):
+    lit, mid, shade = (214, 180, 132), (186, 148, 102), (140, 106, 76)
+    legs(draw, [(16, 28, 45), (40, 28, 45)], shade, step, 4)
+    blob(draw, 28, 22, 21, 12, lit, mid, shade)
+    for x in range(12, 46, 4):
+        for y in range(14, 32, 5):
+            draw.point((x + (y % 3), y), fill=rgba(lit if y < 20 else shade))       # woolly coat
+    thick_line(draw, [(6, 20), (3, 26)], shade, 3)
+    lower = 6 if attack else 0
+    blob(draw, 50, 22 + lower, 7, 7, lit, mid, shade)
+    draw.polygon([(54, 20 + lower), (62, 25 + lower), (55, 29 + lower)], fill=rgba(mid))
+    draw.point((52, 20 + lower), fill=rgba((30, 24, 22)))
+    # Great curled horns
+    horn = (96, 80, 64)
+    draw.arc((40, 8 + lower, 54, 24 + lower), 180, 470, fill=rgba(horn), width=3)
+    draw.arc((44, 12 + lower, 50, 20 + lower), 0, 360, fill=rgba((126, 106, 84)), width=1)
+    legs(draw, [(20, 30, 46), (44, 30, 46)], mid, 1 - step, 4)
+    for x in (18, 22, 42, 46):
+        draw.rectangle((x - 1, 44, x + 2, 46), fill=rgba((60, 48, 40)))
+
+
+def draw_radscorpion(draw, step, attack):
+    lit, mid, shade = (176, 96, 64), (140, 72, 50), (98, 50, 38)
+    for i, x in enumerate((20, 26, 32, 38)):
+        swing = 2 if (i + step) % 2 else -2
+        thick_line(draw, [(x, 34), (x - 3 + swing, 40), (x - 5 + swing, 45)], shade, 2)
+    blob(draw, 30, 32, 14, 6, lit, mid, shade)
+    for x in range(20, 42, 5):
+        draw.line([(x, 27), (x, 37)], fill=rgba(shade))
+    # The tail, arching over the back, the stinger striking forward to attack
+    tail = [(18, 30), (10, 22), (12, 12), (22, 8), (30, 10 if not attack else 14)]
+    thick_line(draw, tail, mid, 4)
+    tip = tail[-1]
+    draw.polygon([(tip[0], tip[1] - 2), (tip[0] + 6, tip[1] + (2 if not attack else 6)), (tip[0], tip[1] + 3)], fill=rgba((230, 200, 90)))
+    # Claws reaching out front
+    reach = 5 if attack else 0
+    thick_line(draw, [(42, 30), (50 + reach, 26)], mid, 3)
+    draw.polygon([(50 + reach, 22), (60 + reach, 24), (52 + reach, 27), (60 + reach, 30), (50 + reach, 30)], fill=rgba(lit))
+    draw.point((44, 29), fill=rgba((220, 60, 40)))
+
+
+def draw_cazador(draw, step, attack):
+    body, stripe, wing = (224, 128, 48), (40, 34, 44), (216, 222, 230)
+    # Wings, up or down
+    if step == 0:
+        draw.polygon([(30, 18), (22, 2), (40, 6)], fill=(216, 222, 230, 190))
+    else:
+        draw.polygon([(30, 20), (20, 34), (40, 30)], fill=(216, 222, 230, 190))
+    blob(draw, 18, 26, 12, 8, (246, 164, 76), body, (178, 96, 36))
+    for x in (12, 18, 24):
+        draw.line([(x, 19), (x - 1, 33)], fill=rgba(stripe), width=2)
+    sting = 6 if attack else 0
+    draw.polygon([(6, 28), (0, 34 + sting), (8, 31)], fill=rgba(stripe))
+    blob(draw, 36, 22, 7, 6, (80, 72, 96), (56, 50, 70), (36, 32, 46))
+    blob(draw, 46, 20, 5, 5, (80, 72, 96), (56, 50, 70), (36, 32, 46))
+    draw.point((48, 18), fill=rgba((230, 60, 40)))
+    for x in (34, 38, 42):
+        draw.line([(x, 27), (x - 2, 34 + step)], fill=rgba(stripe))
+
+
+CREATURE_DRAWERS = [draw_gecko, draw_molerat, draw_bighorner, draw_radscorpion, draw_cazador]
+
+
+def make_creatures():
+    image = Image.new('RGBA', (CREATURE_W, CREATURE_H * 4 * len(CREATURE_DRAWERS)), (0, 0, 0, 0))
+
+    for kind, drawer in enumerate(CREATURE_DRAWERS):
+        for frame in range(4):
+            cell = Image.new('RGBA', (CREATURE_W, CREATURE_H), (0, 0, 0, 0))
+            drawer(ImageDraw.Draw(cell), 0 if frame == 3 else frame % 2, frame == 2)
+            outline(cell, (0, 0, CREATURE_W, CREATURE_H))
+            if frame == 3:
+                # Dead: rolled onto its back, lying on the ground
+                cell = cell.transpose(Image.FLIP_TOP_BOTTOM)
+                box = cell.getbbox()
+                piece = cell.crop(box)
+                cell = Image.new('RGBA', (CREATURE_W, CREATURE_H), (0, 0, 0, 0))
+                cell.alpha_composite(piece, (box[0], CREATURE_H - piece.height - 1))
+            image.alpha_composite(cell, (0, (kind * 4 + frame) * CREATURE_H))
+
+    image.save(os.path.join(IMG_OUT, 'creatures_hd.png'))
+
+
 # ---- The campfire ------------------------------------------------------------------------
 
 FIRE_SIZE = 64
@@ -712,4 +899,6 @@ if __name__ == '__main__':
     make_brahmin()
     make_fire()
     make_enemies()
+    make_cover()
+    make_creatures()
     print('Caravan art written to web/assets/img/')
