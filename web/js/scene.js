@@ -6,7 +6,7 @@ import * as rules from '../data/rules.js';
 import * as text from '../data/text.js';
 import * as crewData from '../data/crew.js';
 import { landmarks } from '../data/trail.js';
-import { images, drawFrame } from './assets.js';
+import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
 import { milesToNextLandmark, dailyMiles } from './caravan.js';
@@ -27,19 +27,33 @@ const SPEEDS = { ridge: 3, far: 9, mid: 21, near: 66, front: 114 };
 // Kept between scenes so the scenery picks up where it left off
 const scroll = { ridge: 0, far: 0, mid: 0, near: 0, front: 0 };
 
-// Where the caravan stands while traveling (top-left corners)
-const WAGON = { x: 150, y: 126 };
-const BRAHMIN = [{ x: 211, y: 127 }, { x: 233, y: 124 }, { x: 255, y: 127 }];
-export const CREW_X = [102, 294, 246, 122, 142];      // centers, in crew.js order
+// Where the caravan stands while traveling (top-left corners, in layout pixels).
+// The walkers follow the wagon in single file, Big Tom drives from the seat,
+// and Juno scouts out front.
+const WAGON = { x: 136, y: 118 };
+const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_hd.png
+const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
+const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
+export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
 export const CREW_Y = 136;
-const CREW_FRAMES = 4;
+const DRIVER = 2;                                    // Big Tom rides on the wagon seat
+const DRIVER_Y = 114;
+const CREW_SIZE = { width: 32, height: 64, frames: 11 };             // in crew_hd.png
+const POSE_STAND = 8;
+const POSE_SIT = 9;
+
+// Where harness and reins attach, relative to each sprite's top-left corner
+const WAGON_TONGUE = { x: 71, y: 28.5 };
+const BRAHMIN_YOKE = { x: 28, y: 15 };
+const BRAHMIN_HEAD = { x: 32, y: 14 };
+const DRIVER_HANDS = { x: 13, y: 18 };
 
 // Where everything stands at camp
 const CAMP_FIRE = { x: 220, y: 134 };
-const CAMP_WAGON = { x: 92, y: 126 };
+const CAMP_WAGON = { x: 34, y: 118 };
 const CAMP_CREW_X = [206, 262, 280, 186, 248];
 const CAMP_CREW_Y = [0, -2, -4, 3, 5];
-const CAMP_BRAHMIN_X = [318, 342, 296];
+const CAMP_BRAHMIN_X = [314, 352, 290];
 
 // Landmarks appear on the horizon this many miles out, and grow as you approach
 const LANDMARK_RANGE = 40;
@@ -490,6 +504,7 @@ export class Scene {
         const percent = this.camp ? 92 : this.dayProgress * 100;
         const light = this.camp ? CAMP : lightAt(percent, this.weather);
         const sun = this.sunPosition(percent);
+        this.sun = sun;
         const flicker = 0.85 + 0.1 * Math.sin(this.time * 13) + 0.05 * Math.sin(this.time * 31);
 
         // The sky: a gradient from overhead down to the horizon
@@ -777,44 +792,120 @@ export class Scene {
         context.drawImage(images.landmarks, 0, art * 128, 64, 128, Math.round(x - width / 2), LANDMARK_BASE_Y - height, width, height);
     }
 
+    // A soft shadow on the ground, stretched away from the sun (or the fire)
+    drawShadow(context, x, footY, halfWidth) {
+        let direction = 0;
+        let length = 2;
+        let strength = 0.28;
+
+        if (this.camp) {
+            direction = Math.sign(x - FIRE_LIGHT.x);
+            length = Math.min(Math.abs(x - FIRE_LIGHT.x) / 6, 14);
+            strength = 0.4;
+        } else if (this.sun) {
+            direction = Math.sign(x - this.sun.x) || 1;
+            const low = Math.min(Math.max((this.sun.y - 22) / 60, 0), 1);
+            length = 3 + low * low * 26;
+            strength = this.sun.day ? 0.26 + low * 0.08 : 0.14;
+        }
+
+        context.fillStyle = `rgba(28, 18, 20, ${strength})`;
+        context.beginPath();
+        context.ellipse(x + direction * length / 2, footY, halfWidth + length / 2, 1.8, 0, 0, Math.PI * 2);
+        context.fill();
+    }
+
     drawCaravan(context, frame) {
         const state = this.state;
-        const wagon = this.camp ? CAMP_WAGON : WAGON;
         const moving = !this.camp && !this.stopped;
-        const rock = moving && Math.floor(frame / 12) % 3 === 0 ? -1 : 0;
-        drawFrame(context, 'wagon', 64, 32, moving ? Math.floor(frame / 6) % 2 : 0, wagon.x, wagon.y + rock);
+        const wagon = this.camp ? CAMP_WAGON : WAGON;
+        const brahminCount = Math.min(state.brahmin, 3);
+        const brahmin = [0, 1, 2].filter((index) => index < brahminCount).map((index) => ({
+            index,
+            x: this.camp ? CAMP_BRAHMIN_X[index] : BRAHMIN[index].x,
+            y: BRAHMIN[index].y,
+        }));
+        const walkers = state.crew.map((member, index) => ({ member, index }))
+            .filter(({ member, index }) => member.alive && (this.camp || index !== DRIVER));
+        const driving = !this.camp && state.crew[DRIVER].alive;
+
+        // Shadows first, all on the ground
+        this.drawShadow(context, wagon.x + 36, wagon.y + 39, 30);
+        for (const beast of brahmin) this.drawShadow(context, beast.x + 18, beast.y + 31, 14);
+        for (const { index } of walkers) {
+            const x = this.camp ? CAMP_CREW_X[index] : CREW_X[index];
+            this.drawShadow(context, x, CREW_Y + 31 + (this.camp ? CAMP_CREW_Y[index] : 0), 4);
+        }
+
+        // Harness: the wagon tongue running up to the lead brahmin's yoke, and chains between them
+        if (!this.camp && brahmin.length) {
+            context.strokeStyle = 'rgba(58, 42, 32, 1)';
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(wagon.x + WAGON_TONGUE.x - 2, wagon.y + WAGON_TONGUE.y);
+            const inLine = brahmin.filter((beast) => beast.index < 2);
+            for (const beast of inLine) context.lineTo(beast.x + BRAHMIN_YOKE.x, beast.y + BRAHMIN_YOKE.y + 3);
+            context.stroke();
+        }
+
+        const wagonFrame = moving ? Math.floor(this.time * 16) % WAGON_SIZE.frames : 0;
+        const rock = moving && Math.floor(frame / 14) % 3 === 0 ? -0.5 : 0;
+
+        // Brahmin farther back are drawn first
+        const drawBrahmin = (beast) => {
+            let pose = 5;
+            if (moving) pose = (Math.floor(this.time * 6) + beast.index) % 4;
+            else if (this.camp || this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
+            drawFrameHD(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
+        };
+        brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
+
+        drawFrameHD(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
 
         if (moving) {
             // Dust kicked up behind the wheels
             for (let index = 0; index < 3; ++index) {
                 const age = (frame + index * 8) % 24;
-                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, WAGON.x + 10 - age, WAGON.y + 25 - age / 6);
+                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, wagon.x + 8 - age, wagon.y + 32 - age / 6);
             }
         }
 
-        const brahmin = Math.min(state.brahmin, 3);
-        const order = [1, 0, 2].filter((index) => index < brahmin);
-
-        for (const index of order) {
-            const spot = BRAHMIN[index];
-            const x = this.camp ? CAMP_BRAHMIN_X[index] : spot.x;
-            const pose = moving ? (Math.floor(frame / 8) + index) % 4 : ((Math.floor(frame / 45) + index) % 3 === 0 ? 1 : 0);
-            drawFrame(context, 'brahmin', 32, 32, pose, x, spot.y);
+        if (driving) {
+            const x = CREW_X[DRIVER] - 8;
+            drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, DRIVER * CREW_SIZE.frames + POSE_SIT, x, DRIVER_Y + rock);
         }
 
-        state.crew.forEach((member, index) => {
-            if (!member.alive) return;
+        brahmin.filter((beast) => beast.y >= 122).forEach(drawBrahmin);
+
+        // Reins from the driver's hands to the lead brahmin's head, sagging a little
+        if (driving && brahmin.length) {
+            const lead = brahmin.filter((beast) => beast.index < 2).pop() || brahmin[0];
+            const fromX = CREW_X[DRIVER] - 8 + DRIVER_HANDS.x;
+            const fromY = DRIVER_Y + DRIVER_HANDS.y + rock;
+            const toX = lead.x + BRAHMIN_HEAD.x;
+            const toY = lead.y + BRAHMIN_HEAD.y;
+            context.strokeStyle = 'rgba(52, 36, 28, 0.9)';
+            context.lineWidth = 0.5;
+            context.beginPath();
+            context.moveTo(fromX, fromY);
+            context.quadraticCurveTo((fromX + toX) / 2, Math.max(fromY, toY) + 5, toX, toY);
+            context.stroke();
+        }
+
+        for (const { index } of walkers) {
+            const base = index * CREW_SIZE.frames;
 
             if (this.camp) {
                 const x = CAMP_CREW_X[index];
-                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + 1, x - 8, CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
+                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, x - 8,
+                    CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
             } else if (this.stopped) {
-                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + 1, CREW_X[index] - 8, CREW_Y);
+                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8, CREW_Y);
             } else {
-                const step = (Math.floor(frame / 7) + index) % CREW_FRAMES;
-                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + step, CREW_X[index] - 8, CREW_Y);
+                const step = (Math.floor(this.time * 12) + index * 3) % 8;
+                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + step, CREW_X[index] - 8, CREW_Y);
             }
-        });
+        }
     }
 
     destroy() {

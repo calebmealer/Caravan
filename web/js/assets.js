@@ -1,9 +1,9 @@
 // Loads the pictures in assets/img/ and draws frames from sprite sheets.
 
 const IMAGES = [
-    'bg_mid_california', 'bg_mid_mojave', 'bg_near_california', 'bg_near_mojave', 'bg_front', 'framing', 'wagon', 'brahmin', 'crew', 'dust', 'landmarks', 'sun_moon',
+    'bg_mid_california', 'bg_mid_mojave', 'bg_near_california', 'bg_near_mojave', 'bg_front', 'framing', 'dust', 'landmarks', 'sun_moon',
     'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'portraits_large', 'hud_icons', 'vault_gear', 'banner_icons', 'logo',
-    'enemies', 'creatures', 'cover', 'marks',
+    'enemies', 'creatures', 'cover', 'marks', 'crew_hd', 'wagon_hd', 'brahmin_hd',
 ];
 
 export const images = {};
@@ -34,5 +34,25 @@ export function drawFrame(context, name, width, height, frame, x, y, flip = fals
         context.restore();
     } else {
         context.drawImage(image, 0, frame * height, width, height, x, y, width, height);
+    }
+}
+
+// Draws a frame from a sheet drawn at the finer resolution: the frame is
+// width x height in the picture and fills half that in the layout.
+export function drawFrameHD(context, name, width, height, frame, x, y, flip = false) {
+    const image = images[name];
+
+    if (!image || !image.complete) return;
+
+    x = Math.round(x * 2) / 2;
+    y = Math.round(y * 2) / 2;
+
+    if (flip) {
+        context.save();
+        context.scale(-1, 1);
+        context.drawImage(image, 0, frame * height, width, height, -x - width / 2, y, width / 2, height / 2);
+        context.restore();
+    } else {
+        context.drawImage(image, 0, frame * height, width, height, x, y, width / 2, height / 2);
     }
 }

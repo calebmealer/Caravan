@@ -77,12 +77,22 @@ From the mockups (`mockup_*.png`). Drawn by `tools/make_hud_art.py`.
 The mockups show four bars per person. The game tracks health and radiation for each
 person, so the cards show those two.
 
+## The caravan (visual development, pass 4)
+
+Drawn by `tools/make_caravan_art.py` at the finer resolution.
+
+- **Crew:** each person has an eight-step walk, a standing pose, and a seated pose. Marlow, Doc
+  Ines, and Rook walk in single file behind the wagon with packs and bedrolls; Juno scouts out
+  front with her rifle; Big Tom drives from the wagon seat, holding the reins.
+- **Wagon:** canvas over wooden hoops with the Vault-Tec gear painted on the side, a water barrel,
+  a lantern, iron-rimmed spoked wheels that turn.
+- **Brahmin:** two-headed, in yokes with saddle bags, chained to the wagon tongue.
+- **Shadows:** everyone casts a shadow, stretching long and away from a low sun, or away from the
+  campfire at night.
+
 ## Ideas for the next passes
 
-- **Characters and wagon.** Redraw at the finer resolution, crew walking in a line with packs
-  and rifles, a wagon cover with the Vault-Tec gear, harnessed brahmin (from the mockups).
-  Earlier idea: Bigger, more detailed sprites, rim light on the side facing the sun,
-  long shadows at sunset.
+- **Rim light** on the side of the crew facing a low sun.
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
 - **New Vegas approach.** The Welcome sign, the Lucky 38 skyline, a broken overpass.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or

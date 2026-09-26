@@ -16,14 +16,14 @@ import { pick, rand, randRange } from './util.js';
 // whether whoever hides there faces left
 const COVER = [
     { x: 10, y: 128, art: 0, flip: false },
-    { x: 56, y: 146, art: 1, flip: false },
+    { x: 40, y: 148, art: 1, flip: false },
     { x: 328, y: 146, art: 1, flip: true },
     { x: 386, y: 128, art: 2, flip: true },
 ];
 
 // Chargers stop when they reach the crew at either end of the caravan
-const LEFT_STOP = 72;
-const RIGHT_STOP = 300;
+const LEFT_STOP = 56;
+const RIGHT_STOP = 306;
 
 const HIDDEN_DROP = 24;     // how far below cover someone hides
 const RISE_TIME = 0.25;

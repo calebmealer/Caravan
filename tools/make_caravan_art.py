@@ -1,0 +1,514 @@
+"""
+Draws the caravan at the phone version's finer resolution into web/assets/img/:
+
+    crew_hd.png     32x64 frames, 11 per crew member (crew.js order):
+                    8 walking, standing, sitting on the wagon seat, standing by the fire
+    wagon_hd.png    144x80 frames: 4 with the wheels turning
+    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
+
+The game draws these at half size (so a 32x64 frame fills 16x32 of the layout),
+which is what makes them look finer than the older art. Everyone faces right.
+
+Run it from the project folder:
+
+    python tools/make_caravan_art.py
+
+Once you replace any of these with your own art, remove it from the list at the
+bottom so this script doesn't draw over it.
+"""
+
+import math
+import os
+import sys
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_web_assets import IMG_OUT  # noqa: E402
+
+OUTLINE = (34, 26, 26, 255)
+
+
+def rgba(color):
+    return tuple(color) + (255,) if len(color) == 3 else tuple(color)
+
+
+def darker(color, amount=0.75):
+    return tuple(int(v * amount) for v in color[:3])
+
+
+def lighter(color, amount=1.2):
+    return tuple(min(255, int(v * amount + 8)) for v in color[:3])
+
+
+def outline(image, box):
+    """Draws a dark one-pixel outline around everything inside box (x0, y0, x1, y1)."""
+    px = image.load()
+    x0, y0, x1, y1 = box
+    marks = []
+
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if px[x, y][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if x0 <= nx < x1 and y0 <= ny < y1 and px[nx, ny][3] and px[nx, ny] != OUTLINE:
+                    marks.append((x, y))
+                    break
+
+    for x, y in marks:
+        px[x, y] = OUTLINE
+
+
+def thick_line(draw, points, color, width):
+    draw.line(points, fill=rgba(color), width=width)
+    # Round the joints so bent limbs don't show gaps
+    r = (width - 1) / 2
+    if r >= 0.5:
+        for x, y in points:
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=rgba(color))
+
+
+# ---- The crew ----------------------------------------------------------------------
+
+# One look per crew member, in crew.js order. Colors are (lit, shade) pairs where it matters.
+CREW = [
+    # Marlow: wide-brim hat, long leather duster, sidearm, pack
+    dict(skin=(226, 176, 136), hair=(96, 70, 50), head='hat', hat=(118, 84, 56),
+         top=(170, 124, 78), pants=(92, 78, 70), boots=(64, 46, 36), coat=(158, 114, 72),
+         pack=(110, 104, 76), holster=True, carry='swing'),
+    # Juno: scout out front, hair tied back, green jacket, red scarf, rifle at the ready
+    dict(skin=(170, 112, 76), hair=(40, 30, 28), head='ponytail', hat=None,
+         top=(98, 122, 76), pants=(106, 92, 72), boots=(70, 52, 40), coat=None,
+         pack=None, scarf=(180, 60, 50), carry='rifle'),
+    # Big Tom: drives the wagon; bald, bearded, big, red work shirt
+    dict(skin=(214, 162, 116), hair=(122, 82, 52), head='bald', hat=None,
+         top=(166, 66, 54), pants=(80, 86, 104), boots=(70, 52, 40), coat=None,
+         pack=None, beard=True, big=True, carry='swing'),
+    # Doc Ines: pale coat, hair in a bun, medic bag
+    dict(skin=(130, 84, 58), hair=(28, 22, 22), head='bun', hat=None,
+         top=(226, 218, 200), pants=(84, 80, 84), boots=(60, 46, 40), coat=(218, 210, 192),
+         pack=None, medbag=True, carry='swing'),
+    # Rook: NCR steel helmet, blue uniform, rifle slung, pack
+    dict(skin=(206, 154, 110), hair=(60, 44, 36), head='helmet', hat=(108, 112, 100),
+         top=(78, 102, 144), pants=(120, 108, 84), boots=(60, 46, 36), coat=None,
+         pack=(118, 110, 80), slung=True, carry='swing'),
+]
+
+CREW_W, CREW_H = 32, 64
+CREW_FRAMES = 11          # 0-7 walk, 8 stand, 9 sit, 10 stand at camp (same as 8 for now)
+
+
+def leg_points(hip, thigh_angle, flex, thigh=11, shin=11):
+    """Knee and ankle for a leg, angles in radians from straight down (forward is positive)."""
+    hx, hy = hip
+    knee = (hx + math.sin(thigh_angle) * thigh, hy + math.cos(thigh_angle) * thigh)
+    shin_angle = thigh_angle - flex
+    ankle = (knee[0] + math.sin(shin_angle) * shin, knee[1] + math.cos(shin_angle) * shin)
+    return knee, ankle
+
+
+def draw_person(image, ox, oy, look, pose, phase=0.0):
+    """Draws one crew member into the frame whose top-left is (ox, oy).
+    pose: 'walk' (phase 0-1), 'stand', or 'sit'."""
+    draw = ImageDraw.Draw(image)
+    big = look.get('big', False)
+    cx = ox + 15
+    a = phase * math.pi * 2
+
+    # Legs: angles and knee bends through the stride
+    legs = []
+    if pose == 'walk':
+        for offset in (0.0, math.pi):          # near leg, then far leg
+            p = a + offset
+            swing = math.sin(p)
+            flex = math.radians(8 + 38 * max(0.0, math.cos(p)) ** 1.5)
+            legs.append((math.radians(26) * swing, flex))
+    elif pose == 'stand':
+        legs = [(math.radians(6), math.radians(2)), (math.radians(-5), math.radians(2))]
+    else:
+        legs = [(math.radians(80), math.radians(80)), (math.radians(74), math.radians(76))]
+
+    hip_y = oy + 38
+    if pose == 'sit':
+        hip_y = oy + 44
+
+    # Drop the body so the lower foot rests on the ground
+    ankles = [leg_points((cx, hip_y), t, f)[1][1] for t, f in legs]
+    if pose != 'sit':
+        hip_y += (oy + 58) - max(ankles)
+    hip = (cx, hip_y)
+
+    top, top_shade = look['top'], darker(look['top'])
+    pants, pants_shade = look['pants'], darker(look['pants'], 0.7)
+    skin, skin_shade = look['skin'], darker(look['skin'], 0.8)
+    torso_w = 6 if big else 5
+    shoulder = (cx + 1, hip_y - 16)
+    neck_top = hip_y - 19
+
+    def draw_leg(angles, near):
+        thigh_angle, flex = angles
+        knee, ankle = leg_points(hip, thigh_angle, flex)
+        color = pants if near else pants_shade
+        thick_line(draw, [hip, knee], color, 5 if big else 4)
+        thick_line(draw, [knee, ankle], color, 4 if big else 3)
+        # Boot pointing forward
+        boot = look['boots'] if near else darker(look['boots'], 0.8)
+        bx, by = ankle
+        draw.rectangle((bx - 2, by - 1, bx + 3, by + 2), fill=rgba(boot))
+        draw.point((bx + 4, by + 2), fill=rgba(boot))
+
+    def draw_arm(near, swing):
+        color = top if near else top_shade
+        hand_color = skin if near else skin_shade
+        sx, sy = shoulder[0] - (0 if near else 2), shoulder[1]
+        upper = math.radians(-24 * swing)
+        elbow = (sx + math.sin(upper) * 7, sy + math.cos(upper) * 7)
+        fore = upper + math.radians(18 + 14 * max(0.0, swing))
+        hand = (elbow[0] + math.sin(fore) * 7, elbow[1] + math.cos(fore) * 7)
+        thick_line(draw, [(sx, sy), elbow], color, 4 if big else 3)
+        thick_line(draw, [elbow, hand], color, 3)
+        draw.rectangle((hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1), fill=rgba(hand_color))
+
+    near_swing = -math.sin(a) if pose == 'walk' else 0.0
+
+    # Behind the body: far arm, pack, slung rifle
+    if look.get('slung'):
+        thick_line(draw, [(cx - 6, hip_y + 2), (cx + 4, hip_y - 20)], (70, 56, 44), 2)
+        draw.line([(cx + 3, hip_y - 19), (cx + 6, hip_y - 24)], fill=rgba((90, 90, 90)), width=1)
+
+    if look['carry'] == 'rifle' and pose == 'walk':
+        pass
+    elif pose == 'sit':
+        # Far arm reaching forward to the reins
+        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 5, hip_y - 8), (cx + 10, hip_y - 9)], top_shade, 3)
+    else:
+        draw_arm(False, -near_swing)
+
+    if look.get('pack'):
+        pack = look['pack']
+        draw.rectangle((cx - 9, hip_y - 17, cx - 3, hip_y - 3), fill=rgba(pack))
+        draw.rectangle((cx - 9, hip_y - 17, cx - 8, hip_y - 3), fill=rgba(lighter(pack)))
+        draw.rectangle((cx - 9, hip_y - 8, cx - 3, hip_y - 7), fill=rgba(darker(pack)))
+        # A bedroll on top
+        draw.ellipse((cx - 11, hip_y - 21, cx - 2, hip_y - 16), fill=rgba((150, 120, 90)))
+        draw.line([(cx - 9, hip_y - 20), (cx - 9, hip_y - 17)], fill=rgba((100, 80, 60)))
+
+    # Far leg, then near leg (the one at the start of the stride)
+    far, near = (legs[1], legs[0])
+    draw_leg(far, False)
+    draw_leg(near, True)
+
+    # Coat tails over the tops of the legs, swinging a little behind
+    if look.get('coat'):
+        coat = look['coat']
+        sway = int(round(math.sin(a) * 1.5)) if pose == 'walk' else 0
+        bottom = hip_y + (6 if pose == 'sit' else 11)
+        draw.polygon([(cx - torso_w, hip_y - 4), (cx + torso_w, hip_y - 4), (cx + torso_w + 1, bottom),
+                      (cx - torso_w - 3 - sway, bottom + 1)], fill=rgba(coat))
+        draw.line([(cx - torso_w - 2 - sway, bottom), (cx + torso_w, bottom)], fill=rgba(darker(coat)))
+        draw.line([(cx + 1, hip_y - 2), (cx + 1, bottom)], fill=rgba(darker(coat, 0.85)))
+
+    # Torso: lit on the back and top, shaded toward the front and bottom
+    draw.polygon([(cx - torso_w, hip_y - 17), (cx + torso_w + 1, hip_y - 17), (cx + torso_w + 1, hip_y),
+                  (cx - torso_w, hip_y)], fill=rgba(top))
+    draw.rectangle((cx + torso_w - 1, hip_y - 15, cx + torso_w + 1, hip_y), fill=rgba(top_shade))
+    draw.rectangle((cx - torso_w, hip_y - 17, cx + torso_w + 1, hip_y - 16), fill=rgba(lighter(top, 1.1)))
+    # Belt
+    draw.rectangle((cx - torso_w, hip_y - 2, cx + torso_w + 1, hip_y - 1), fill=rgba((58, 44, 34)))
+    draw.point((cx + 2, hip_y - 2), fill=rgba((200, 170, 90)))
+
+    if look.get('holster'):
+        draw.rectangle((cx + 3, hip_y - 1, cx + 5, hip_y + 4), fill=rgba((72, 50, 36)))
+        draw.point((cx + 4, hip_y - 2), fill=rgba((120, 120, 120)))
+    if look.get('medbag'):
+        draw.rectangle((cx - 8, hip_y - 6, cx - 3, hip_y + 1), fill=rgba((150, 118, 80)))
+        draw.line([(cx - 6, hip_y - 4), (cx - 6, hip_y - 1)], fill=rgba((200, 50, 44)))
+        draw.line([(cx - 7, hip_y - 3), (cx - 4, hip_y - 3)], fill=rgba((200, 50, 44)))
+        draw.line([(cx - 4, hip_y - 16), (cx - 7, hip_y - 6)], fill=rgba((110, 84, 60)))
+
+    # Neck and head, turned to the right
+    draw.rectangle((cx, neck_top, cx + 2, neck_top + 3), fill=rgba(skin_shade))
+    hx, hy = cx + 1, neck_top - 5
+    draw.ellipse((hx - 4, hy - 5, hx + 4, hy + 5), fill=rgba(skin))
+    draw.rectangle((hx + 1, hy + 1, hx + 4, hy + 5), fill=rgba(skin))         # jaw
+    draw.point((hx + 5, hy), fill=rgba(skin))                                    # nose
+    draw.point((hx + 5, hy + 1), fill=rgba(skin_shade))
+    draw.point((hx + 3, hy - 1), fill=rgba((40, 30, 28)))                        # eye
+    draw.point((hx - 1, hy), fill=rgba(skin_shade))                              # ear
+    draw.line([(hx - 3, hy + 3), (hx - 1, hy + 5)], fill=rgba(skin_shade))       # jaw shadow
+
+    if look.get('beard'):
+        draw.polygon([(hx - 1, hy + 1), (hx + 5, hy + 2), (hx + 4, hy + 7), (hx - 1, hy + 6)], fill=rgba(look['hair']))
+        draw.point((hx + 3, hy + 3), fill=rgba(darker(look['hair'])))
+
+    head = look['head']
+    hair = look['hair']
+    if head == 'hat':
+        hat = look['hat']
+        draw.rectangle((hx - 3, hy - 9, hx + 3, hy - 4), fill=rgba(hat))
+        draw.line([(hx - 3, hy - 5), (hx + 3, hy - 5)], fill=rgba(darker(hat, 0.6)))
+        draw.line([(hx - 7, hy - 3), (hx + 8, hy - 3)], fill=rgba(hat))
+        draw.line([(hx - 6, hy - 2), (hx + 7, hy - 2)], fill=rgba(darker(hat)))
+        draw.point((hx - 2, hy - 9), fill=rgba(lighter(hat)))
+    elif head == 'helmet':
+        helmet = look['hat']
+        draw.pieslice((hx - 6, hy - 9, hx + 6, hy + 1), 180, 360, fill=rgba(helmet))
+        draw.line([(hx - 6, hy - 4), (hx + 6, hy - 4)], fill=rgba(darker(helmet, 0.7)))
+        draw.point((hx - 2, hy - 7), fill=rgba(lighter(helmet)))
+        draw.line([(hx - 1, hy - 3), (hx, hy + 4)], fill=rgba((70, 58, 48)))
+    elif head in ('ponytail', 'bun'):
+        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 3), 180, 360, fill=rgba(hair))
+        draw.rectangle((hx - 5, hy - 2, hx - 2, hy + 2), fill=rgba(hair))
+        if head == 'ponytail':
+            sway = int(round(math.sin(a + 1) * 1.5)) if pose == 'walk' else 0
+            thick_line(draw, [(hx - 5, hy - 1), (hx - 8, hy + 3 + sway), (hx - 8, hy + 6 + sway)], hair, 2)
+        else:
+            draw.ellipse((hx - 8, hy - 6, hx - 3, hy - 1), fill=rgba(hair))
+        draw.point((hx - 1, hy - 5), fill=rgba(lighter(hair, 1.6)))
+    elif head == 'bald':
+        draw.point((hx - 1, hy - 4), fill=rgba(lighter(skin, 1.15)))
+        draw.point((hx, hy - 4), fill=rgba(lighter(skin, 1.15)))
+        draw.line([(hx - 4, hy - 1), (hx - 4, hy + 2)], fill=rgba(hair))
+
+    if look.get('scarf'):
+        scarf = look['scarf']
+        draw.rectangle((cx - 2, neck_top + 1, cx + 3, neck_top + 4), fill=rgba(scarf))
+        flutter = int(round(math.sin(a * 2) * 1)) if pose == 'walk' else 0
+        thick_line(draw, [(cx - 2, neck_top + 2), (cx - 6, neck_top + 5 + flutter), (cx - 8, neck_top + 4 + flutter)],
+                   darker(scarf, 0.85), 2)
+
+    # Near arm, over the body
+    if look['carry'] == 'rifle' and pose == 'walk':
+        bob = int(round(math.sin(a * 2) * 0.6))
+        # Rifle held across the body, muzzle down and forward
+        thick_line(draw, [(cx - 4, hip_y - 8 + bob), (cx + 12, hip_y - 2 + bob)], (70, 56, 44), 2)
+        draw.line([(cx + 6, hip_y - 5 + bob), (cx + 13, hip_y - 2 + bob)], fill=rgba((96, 96, 100)), width=1)
+        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 1, hip_y - 7 + bob), (cx + 6, hip_y - 5 + bob)], top_shade, 3)
+        thick_line(draw, [shoulder, (cx - 1, hip_y - 9 + bob), (cx - 3, hip_y - 8 + bob)], top, 3)
+        draw.rectangle((cx + 5, hip_y - 6 + bob, cx + 7, hip_y - 4 + bob), fill=rgba(skin))
+        draw.rectangle((cx - 4, hip_y - 9 + bob, cx - 2, hip_y - 7 + bob), fill=rgba(skin))
+    elif pose == 'sit':
+        thick_line(draw, [shoulder, (cx + 6, hip_y - 7), (cx + 11, hip_y - 8)], top, 3)
+        draw.rectangle((cx + 10, hip_y - 9, cx + 12, hip_y - 7), fill=rgba(skin))
+    else:
+        draw_arm(True, near_swing)
+
+    outline(image, (ox, oy, ox + CREW_W, oy + CREW_H))
+
+
+def make_crew():
+    image = Image.new('RGBA', (CREW_W, CREW_H * CREW_FRAMES * len(CREW)), (0, 0, 0, 0))
+
+    for index, look in enumerate(CREW):
+        base = index * CREW_FRAMES * CREW_H
+        for frame in range(8):
+            draw_person(image, 0, base + frame * CREW_H, look, 'walk', frame / 8)
+        draw_person(image, 0, base + 8 * CREW_H, look, 'stand')
+        draw_person(image, 0, base + 9 * CREW_H, look, 'sit')
+        draw_person(image, 0, base + 10 * CREW_H, look, 'stand')
+
+    image.save(os.path.join(IMG_OUT, 'crew_hd.png'))
+
+
+# ---- The wagon ---------------------------------------------------------------------
+
+WAGON_W, WAGON_H = 144, 80
+WAGON_FRAMES = 4
+
+
+def draw_wheel(draw, cx, cy, r, turn):
+    wood, wood_dark, iron = (132, 92, 60), (92, 62, 42), (58, 54, 56)
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=rgba(iron))
+    draw.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=rgba(wood_dark))
+    draw.ellipse((cx - r + 4, cy - r + 4, cx + r - 4, cy + r - 4), fill=(0, 0, 0, 0))
+    for spoke in range(12):
+        angle = spoke * math.pi / 6 + turn
+        draw.line([(cx, cy), (cx + math.cos(angle) * (r - 3), cy + math.sin(angle) * (r - 3))], fill=rgba(wood), width=1)
+    draw.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=rgba(wood))
+    draw.ellipse((cx - 1, cy - 1, cx + 1, cy + 1), fill=rgba(iron))
+    # A glint on the iron tire
+    draw.arc((cx - r, cy - r, cx + r, cy + r), 200, 250, fill=rgba((120, 114, 110)))
+
+
+def draw_wagon(image, oy, frame):
+    draw = ImageDraw.Draw(image)
+    turn = frame * math.pi / 24
+    canvas_lit, canvas_mid, canvas_shade = (234, 222, 196), (212, 198, 170), (170, 154, 128)
+    wood, wood_lit, wood_dark = (126, 88, 56), (156, 112, 72), (86, 58, 40)
+
+    # Running gear under the bed
+    draw.rectangle((30, oy + 58, 112, oy + 60), fill=rgba(wood_dark))
+    draw.rectangle((112, oy + 56, 143, oy + 58), fill=rgba(wood_dark))     # tongue out front
+
+    # Cover: canvas stretched over hoops, flaring out at both ends
+    top = [(20, oy + 14), (26, oy + 8), (44, oy + 5), (72, oy + 4), (100, oy + 5), (116, oy + 8), (122, oy + 14)]
+    cover = [(14, oy + 44)] + [(x - 6 if i == 0 else x, y) for i, (x, y) in enumerate(top)] + [(128, oy + 44)]
+    draw.polygon(cover, fill=rgba(canvas_mid))
+    # Light on the upper part, shade low down and at the ends
+    draw.polygon([(24, oy + 12), (44, oy + 6), (100, oy + 6), (116, oy + 10), (110, oy + 20), (30, oy + 20)],
+                 fill=rgba(canvas_lit))
+    draw.polygon([(14, oy + 44), (20, oy + 34), (122, oy + 34), (128, oy + 44)], fill=rgba(canvas_shade))
+    # Hoops showing through as soft ribs, with sagging canvas between
+    for x in (32, 50, 70, 90, 108):
+        draw.line([(x, oy + 7), (x - 1, oy + 43)], fill=rgba(canvas_shade))
+        draw.line([(x + 1, oy + 7), (x, oy + 43)], fill=rgba(lighter(canvas_lit, 1.02)))
+    # Stains and a patch
+    for x, y, w, h in ((38, 30, 7, 5), (96, 16, 6, 4), (58, 38, 9, 3)):
+        draw.ellipse((x, oy + y, x + w, oy + y + h), fill=rgba((188, 164, 124)))
+    draw.rectangle((100, oy + 26, 110, oy + 34), fill=rgba((196, 180, 150)))
+    for x in range(100, 111, 2):
+        draw.point((x, oy + 26), fill=rgba(canvas_shade))
+        draw.point((x, oy + 34), fill=rgba(canvas_shade))
+
+    # The Vault-Tec gear, painted on the side
+    gx, gy = 70, oy + 24
+    blue, blue_dark = (60, 92, 156), (40, 64, 116)
+    for tooth in range(10):
+        angle = tooth * math.pi / 5
+        tx, ty = gx + math.cos(angle) * 9, gy + math.sin(angle) * 8
+        draw.rectangle((tx - 1, ty - 1, tx + 1, ty + 1), fill=rgba(blue))
+    draw.ellipse((gx - 8, gy - 7, gx + 8, gy + 7), fill=rgba(blue))
+    draw.ellipse((gx - 5, gy - 4, gx + 5, gy + 4), fill=rgba(canvas_lit))
+    draw.ellipse((gx - 3, gy - 2, gx + 3, gy + 2), fill=rgba(blue_dark))
+    for side in (-1, 1):
+        for dy in (-3, 0, 3):
+            draw.line([(gx + side * 11, gy + dy), (gx + side * 16, gy + dy)], fill=rgba(blue))
+
+    # The dark opening at the front, with the driver's bench
+    draw.polygon([(116, oy + 10), (122, oy + 14), (128, oy + 44), (118, oy + 44), (114, oy + 20)], fill=rgba((58, 46, 40)))
+    draw.rectangle((118, oy + 38, 134, oy + 40), fill=rgba(wood))
+    draw.rectangle((130, oy + 40, 132, oy + 50), fill=rgba(wood_dark))
+    draw.rectangle((126, oy + 50, 138, oy + 51), fill=rgba(wood_dark))     # footboard
+
+    # The wagon bed: planks, a lit top rail, iron straps
+    draw.rectangle((12, oy + 42, 130, oy + 57), fill=rgba(wood))
+    draw.rectangle((12, oy + 42, 130, oy + 43), fill=rgba(wood_lit))
+    for y in (47, 52):
+        draw.line([(12, oy + y), (130, oy + y)], fill=rgba(wood_dark))
+    for x in (22, 48, 74, 100, 124):
+        draw.rectangle((x, oy + 42, x + 1, oy + 57), fill=rgba((70, 64, 62)))
+        draw.point((x, oy + 45), fill=rgba((150, 146, 140)))
+        draw.point((x, oy + 54), fill=rgba((150, 146, 140)))
+
+    # A water barrel strapped to the back, and a crate
+    draw.rectangle((4, oy + 36, 14, oy + 54), fill=rgba((110, 78, 52)))
+    draw.rectangle((4, oy + 36, 6, oy + 54), fill=rgba((140, 100, 66)))
+    for y in (40, 50):
+        draw.line([(4, oy + y), (14, oy + y)], fill=rgba((66, 62, 60)))
+    draw.rectangle((112, oy + 30, 118, oy + 36), fill=rgba((150, 118, 80)))
+    # A lantern hanging at the front
+    draw.line([(126, oy + 12), (126, oy + 16)], fill=rgba((60, 56, 54)))
+    draw.rectangle((124, oy + 16, 128, oy + 21), fill=rgba((230, 180, 90)))
+    draw.point((126, oy + 18), fill=rgba((255, 236, 170)))
+
+    draw_wheel(draw, 34, oy + 63, 15, turn)
+    draw_wheel(draw, 108, oy + 65, 13, turn * 15 / 13)
+
+    outline(image, (0, oy, WAGON_W, oy + WAGON_H))
+
+
+def make_wagon():
+    image = Image.new('RGBA', (WAGON_W, WAGON_H * WAGON_FRAMES), (0, 0, 0, 0))
+
+    for frame in range(WAGON_FRAMES):
+        draw_wagon(image, frame * WAGON_H, frame)
+
+    image.save(os.path.join(IMG_OUT, 'wagon_hd.png'))
+
+
+# ---- Brahmin -----------------------------------------------------------------------
+
+BRAHMIN_W, BRAHMIN_H = 80, 64
+BRAHMIN_FRAMES = 6        # 0-3 walking, 4 grazing, 5 standing
+
+
+def draw_brahmin(image, oy, pose, step=0):
+    draw = ImageDraw.Draw(image)
+    hide, hide_lit, hide_shade = (184, 144, 106), (208, 170, 128), (138, 102, 76)
+    spot = (150, 104, 88)
+    hoof = (58, 46, 40)
+    horn, horn_shade = (232, 218, 188), (180, 164, 136)
+    ground = oy + 62
+
+    # Legs: diagonal pairs step together
+    stride = (0, 3, 0, -3)[step] if pose == 'walk' else 0
+    for x, phase, near in ((20, 1, False), (52, -1, False), (24, -1, True), (56, 1, True)):
+        offset = stride * phase
+        color = hide_shade if not near else hide
+        top_y = oy + 40
+        foot_x = x + offset
+        lift = 2 if pose == 'walk' and offset * phase > 0 and step % 2 else 0
+        thick_line(draw, [(x, top_y), (x + offset // 2, oy + 52), (foot_x, ground - 3 - lift)], color, 5)
+        draw.rectangle((foot_x - 2, ground - 3 - lift, foot_x + 2, ground - lift), fill=rgba(hoof))
+
+    # Tail with a tuft
+    swish = (0, 1, 0, -1)[step] if pose == 'walk' else 0
+    thick_line(draw, [(10, oy + 26), (6 + swish, oy + 36), (7 + swish, oy + 44)], hide_shade, 2)
+    draw.ellipse((4 + swish, oy + 43, 10 + swish, oy + 49), fill=rgba((96, 70, 54)))
+
+    # Body: a heavy barrel with a hump over the shoulders
+    draw.ellipse((8, oy + 20, 64, oy + 48), fill=rgba(hide))
+    draw.ellipse((42, oy + 16, 66, oy + 42), fill=rgba(hide))
+    draw.ellipse((12, oy + 21, 58, oy + 32), fill=rgba(hide_lit))
+    draw.chord((8, oy + 30, 64, oy + 50), 0, 180, fill=rgba(hide_shade))
+    for x, y, w, h in ((20, 26, 9, 6), (36, 36, 8, 5), (50, 24, 6, 5), (14, 36, 6, 4)):
+        draw.ellipse((x, oy + y, x + w, oy + y + h), fill=rgba(spot))
+
+    # Pack saddle: canvas bags over the back, held by a strap
+    draw.rectangle((24, oy + 16, 42, oy + 20), fill=rgba((110, 84, 60)))
+    draw.rectangle((22, oy + 20, 34, oy + 34), fill=rgba((104, 110, 78)))
+    draw.rectangle((22, oy + 20, 24, oy + 34), fill=rgba((128, 134, 96)))
+    draw.rectangle((34, oy + 20, 44, oy + 32), fill=rgba((92, 98, 70)))
+    draw.line([(32, oy + 18), (32, oy + 44)], fill=rgba((78, 58, 40)), width=2)
+
+    # Two heads on two necks: the far one higher, further forward, and in shadow
+    lowered = pose == 'graze'
+    for far in (True, False):
+        nx, ny = (54, oy + 22) if far else (56, oy + 28)
+        hx, hy = (66, oy + 15) if far else (63, oy + 26)
+        if lowered:
+            hy += 22 if not far else 20
+            hx += 2
+        bob = (0, -1, 0, 1)[step] if pose == 'walk' else 0
+        hy += bob * (1 if far else -1)
+        color = hide_shade if far else hide
+        muzzle = (150, 112, 98) if far else (200, 156, 134)
+        thick_line(draw, [(nx, ny), (hx - 2, hy + 1)], color, 8)
+        # Head, with a long muzzle pointing forward and down
+        draw.ellipse((hx - 6, hy - 6, hx + 5, hy + 5), fill=rgba(color))
+        draw.polygon([(hx + 1, hy - 4), (hx + 10, hy + 1), (hx + 10, hy + 6), (hx + 1, hy + 5)], fill=rgba(color))
+        draw.rectangle((hx + 7, hy + 2, hx + 10, hy + 6), fill=rgba(muzzle))
+        draw.point((hx + 9, hy + 3), fill=rgba((60, 40, 36)))
+        draw.point((hx + 2, hy - 2), fill=rgba((30, 24, 22)))
+        # An ear, and one short horn curving up and forward
+        draw.polygon([(hx - 5, hy - 2), (hx - 10, hy - 1), (hx - 5, hy + 1)], fill=rgba(darker(color, 0.85)))
+        horn_color = horn_shade if far else horn
+        draw.line([(hx - 2, hy - 5), (hx - 3, hy - 9), (hx, hy - 12)], fill=rgba(horn_color), width=2)
+        draw.point((hx + 1, hy - 12), fill=rgba(horn_color))
+
+    # The yoke across the necks
+    draw.rectangle((54, oy + 18, 58, oy + 34), fill=rgba((96, 66, 44)))
+    draw.rectangle((52, oy + 17, 60, oy + 19), fill=rgba((120, 84, 56)))
+
+    outline(image, (0, oy, BRAHMIN_W, oy + BRAHMIN_H))
+
+
+def make_brahmin():
+    image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES), (0, 0, 0, 0))
+
+    for step in range(4):
+        draw_brahmin(image, step * BRAHMIN_H, 'walk', step)
+    draw_brahmin(image, 4 * BRAHMIN_H, 'graze')
+    draw_brahmin(image, 5 * BRAHMIN_H, 'stand')
+
+    image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
+
+
+if __name__ == '__main__':
+    os.makedirs(IMG_OUT, exist_ok=True)
+    make_crew()
+    make_wagon()
+    make_brahmin()
+    print('Caravan art written to web/assets/img/')

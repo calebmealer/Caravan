@@ -11,8 +11,8 @@ import { Scene, CREW_X, WIDTH } from './scene.js';
 import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, lucky } from './shooting.js';
 import { fill, pick, rand, randRange } from './util.js';
 
-const LEFT_STOP = 96;
-const RIGHT_STOP = 300;
+const LEFT_STOP = 80;
+const RIGHT_STOP = 306;
 const CORPSE_TIME = 2.5;
 
 class Animal {
