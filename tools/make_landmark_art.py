@@ -325,6 +325,149 @@ def make_baker_thermometer():
     glow.save(os.path.join(IMG_OUT, 'landmark_baker_lights.png'))
 
 
+# ---- Primm: the Bison Steve Hotel and its roller coaster -------------------------------------
+
+LETTERS = {
+    'B': ['110', '101', '110', '101', '110'], 'I': ['111', '010', '010', '010', '111'],
+    'S': ['011', '100', '010', '001', '110'], 'O': ['010', '101', '101', '101', '010'],
+    'N': ['101', '111', '111', '111', '101'], 'T': ['111', '010', '010', '010', '010'],
+    'E': ['111', '100', '110', '100', '111'], 'V': ['101', '101', '101', '101', '010'],
+    'H': ['101', '101', '111', '101', '101'], 'L': ['100', '100', '100', '100', '111'],
+    ' ': ['000'] * 5,
+}
+
+
+def letters(draw, x, y, words, color):
+    for letter in words:
+        for row, line in enumerate(LETTERS[letter]):
+            for col, bit in enumerate(line):
+                if bit == '1':
+                    draw.point((x + col, y + row), fill=color)
+        x += 4
+
+
+def catmull_rom(points, steps=24):
+    """A smooth curve through the points."""
+    curve = []
+    padded = [points[0]] + points + [points[-1]]
+    for i in range(1, len(padded) - 2):
+        p0, p1, p2, p3 = padded[i - 1], padded[i], padded[i + 1], padded[i + 2]
+        for step in range(steps):
+            t = step / steps
+            t2, t3 = t * t, t * t * t
+            curve.append(tuple(0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 +
+                                      (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3) for k in (0, 1)))
+    curve.append(points[-1])
+    return curve
+
+
+def make_primm():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(345)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    tan, tan_lit, tan_shade, tan_dark = (206, 180, 140, 255), (228, 206, 166, 255), (156, 132, 104, 255), (110, 92, 76, 255)
+    window, window_lit = (70, 60, 58, 255), (255, 200, 120, 255)
+    brown = (130, 84, 56, 255)
+    steel, steel_dark = (150, 140, 130, 255), (104, 96, 92, 255)
+    rail, rail_dark, rail_lit = (176, 70, 50, 255), (116, 44, 36, 255), (214, 110, 80, 255)
+
+    # The hotel tower, lit on the left with a shaded side
+    left, right, top = 120, 192, 56
+    draw.rectangle((left, top, right, ground), fill=tan)
+    draw.rectangle((left, top, left + 2, ground), fill=tan_lit)
+    draw.rectangle((174, top, right, ground), fill=tan_shade)
+    for y in range(top + 20, 214, 7):
+        for x in range(left + 4, right - 3, 5):
+            color = window if x < 174 else (58, 50, 50, 255)
+            if rng.random() < 0.08:
+                continue                                        # a window knocked out entirely
+            draw.rectangle((x, y, x + 2, y + 3), fill=color)
+            if rng.random() < 0.3:
+                lights.rectangle((x, y, x + 2, y + 3), fill=window_lit)
+    # The crown and the sign: BISON STEVE, with a bison's horns on top
+    draw.rectangle((left - 4, top - 4, right + 4, top + 12), fill=brown)
+    draw.rectangle((left - 2, top - 2, right + 2, top + 10), fill=(90, 56, 40, 255))
+    letters(draw, left + 12, top + 2, 'BISON STEVE', (236, 196, 110, 255))
+    letters(lights, left + 12, top + 2, 'BISON STEVE', (255, 170, 80, 255))
+    draw.ellipse((150, top - 18, 164, top - 6), fill=brown)
+    draw.line([(150, top - 14), (144, top - 20), (146, top - 24)], fill=(226, 214, 190, 255), width=2)
+    draw.line([(164, top - 14), (170, top - 20), (168, top - 24)], fill=(226, 214, 190, 255), width=2)
+    draw.rectangle((154, top - 8, 160, top - 4), fill=brown)
+    # A blown-out corner near the top
+    draw.polygon([(186, top + 12), (192, top + 12), (192, top + 34), (184, top + 26)], fill=(0, 0, 0, 0))
+
+    # The roller coaster: a tall lift hill, a long drop, a hump in front of the hotel
+    course = [(4, 244), (22, 190), (40, 130), (58, 72), (68, 50), (80, 56), (96, 120), (110, 200), (126, 214),
+              (146, 176), (160, 150), (178, 158), (200, 196), (222, 150), (236, 132)]
+    track = catmull_rom(course, 18)
+    # A section of track broken away after the hump, one piece dangling
+    broken = [i for i, (x, y) in enumerate(track) if 184 < x < 200 and y > 160]
+    # Supports: lattice towers from the track down to the ground
+    last = None
+    towers = 0
+    for i, (x, y) in enumerate(track):
+        if i in broken or i % 8:
+            continue
+        draw.line([(x, y + 2), (x, ground)], fill=steel_dark if x > 110 else steel)
+        if last:
+            lx, ly = last
+            # Cross-bracing on every other bay, rungs further apart
+            if towers % 2 == 0:
+                draw.line([(lx, ly + 2), (x, min(ground, ly + 30))], fill=steel_dark)
+            for yy in range(int(max(ly, y)) + 18, ground, 26):
+                draw.line([(lx, yy), (x, yy)], fill=steel_dark)
+        last = (x, y)
+        towers += 1
+
+    # The track itself: two rails with ties between them
+    for i in range(len(track) - 1):
+        if i in broken:
+            continue
+        (x0, y0), (x1, y1) = track[i], track[i + 1]
+        draw.line([(x0, y0 + 2), (x1, y1 + 2)], fill=rail_dark, width=2)
+        draw.line([(x0, y0), (x1, y1)], fill=rail, width=2)
+        draw.line([(x0, y0 - 1), (x1, y1 - 1)], fill=rail_lit)
+        if i % 3 == 0:
+            draw.line([(x0, y0 - 1), (x0, y0 + 3)], fill=(90, 60, 44, 255))
+    if broken:
+        bx, by = track[broken[0]]
+        draw.line([(bx, by), (bx + 3, by + 18), (bx + 1, by + 26)], fill=rail, width=2)
+
+    # A coaster car stuck at the top of the lift hill
+    cx, cy = track[len(track) * 3 // 14]
+    draw.rectangle((cx - 6, cy - 7, cx + 4, cy - 1), fill=(200, 60, 44, 255))
+    draw.rectangle((cx - 6, cy - 7, cx + 4, cy - 6), fill=(236, 120, 90, 255))
+    draw.ellipse((cx - 5, cy - 2, cx - 2, cy + 1), fill=(50, 44, 42, 255))
+    draw.ellipse((cx + 1, cy - 2, cx + 4, cy + 1), fill=(50, 44, 42, 255))
+
+    # The casino front at the foot: a western false front and a marquee of bulbs
+    draw.rectangle((98, 214, 236, ground), fill=tan_shade)
+    draw.rectangle((98, 214, 236, 216), fill=tan_lit)
+    for x in range(100, 236, 12):
+        draw.rectangle((x, 204, x + 8, 214), fill=tan)
+    draw.rectangle((140, 226, 190, 240), fill=(70, 40, 34, 255))
+    letters(draw, 146, 230, 'HOTEL', (236, 196, 110, 255))
+    letters(lights, 146, 230, 'HOTEL', (255, 150, 70, 255))
+    for x in range(140, 191, 3):
+        draw.point((x, 225), fill=(230, 210, 150, 255))
+        if rng.random() < 0.5:
+            lights.point((x, 225), fill=(255, 230, 150, 255))
+    for x in range(104, 232, 10):
+        if not 138 < x < 192:
+            draw.rectangle((x, 230, x + 5, 244), fill=window)
+            if rng.random() < 0.4:
+                lights.rectangle((x, 230, x + 5, 244), fill=window_lit)
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_primm.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_primm_lights.png'))
+
+
 def outline(image, box):
     px = image.load()
     x0, y0, x1, y1 = box
@@ -346,4 +489,5 @@ if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_outpost_statues()
     make_baker_thermometer()
+    make_primm()
     print('Landmark art written to web/assets/img/')

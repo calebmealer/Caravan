@@ -113,6 +113,11 @@ way; the list is `LANDMARK_HD` in `web/js/scene.js`.
 digital display stuck at 134, a beacon on top, and a ruined diner at its foot. The display and
 beacon glow at dusk and night.
 
+**Primm:** the Bison Steve Hotel, with its sign and bison horns, a western casino front, and its
+rusted roller coaster: a tall lift hill on lattice supports with a car stuck at the top, a long drop,
+a hump in front of the hotel, and a section of track broken away. The windows, sign, and marquee
+glow at night.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.

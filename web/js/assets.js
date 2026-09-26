@@ -5,7 +5,7 @@ const IMAGES = [
     'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'portraits_large', 'hud_icons', 'vault_gear', 'banner_icons', 'logo',
     'enemies', 'creatures', 'cover', 'marks', 'crew_hd', 'wagon_hd', 'brahmin_hd',
     'bg_far_vegas', 'bg_mid_vegas', 'vegas_skyline', 'vegas_skyline_lights', 'welcome_sign', 'welcome_sign_lights',
-    'landmark_outpost', 'landmark_baker', 'landmark_baker_lights',
+    'landmark_outpost', 'landmark_baker', 'landmark_baker_lights', 'landmark_primm', 'landmark_primm_lights',
 ];
 
 export const images = {};
