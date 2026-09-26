@@ -12,6 +12,7 @@
 #include "events.h"
 #include "crew.h"
 #include "save.h"
+#include "calendar.h"
 #include "sound.h"
 #include "travel_scene.h"
 
@@ -44,7 +45,7 @@ namespace
 
     void draw_status(ui::screen& screen, const caravan& state, const bn::string_view& message)
     {
-        screen.print(0, label("Day ", state.day));
+        screen.print(0, date_text(state.day));
 
         ui::line progress = bn::to_string<8>(state.miles);
         progress.append(" of ");
@@ -114,11 +115,11 @@ namespace
         screen.print(7, health, ui::align::center);
 
         screen.print(10, text::supplies_hint, ui::align::right, true);
-        bn::core::update();
+        ui::update();
 
         while(! bn::keypad::b_pressed())
         {
-            bn::core::update();
+            ui::update();
         }
 
         screen.clear();
@@ -210,15 +211,14 @@ namespace
     // The travel screen's text: the HUD over the sky, the next stop, and the crew cards.
     void draw_travel_hud(ui::screen& screen, const caravan& state)
     {
-        constexpr int left_x = -98;
+        constexpr int left_x = -66;
         constexpr int right_x = 116;
-
-        screen.print_small(left_x, -72, label("Day ", state.day));
 
         ui::line pace(rules::paces[state.pace].name);
         pace.append(" / ");
         pace.append(rules::rations[state.rations].name);
-        screen.print_small(left_x, -63, pace, ui::align::left, true);
+        screen.print_small(left_x, -72, pace);
+        screen.print_small(left_x, -63, label("Day ", state.day), ui::align::left, true);
 
         screen.print_small(right_x, -72, label("Food ", state.food, " lb"), ui::align::right);
         screen.print_small(right_x, -63, label("Water ", state.water), ui::align::right);
@@ -226,22 +226,22 @@ namespace
 
         ui::line next("Next: ");
         next.append(trail::landmarks[state.next_landmark].name);
-        screen.print_small(-114, -50, next);
-        screen.print_small(-114, -41, label("", miles_to_next_landmark(state), " miles"), ui::align::left, true);
+        screen.print_small(-114, -44, next);
+        screen.print_small(-114, -35, label("", miles_to_next_landmark(state), " miles"), ui::align::left, true);
 
         for(int member = 0; member < crew::count; ++member)
         {
             const crew_member& person = state.crew[member];
             int x = travel_scene::card_x(member);
-            screen.print_small(x, 47, crew::members[member].name, ui::align::center, ! person.alive);
-            screen.print_small(x, 69, card_condition(person), ui::align::center, true);
+            screen.print_small(x, 61, crew::members[member].name, ui::align::center, ! person.alive);
+            screen.print_small(x, 71, card_condition(person), ui::align::center, true);
         }
 
         screen.print_small(right_x, -45, text::traveling_hint, ui::align::right, true);
     }
 
     // Travels day after day until something needs the player's attention.
-    day_result travel(ui::screen& screen, caravan& state, bn::random& random)
+    day_result travel_days(ui::screen& screen, caravan& state, bn::random& random)
     {
         day_result result;
         travel_scene scene(state);
@@ -259,10 +259,11 @@ namespace
             }
 
             scene.update(frames);
-            bn::core::update();
+            ui::update();
 
             if(bn::keypad::a_pressed())
             {
+                ui::fade_out();
                 screen.clear();
                 return result;
             }
@@ -274,8 +275,20 @@ namespace
                 save::store(state);
                 redraw = true;
 
+                // Minor news shows as a banner while the caravan keeps moving; events,
+                // arrivals, deaths, and the end of the journey still stop it
+                bool important = result.event >= 0 || result.reached_landmark || result.death ||
+                        result.result != outcome::traveling;
+
+                if(! result.message.empty() && ! important)
+                {
+                    scene.show_banner(result.message, result.icon);
+                    result.stop = false;
+                }
+
                 if(result.stop)
                 {
+                    ui::fade_out();
                     screen.clear();
                     return result;
                 }
@@ -283,6 +296,50 @@ namespace
                 scene.new_day(state, random);
             }
         }
+    }
+}
+
+namespace
+{
+    // Resting: the crew around the campfire for a few seconds, then the day passes.
+    day_result rest_at_camp(ui::screen& screen, caravan& state, bn::random& random)
+    {
+        ui::fade_out();
+        screen.hide_panel();
+        screen.clear();
+
+        {
+            travel_scene scene(state, true);
+            scene.new_day(state, random);
+            scene.show_banner(text::msg_rested, banner_icon::none);
+
+            for(int frame = 0; frame < rules::rest_scene_frames; ++frame)
+            {
+                scene.update(0);
+                ui::update();
+
+                if(frame > 30 && bn::keypad::a_pressed())
+                {
+                    break;
+                }
+            }
+
+            ui::fade_out();
+        }
+
+        screen.show_panel();
+        return advance_day(state, random, true);
+    }
+
+    // Swaps the Pip-Boy panel out for the travel scene and back, with fades.
+    day_result travel(ui::screen& screen, caravan& state, bn::random& random)
+    {
+        ui::fade_out();
+        screen.hide_panel();
+        screen.clear();
+        day_result result = travel_days(screen, state, random);
+        screen.show_panel();
+        return result;
     }
 }
 
@@ -306,7 +363,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
             redraw = false;
         }
 
-        bn::core::update();
+        ui::update();
 
         int new_selected = ui::move_selection(selected, menu_count);
 
@@ -346,7 +403,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
             break;
 
         case menu_rest:
-            result = advance_day(state, random, true);
+            result = rest_at_camp(screen, state, random);
             break;
 
         default:
@@ -479,11 +536,11 @@ void ending(ui::screen& screen, const caravan& state, outcome result)
     }
 
     screen.print(10, text::play_again, ui::align::right, true);
-    bn::core::update();
+    ui::update();
 
     while(! bn::keypad::start_pressed())
     {
-        bn::core::update();
+        ui::update();
     }
 
     screen.clear();

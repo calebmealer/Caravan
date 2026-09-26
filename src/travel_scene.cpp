@@ -19,9 +19,20 @@
 #include "bn_sprite_items_sun_moon.h"
 #include "bn_sprite_items_star.h"
 #include "bn_sprite_items_clouds.h"
+#include "bn_sprite_items_calendar.h"
+#include "bn_sprite_items_calendar_digits.h"
+#include "bn_sprite_items_portraits.h"
+#include "bn_sprite_items_banner.h"
+#include "bn_sprite_items_banner_icons.h"
+#include "bn_sprite_items_bubble.h"
+#include "bn_sprite_items_bubble_tail.h"
+#include "bn_sprite_items_fire.h"
+#include "bn_sprite_items_spark.h"
 
 #include "crew.h"
 #include "trail_data.h"
+#include "calendar.h"
+#include "pipboy_small_fonts.h"
 
 namespace
 {
@@ -42,7 +53,38 @@ namespace
     constexpr int crew_x[] = { -100, 92, 44, -80, -60 };    // same order as crew_data.h
     constexpr int crew_y = 21;
 
-    constexpr int health_bar_y = 58;
+    // Crew cards: a portrait with a health bar beside it
+    constexpr int card_y = 49;
+
+    // Camp: where everything stands around the fire. Crew to the right of the fire
+    // face left, toward it.
+    constexpr int camp_fire_x = 8;
+    constexpr int camp_fire_y = 14;
+    constexpr int camp_wagon_x = -70;
+    constexpr int camp_crew_x[] = { -16, 38, 54, -34, 26 };
+    constexpr int camp_crew_y[] = { 0, -2, -4, 3, 5 };
+    constexpr int camp_brahmin_x[] = { 88, 106, 72 };
+
+    // The night sky at camp: a deep purple tint
+    constexpr int camp_night = 55;
+
+    // Banners sit over the scene, above the caravan
+    constexpr int banner_y = -20;
+    constexpr int banner_frames = 150;
+
+    // Speech bubbles float above a crew member's head
+    constexpr int bubble_y = -2;
+    constexpr int bubble_frames = 110;
+
+    template<int Size>
+    constexpr int count_of(const char* const (&)[Size])
+    {
+        return Size;
+    }
+
+    // The calendar in the top-left corner
+    constexpr int calendar_x = -104;
+    constexpr int calendar_y = -64;
 
     // How far each layer has scrolled. Kept between scenes so the scenery picks up
     // where it left off when the caravan starts moving again.
@@ -166,18 +208,42 @@ int travel_scene::card_x(int member)
     return -96 + (member * 48);
 }
 
-travel_scene::travel_scene(const caravan& state, bool title) :
+travel_scene::travel_scene(const caravan& state, bool camp) :
     _sky(bn::regular_bg_items::bg_sky.create_bg(sky_x, bg_y)),
     _mid(bn::regular_bg_items::bg_mid.create_bg(mid_x, bg_y)),
     _near(bn::regular_bg_items::bg_near.create_bg(near_x, bg_y)),
     _front(bn::regular_bg_items::bg_front.create_bg(front_x, bg_y)),
     _wagon(make_sprite(bn::sprite_items::wagon, wagon_x, wagon_y, wagon_z)),
-    _sky_icon(make_sprite(bn::sprite_items::sky_icon, -108, -70, 0, 0)),
+    _sky_icon(make_sprite(bn::sprite_items::sky_icon, -80, -70, 0, 0)),
+    _calendar(make_sprite(bn::sprite_items::calendar, calendar_x, calendar_y, 1, 0)),
+    _calendar_tens(make_sprite(bn::sprite_items::calendar_digits, calendar_x - 4, calendar_y + 5, 0, 0)),
+    _calendar_ones(make_sprite(bn::sprite_items::calendar_digits, calendar_x + 4, calendar_y + 5, 0, 0)),
     _sun(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3)),
-    _moon(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3))
+    _moon(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3)),
+    _text(fonts::pipboy_small)
 {
-    _title = title;
-    _sky_icon.set_visible(! title);
+    _camp = camp;
+
+    if(camp)
+    {
+        _fire = make_sprite(bn::sprite_items::fire, camp_fire_x, camp_fire_y, crew_z + 1);
+        _wagon.set_x(camp_wagon_x);
+
+        for(int index = 0; index < _sparks.max_size(); ++index)
+        {
+            _sparks.push_back(make_sprite(bn::sprite_items::spark, camp_fire_x, camp_fire_y - (index * 9), 0));
+        }
+
+        for(bn::sprite_ptr& puff : _wheel_dust)
+        {
+            puff.set_visible(false);
+        }
+    }
+
+    _sky_icon.set_visible(! camp);
+    _calendar.set_visible(! camp);
+    _calendar_tens.set_visible(! camp);
+    _calendar_ones.set_visible(! camp);
     _moon.set_tiles(bn::sprite_items::sun_moon.tiles_item(), 1);
 
     for(const auto& position : star_positions)
@@ -198,7 +264,9 @@ travel_scene::travel_scene(const caravan& state, bool title) :
 
     for(int member = 0; member < crew::count; ++member)
     {
-        _health_bars.push_back(make_sprite(bn::sprite_items::health_bar, card_x(member), health_bar_y, 0, 0));
+        _health_bars.push_back(make_sprite(bn::sprite_items::health_bar, card_x(member) + 8, card_y, 0, 0));
+        _portraits.push_back(make_sprite(bn::sprite_items::portraits, card_x(member) - 16, card_y, 0, 0));
+        _portraits.back().set_visible(! camp);
     }
 
     for(int puff = 0; puff < 3; ++puff)
@@ -217,7 +285,7 @@ void travel_scene::new_day(const caravan& state, bn::random& random)
     bool mojave = state.miles >= rules::mojave_mile;
     int roll = random.get_int(100);
 
-    if(_title)
+    if(_camp)
     {
         _weather = weather::clear;
     }
@@ -236,6 +304,24 @@ void travel_scene::new_day(const caravan& state, bn::random& random)
     int brahmin_index = bn::min(state.brahmin, 3);
     _daily_miles = rules::paces[state.pace].miles * rules::brahmin_speed_percent[brahmin_index] / 100;
 
+    // Today's date on the calendar
+    date today = date_on(state.day);
+    _calendar.set_tiles(bn::sprite_items::calendar.tiles_item(), today.month - 1);
+    _calendar_ones.set_tiles(bn::sprite_items::calendar_digits.tiles_item(), today.day % 10);
+
+    if(today.day >= 10)
+    {
+        _calendar_tens.set_tiles(bn::sprite_items::calendar_digits.tiles_item(), today.day / 10);
+        _calendar_tens.set_x(calendar_x - 4);
+        _calendar_ones.set_x(calendar_x + 4);
+        _calendar_tens.set_visible(! _camp);
+    }
+    else
+    {
+        _calendar_ones.set_x(calendar_x);
+        _calendar_tens.set_visible(false);
+    }
+
     _dust.clear();
 
     if(_weather == weather::dust)
@@ -247,7 +333,210 @@ void travel_scene::new_day(const caravan& state, bn::random& random)
         }
     }
 
+    // What each crew member might say today, going by how they're doing
+    for(int member = 0; member < crew::count; ++member)
+    {
+        const crew_member& person = state.crew[member];
+        const char* const* lines = crew::say_fine;
+        int count = count_of(crew::say_fine);
+
+        if(person.sick)
+        {
+            lines = crew::say_sick;
+            count = count_of(crew::say_sick);
+        }
+        else if(person.dehydrated)
+        {
+            lines = crew::say_thirsty;
+            count = count_of(crew::say_thirsty);
+        }
+        else if(person.rads >= rules::rads_mild)
+        {
+            lines = crew::say_rad_sick;
+            count = count_of(crew::say_rad_sick);
+        }
+        else if(person.injured)
+        {
+            lines = crew::say_injured;
+            count = count_of(crew::say_injured);
+        }
+        else if(person.addicted)
+        {
+            lines = crew::say_addicted;
+            count = count_of(crew::say_addicted);
+        }
+        else if(state.food == 0)
+        {
+            lines = crew::say_hungry;
+            count = count_of(crew::say_hungry);
+        }
+        else if(person.health < rules::health_poor)
+        {
+            lines = crew::say_weak;
+            count = count_of(crew::say_weak);
+        }
+
+        _lines[member] = person.alive ? lines : nullptr;
+        _line_counts[member] = count;
+    }
+
     _build_caravan(state);
+}
+
+void travel_scene::show_banner(const bn::string_view& text, banner_icon icon)
+{
+    _banner.clear();
+
+    if(text.empty())
+    {
+        return;
+    }
+
+    // Left end (with room for the icon), as many middles as the text needs, right end
+    bool has_icon = icon != banner_icon::none;
+    int text_width = _text.width(text);
+    int content = (has_icon ? 18 : 6) + text_width + 6;
+    int middles = bn::max(0, (content + 4 - 32 + 15) / 16);
+    int width = 32 + (middles * 16);
+    int left = -width / 2;
+
+    auto piece = [this](int x, int frame)
+    {
+        bn::sprite_ptr sprite = make_sprite(bn::sprite_items::banner, x, banner_y, 3, 0);
+        sprite.set_tiles(bn::sprite_items::banner.tiles_item(), frame);
+        _banner.push_back(bn::move(sprite));
+    };
+
+    piece(left + 8, 0);
+
+    for(int index = 0; index < middles; ++index)
+    {
+        piece(left + 24 + (index * 16), 1);
+    }
+
+    piece(left + width - 8, 2);
+
+    if(has_icon)
+    {
+        bn::sprite_ptr sprite = make_sprite(bn::sprite_items::banner_icons, left + 11, banner_y, 1, 0);
+        sprite.set_tiles(bn::sprite_items::banner_icons.tiles_item(), int(icon) - 1);
+        _banner.push_back(bn::move(sprite));
+    }
+
+    int first_text = _banner.size();
+    _text.set_left_alignment();
+    _text.generate(left + (has_icon ? 20 : 6), banner_y, text, _banner);
+
+    for(int index = first_text; index < _banner.size(); ++index)
+    {
+        _banner[index].set_bg_priority(0);
+        _banner[index].set_z_order(0);
+    }
+
+    _banner_frames = banner_frames;
+}
+
+void travel_scene::_update_banner()
+{
+    if(_banner_frames > 0 && --_banner_frames == 0)
+    {
+        _banner.clear();
+    }
+}
+
+void travel_scene::_say(int member, const char* line)
+{
+    _bubble.clear();
+
+    int text_width = _text.width(line);
+    int middles = (text_width + 2 + 7) / 8;
+    int width = 16 + (middles * 8);
+    int x = bn::clamp(crew_x[member], -116 + (width / 2), 116 - (width / 2));
+    int left = x - (width / 2);
+
+    auto piece = [this](int piece_x, int frame)
+    {
+        bn::sprite_ptr sprite = make_sprite(bn::sprite_items::bubble, piece_x, bubble_y, 3, 0);
+        sprite.set_tiles(bn::sprite_items::bubble.tiles_item(), frame);
+        _bubble.push_back(bn::move(sprite));
+    };
+
+    piece(left + 4, 0);
+
+    for(int index = 0; index < middles; ++index)
+    {
+        piece(left + 12 + (index * 8), 1);
+    }
+
+    piece(left + width - 4, 2);
+    _bubble.push_back(make_sprite(bn::sprite_items::bubble_tail, crew_x[member], bubble_y + 10, 3, 0));
+
+    int first_text = _bubble.size();
+    _text.set_center_alignment();
+    _text.generate(x, bubble_y, line, _bubble);
+
+    for(int index = first_text; index < _bubble.size(); ++index)
+    {
+        _bubble[index].set_bg_priority(0);
+        _bubble[index].set_z_order(0);
+    }
+
+    _bubble_frames = bubble_frames;
+}
+
+void travel_scene::_update_bubbles()
+{
+    if(_bubble_frames > 0)
+    {
+        if(--_bubble_frames == 0)
+        {
+            _bubble.clear();
+        }
+
+        return;
+    }
+
+    if(--_bubble_wait > 0)
+    {
+        return;
+    }
+
+    _bubble_wait = _random.get_int(150, 330);
+
+    // People with problems speak up more; healthy people chat now and then
+    int troubled[crew::count];
+    int troubled_count = 0;
+    int living[crew::count];
+    int living_count = 0;
+
+    for(int member = 0; member < crew::count; ++member)
+    {
+        if(_lines[member])
+        {
+            living[living_count++] = member;
+
+            if(_lines[member] != crew::say_fine)
+            {
+                troubled[troubled_count++] = member;
+            }
+        }
+    }
+
+    int member = -1;
+
+    if(troubled_count && _random.get_int(100) < 75)
+    {
+        member = troubled[_random.get_int(troubled_count)];
+    }
+    else if(living_count && _random.get_int(100) < 50)
+    {
+        member = living[_random.get_int(living_count)];
+    }
+
+    if(member >= 0)
+    {
+        _say(member, _lines[member][_random.get_int(_line_counts[member])]);
+    }
 }
 
 void travel_scene::_build_caravan(const caravan& state)
@@ -261,8 +550,8 @@ void travel_scene::_build_caravan(const caravan& state)
         for(int index = 0; index < brahmin_count; ++index)
         {
             // The middle brahmin walks a little farther back, so it's drawn behind
-            _brahmin.push_back(make_sprite(bn::sprite_items::brahmin, brahmin_x[index], brahmin_y[index],
-                                           brahmin_z + (index == 1)));
+            int x = _camp ? camp_brahmin_x[index] : brahmin_x[index];
+            _brahmin.push_back(make_sprite(bn::sprite_items::brahmin, x, brahmin_y[index], brahmin_z + (index == 1)));
         }
     }
 
@@ -274,9 +563,17 @@ void travel_scene::_build_caravan(const caravan& state)
         const crew_member& person = state.crew[member];
         bn::sprite_ptr& bar = _health_bars[member];
 
-        if(person.alive && _title)
+        // Living faces in color, the dead in grey
+        _portraits[member].set_tiles(bn::sprite_items::portraits.tiles_item(),
+                                     person.alive ? member : member + crew::count);
+
+        if(person.alive && _camp)
         {
-            _crew.push_back(make_sprite(bn::sprite_items::crew, crew_x[member], crew_y, crew_z));
+            // Standing around the fire, facing it
+            int x = camp_crew_x[member];
+            _crew.push_back(make_sprite(bn::sprite_items::crew, x, crew_y + camp_crew_y[member], crew_z));
+            _crew.back().set_tiles(bn::sprite_items::crew.tiles_item(), (member * crew_frames) + 1);
+            _crew.back().set_horizontal_flip(x > camp_fire_x);
             _crew_members.push_back(member);
             bar.set_visible(false);
         }
@@ -307,6 +604,16 @@ void travel_scene::_build_caravan(const caravan& state)
 void travel_scene::update(int frame_in_day)
 {
     ++_frame;
+
+    if(_camp)
+    {
+        _update_camp();
+        _update_light(frame_in_day);
+        _update_banner();
+        _update_bubbles();
+        _random.update();
+        return;
+    }
 
     // Wrap every 256 pixels (the width of the art) so the numbers stay small
     sky_x = (sky_x - sky_speed) % 256;
@@ -356,10 +663,72 @@ void travel_scene::update(int frame_in_day)
 
     _update_light(frame_in_day);
     _update_landmark(frame_in_day);
+    _update_banner();
+    _update_bubbles();
+    _random.update();
+}
+
+void travel_scene::_update_camp()
+{
+    // The fire flickers and sparks drift up out of it
+    _fire->set_tiles(bn::sprite_items::fire.tiles_item(), (_frame / 5) % 4);
+
+    for(int index = 0; index < _sparks.size(); ++index)
+    {
+        bn::sprite_ptr& spark = _sparks[index];
+        spark.set_y(spark.y() - bn::fixed(0.5));
+        spark.set_x(camp_fire_x + ((((_frame / 8) + index * 3) % 7) - 3));
+        spark.set_tiles(bn::sprite_items::spark.tiles_item(), ((_frame / 6) + index) % 2);
+
+        if(spark.y() < camp_fire_y - 46)
+        {
+            spark.set_y(camp_fire_y - 4);
+        }
+    }
+
+    // The brahmin graze, lifting a head now and then
+    for(int index = 0; index < _brahmin.size(); ++index)
+    {
+        _brahmin[index].set_tiles(bn::sprite_items::brahmin.tiles_item(), ((_frame / 45) + index) % 3 == 0 ? 1 : 0);
+    }
+
+    // Clouds still drift overhead
+    for(int index = 0; index < _clouds.size(); ++index)
+    {
+        bn::sprite_ptr& cloud = _clouds[index];
+        cloud.set_x(cloud.x() - (cloud_speeds[index] / 2));
+
+        if(cloud.x() < -140)
+        {
+            cloud.set_x(140);
+        }
+    }
 }
 
 void travel_scene::_update_light(int frame_in_day)
 {
+    if(_camp)
+    {
+        // A still purple night, lit by the moon and the stars
+        bn::color night(9, 5, 17);
+        bn::fixed strength = bn::fixed(camp_night) / 100;
+
+        for(bn::regular_bg_ptr* layer : { &_sky, &_mid, &_near, &_front })
+        {
+            bn::bg_palette_ptr palette = layer->palette();
+            palette.set_fade(night, strength);
+        }
+
+        bn::sprite_palette_ptr caravan_palette = _wagon.palette();
+        caravan_palette.set_fade(night, strength / 2);
+
+        bn::sprite_palette_ptr cloud_palette = _clouds[0].palette();
+        cloud_palette.set_fade(night, strength);
+
+        _update_sky(rules::day_length_frames * 90 / 100, camp_night);
+        return;
+    }
+
     int percent = frame_in_day * 100 / rules::day_length_frames;
     tint weather_tint;
 

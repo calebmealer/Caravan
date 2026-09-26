@@ -319,7 +319,8 @@ void append_with_name(bn::istring& output, const bn::string_view& text, const bn
     }
 }
 
-message_text daily_health(caravan& state, bn::random& random, bool resting, bool starving, bool parched)
+message_text daily_health(caravan& state, bn::random& random, bool resting, bool starving, bool parched,
+                          banner_icon& icon)
 {
     const rules::pace_option& pace = rules::paces[state.pace];
     const rules::ration_option& rations = rules::rations[state.rations];
@@ -389,6 +390,7 @@ message_text daily_health(caravan& state, bn::random& random, bool resting, bool
                 if(message.empty())
                 {
                     append_with_name(message, fell_sick, members[index].name);
+                    icon = banner_icon::skull;
                 }
             }
         }
@@ -409,6 +411,7 @@ message_text daily_health(caravan& state, bn::random& random, bool resting, bool
             if(message.empty())
             {
                 append_with_name(message, got_rad_sick, members[index].name);
+                icon = banner_icon::radiation;
             }
         }
 
@@ -529,7 +532,7 @@ void crew_screen(ui::screen& screen, caravan& state)
             redraw = false;
         }
 
-        bn::core::update();
+        ui::update();
 
         int new_selected = ui::move_selection(selected, count);
 

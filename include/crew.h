@@ -60,7 +60,8 @@ void append_with_name(bn::istring& output, const bn::string_view& text, const bn
 
 // One day of health changes for everyone. Returns a message worth stopping
 // for, like someone falling sick, or an empty one.
-message_text daily_health(caravan& state, bn::random& random, bool resting, bool starving, bool parched);
+message_text daily_health(caravan& state, bn::random& random, bool resting, bool starving, bool parched,
+                          banner_icon& icon);
 
 // Shows a page for each crew member who died since the last call.
 void announce_deaths(ui::screen& screen, caravan& state, bn::random& random);

@@ -118,6 +118,10 @@ constexpr const char* card_ok = "OK";
 
 constexpr const char* health_words[] = { "Good", "Fair", "Poor", "Very poor" };
 
+constexpr const char* month_names[] = {
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+};
+
 // Messages after a day. These must fit on one line.
 constexpr const char* msg_rested = "Your crew rests for a day.";
 constexpr const char* msg_no_food = "Out of food. The crew is starving.";

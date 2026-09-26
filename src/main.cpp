@@ -26,6 +26,7 @@ int main()
     {
         caravan state;
         bool resume = scenes::title(screen, random, save::exists()) && save::load(state);
+        screen.show_panel();
 
         if(! resume)
         {

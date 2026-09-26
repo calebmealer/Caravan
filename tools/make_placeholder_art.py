@@ -783,6 +783,11 @@ HUD_PALETTE = [
     (232, 136, 64),     # 8 sunset
     (208, 216, 232),    # 9 moon
     (144, 152, 176),    # 10 moon shade
+    (232, 224, 200),    # 11 bone
+    (160, 160, 168),    # 12 steel
+    (136, 88, 56),      # 13 brown
+    (10, 22, 14),       # 14 panel
+    (72, 112, 168),     # 15 blue
 ]
 
 
@@ -829,6 +834,344 @@ def make_dust():
     canvas.ellipse(3.5, 3.5, 2.5, 1.5, 5)
     canvas.set(2, 3, 4)
     canvas.save('dust', '{\n    "type": "sprite",\n    "height": 8\n}\n')
+
+
+# ---- Pip-Boy panel: the framed green screen behind menus and text -----------
+
+def make_panel():
+    palette = [
+        (10, 22, 14),       # 1 screen
+        (14, 30, 19),       # 2 scanline
+        (28, 80, 44),       # 3 frame dark
+        (60, 180, 96),      # 4 frame
+        (110, 255, 150),    # 5 ornament
+    ]
+    canvas = Canvas(256, 256, palette)
+    width, height = 240, 160
+
+    for y in range(height):
+        for x in range(width):
+            canvas.set(x, y, 2 if y % 3 == 0 else 1)
+
+    # Double frame: a dark outer line and a brighter inner one
+    canvas.rect(0, 0, width - 1, 0, 3)
+    canvas.rect(0, height - 1, width - 1, height - 1, 3)
+    canvas.rect(0, 0, 0, height - 1, 3)
+    canvas.rect(width - 1, 0, width - 1, height - 1, 3)
+    canvas.rect(1, 1, width - 2, 1, 4)
+    canvas.rect(1, height - 2, width - 2, height - 2, 4)
+    canvas.rect(1, 1, 1, height - 2, 4)
+    canvas.rect(width - 2, 1, width - 2, height - 2, 4)
+
+    # Corner ornaments: a little knot of pixels in each corner
+    knot = ['.##..', '#..#.', '#.##.', '.##.#', '...#.']
+
+    for flip_x in (False, True):
+        for flip_y in (False, True):
+            for row, pattern in enumerate(knot):
+                for column, pixel in enumerate(pattern):
+                    if pixel == '#':
+                        x = width - 3 - column if flip_x else 2 + column
+                        y = height - 3 - row if flip_y else 2 + row
+                        canvas.set(x, y, 5)
+
+    canvas.save('bg_panel', BG_JSON)
+
+
+# ---- Calendar, day numbers, and crew portraits for the travel HUD ----------
+
+TINY_FONT = {
+    'A': ['.#.', '#.#', '###', '#.#', '#.#'], 'B': ['##.', '#.#', '##.', '#.#', '##.'],
+    'C': ['.##', '#..', '#..', '#..', '.##'], 'D': ['##.', '#.#', '#.#', '#.#', '##.'],
+    'E': ['###', '#..', '##.', '#..', '###'], 'F': ['###', '#..', '##.', '#..', '#..'],
+    'G': ['.##', '#..', '#.#', '#.#', '.##'], 'J': ['..#', '..#', '..#', '#.#', '.#.'],
+    'L': ['#..', '#..', '#..', '#..', '###'], 'M': ['#.#', '###', '###', '#.#', '#.#'],
+    'N': ['##.', '#.#', '#.#', '#.#', '#.#'], 'O': ['.#.', '#.#', '#.#', '#.#', '.#.'],
+    'P': ['##.', '#.#', '##.', '#..', '#..'], 'R': ['##.', '#.#', '##.', '#.#', '#.#'],
+    'S': ['.##', '#..', '.#.', '..#', '##.'], 'T': ['###', '.#.', '.#.', '.#.', '.#.'],
+    'U': ['#.#', '#.#', '#.#', '#.#', '.#.'], 'V': ['#.#', '#.#', '#.#', '.#.', '.#.'],
+    'Y': ['#.#', '#.#', '.#.', '.#.', '.#.'],
+    '0': ['###', '#.#', '#.#', '#.#', '###'], '1': ['.#.', '##.', '.#.', '.#.', '###'],
+    '2': ['##.', '..#', '.#.', '#..', '###'], '3': ['##.', '..#', '.#.', '..#', '##.'],
+    '4': ['#.#', '#.#', '###', '..#', '..#'], '5': ['###', '#..', '##.', '..#', '##.'],
+    '6': ['.##', '#..', '###', '#.#', '###'], '7': ['###', '..#', '.#.', '.#.', '.#.'],
+    '8': ['###', '#.#', '###', '#.#', '###'], '9': ['###', '#.#', '###', '..#', '##.'],
+}
+
+MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+CALENDAR_PALETTE = [
+    (40, 28, 24),       # 1 outline
+    (152, 64, 48),      # 2 header
+    (248, 240, 216),    # 3 paper
+    (208, 196, 168),    # 4 paper shade
+    (160, 160, 168),    # 5 rings
+    (64, 40, 32),       # 6 ink
+]
+
+
+def draw_tiny(canvas, text, x, y, color, scale=1):
+    for letter in text:
+        for row, pattern in enumerate(TINY_FONT[letter]):
+            for column, pixel in enumerate(pattern):
+                if pixel == '#':
+                    canvas.rect(x + column * scale, y + row * scale,
+                                x + column * scale + scale - 1, y + row * scale + scale - 1, color)
+        x += 4 * scale
+
+
+def make_calendar():
+    canvas = Canvas(32, 32 * 12, CALENDAR_PALETTE)
+
+    for month, name in enumerate(MONTHS):
+        oy = month * 32
+        canvas.rect(3, oy + 5, 28, oy + 28, 3)
+        canvas.rect(3, oy + 26, 28, oy + 28, 4)
+        canvas.rect(3, oy + 5, 28, oy + 12, 2)
+        draw_tiny(canvas, name, 10, oy + 7, 3)
+        canvas.outline(1, 0, oy, 31, oy + 31)
+
+        for ring_x in (9, 22):
+            canvas.rect(ring_x, oy + 2, ring_x + 1, oy + 6, 5)
+            canvas.set(ring_x, oy + 1, 1)
+
+    canvas.save('calendar', '{\n    "type": "sprite",\n    "height": 32\n}\n')
+
+    # Day numbers: 8x16 digits in ink, drawn over the calendar's paper
+    digits = Canvas(8, 16 * 10, CALENDAR_PALETTE)
+
+    for number in range(10):
+        draw_tiny(digits, str(number), 1, number * 16 + 3, 6, 2)
+
+    digits.save('calendar_digits', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+
+PORTRAIT_PALETTE = [
+    (32, 24, 24),       # 1 outline
+    (232, 184, 144),    # 2 skin light
+    (200, 148, 112),    # 3 skin light shade
+    (160, 108, 76),     # 4 skin dark
+    (124, 80, 56),      # 5 skin dark shade
+    (56, 40, 32),       # 6 hair
+    (120, 84, 56),      # 7 leather
+    (168, 64, 56),      # 8 red
+    (96, 120, 72),      # 9 green
+    (72, 96, 144),      # 10 blue
+    (220, 216, 200),    # 11 pale coat
+    (150, 150, 160),    # 12 steel
+    (160, 160, 160),    # 13 grey light
+    (112, 112, 112),    # 14 grey
+    (72, 72, 72),       # 15 grey dark
+]
+
+# (skin, skin shade, clothes, hair or hat color, style), in crew_data.h order
+PORTRAITS = [
+    (2, 3, 7, 7, 'hat'),        # Marlow
+    (4, 5, 9, 6, 'hair'),       # Juno
+    (2, 3, 8, 0, 'bald'),       # Big Tom
+    (4, 5, 11, 6, 'bun'),       # Doc Ines
+    (2, 3, 10, 12, 'helmet'),   # Rook
+]
+
+GREYS = {2: 13, 3: 14, 4: 14, 5: 15, 6: 15, 7: 14, 8: 14, 9: 14, 10: 14, 11: 13, 12: 13}
+
+
+def make_portraits():
+    count = len(PORTRAITS)
+    canvas = Canvas(16, 16 * count * 2, PORTRAIT_PALETTE)
+
+    for index, (skin, shade, clothes, hair, style) in enumerate(PORTRAITS):
+        face = Canvas(16, 16, PORTRAIT_PALETTE)
+        face.rect(2, 12, 13, 15, clothes)               # shoulders
+        face.rect(6, 10, 9, 12, shade)                  # neck
+        face.ellipse(7.5, 7, 4, 4.5, skin)              # head
+        face.rect(9, 5, 11, 10, shade)                  # shadow on one side
+        face.set(6, 7, 1)
+        face.set(9, 7, 1)
+        face.rect(7, 10, 8, 10, shade)
+
+        if style == 'hat':
+            face.rect(1, 3, 14, 3, hair)
+            face.rect(4, 0, 11, 2, hair)
+        elif style == 'hair':
+            face.rect(3, 2, 12, 4, hair)
+            face.rect(3, 4, 4, 9, hair)
+            face.rect(11, 4, 12, 8, hair)
+        elif style == 'bun':
+            face.rect(3, 2, 12, 4, hair)
+            face.ellipse(7.5, 1, 2.5, 1.5, hair)
+        elif style == 'helmet':
+            face.ellipse(7.5, 3.5, 5, 3, hair)
+            face.rect(2, 4, 13, 5, hair)
+
+        face.outline(1)
+
+        for y in range(16):
+            for x in range(16):
+                color = face.get(x, y)
+                canvas.set(x, index * 16 + y, color)
+                canvas.set(x, (count + index) * 16 + y, GREYS.get(color, color))
+
+    canvas.save('portraits', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+
+# ---- Banners and speech bubbles over the travel scene -----------------------
+
+def make_banner():
+    # Frames: 0 left end, 1 middle, 2 right end (16x16 each)
+    canvas = Canvas(16, 48, HUD_PALETTE)
+
+    for frame in range(3):
+        oy = frame * 16
+        canvas.rect(0, oy + 2, 15, oy + 13, 14)
+        canvas.rect(0, oy + 1, 15, oy + 1, 2)
+        canvas.rect(0, oy + 14, 15, oy + 14, 2)
+        canvas.rect(0, oy, 15, oy, 1)
+        canvas.rect(0, oy + 15, 15, oy + 15, 1)
+
+    for frame, edge, inner in ((0, 0, 1), (2, 15, 14)):
+        oy = frame * 16
+        canvas.rect(edge, oy, edge, oy + 15, 1)
+        canvas.rect(inner, oy + 1, inner, oy + 14, 2)
+        canvas.set(inner + (1 if frame == 0 else -1), oy + 2, 3)
+        canvas.set(inner + (1 if frame == 0 else -1), oy + 13, 3)
+
+    canvas.save('banner', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+    # Icons: 0 skull, 1 radiation, 2 canteen, 3 meat, 4 wrench, 5 broken heart
+    icons = Canvas(16, 16 * 6, HUD_PALETTE)
+    oy = 0
+    icons.ellipse(7.5, oy + 6.5, 5, 4.5, 11)
+    icons.rect(5, oy + 10, 10, oy + 13, 11)
+    icons.rect(5, oy + 6, 6, oy + 7, 14)
+    icons.rect(9, oy + 6, 10, oy + 7, 14)
+    icons.set(7, oy + 9, 14)
+    icons.set(8, oy + 9, 14)
+    for x in (6, 8):
+        icons.set(x, oy + 13, 14)
+    oy = 16
+    icons.ellipse(7.5, oy + 7.5, 6.5, 6.5, 7)
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            radius = math.hypot(dx, dy)
+            angle = math.degrees(math.atan2(dy, dx)) % 120
+            if 2.2 <= radius <= 5.8 and 30 <= angle <= 90:
+                icons.set(x, oy + y, 1)
+    icons.ellipse(7.5, oy + 7.5, 1.3, 1.3, 1)
+    oy = 32
+    icons.ellipse(7.5, oy + 9, 5, 5, 15)
+    icons.rect(6, oy + 1, 9, oy + 4, 12)
+    icons.rect(4, oy + 8, 11, oy + 8, 12)
+    oy = 48
+    icons.ellipse(8.5, oy + 6.5, 5, 4, 5)
+    icons.ellipse(8.5, oy + 6.5, 3, 2, 6)
+    icons.line(4, oy + 10, 1, oy + 14, 11)
+    icons.set(1, oy + 15, 11)
+    oy = 64
+    icons.line(3, oy + 12, 10, oy + 5, 12)
+    icons.line(4, oy + 12, 11, oy + 5, 12)
+    icons.ellipse(11.5, oy + 4, 3, 3, 12)
+    icons.rect(11, oy + 2, 13, oy + 4, 0)
+    oy = 80
+    icons.ellipse(5, oy + 6, 3.5, 3.5, 5)
+    icons.ellipse(10, oy + 6, 3.5, 3.5, 5)
+    for row in range(6):
+        icons.line(2 + row, oy + 8 + row, 13 - row, oy + 8 + row, 5)
+    icons.line(8, oy + 3, 6, oy + 7, 14)
+    icons.line(6, oy + 7, 9, oy + 10, 14)
+    icons.line(9, oy + 10, 7, oy + 14, 14)
+    for frame in range(6):
+        icons.outline(1, 0, frame * 16, 15, frame * 16 + 15)
+    icons.save('banner_icons', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+
+def make_bubble():
+    # Frames: 0 left end, 1 middle, 2 right end (8x16), plus a tail (8x8, separate)
+    canvas = Canvas(8, 48, HUD_PALETTE)
+
+    for frame in range(3):
+        oy = frame * 16
+        canvas.rect(0, oy + 3, 7, oy + 12, 14)
+        canvas.rect(0, oy + 2, 7, oy + 2, 2)
+        canvas.rect(0, oy + 13, 7, oy + 13, 2)
+
+    for frame, edge in ((0, 0), (2, 7)):
+        oy = frame * 16
+        step = 1 if frame == 0 else -1
+        canvas.rect(edge, oy, edge, oy + 15, 0)
+        canvas.rect(edge + step, oy + 2, edge + step, oy + 2, 0)
+        canvas.rect(edge + step, oy + 13, edge + step, oy + 13, 0)
+        canvas.rect(edge + step, oy + 4, edge + step, oy + 11, 2)
+        canvas.set(edge + 2 * step, oy + 3, 2)
+        canvas.set(edge + 2 * step, oy + 12, 2)
+        canvas.rect(edge, oy + 5, edge, oy + 10, 0)
+
+    canvas.save('bubble', '{\n    "type": "sprite",\n    "height": 16\n}\n')
+
+    tail = Canvas(8, 8, HUD_PALETTE)
+    for row in range(4):
+        tail.rect(row, row, 7 - row, row, 14)
+        tail.set(row, row, 2)
+        tail.set(7 - row, row, 2)
+    tail.rect(3, 4, 4, 4, 2)
+    tail.save('bubble_tail', '{\n    "type": "sprite",\n    "height": 8\n}\n')
+
+
+# ---- Campfire -----------------------------------------------------------------
+
+FIRE_PALETTE = [
+    (40, 24, 24),       # 1 outline
+    (255, 240, 150),    # 2 flame core
+    (250, 190, 70),     # 3 flame
+    (236, 112, 48),     # 4 flame edge
+    (104, 72, 48),      # 5 log
+    (72, 48, 32),       # 6 log dark
+    (255, 136, 56),     # 7 ember
+    (128, 120, 112),    # 8 stone
+    (88, 82, 78),       # 9 stone dark
+]
+
+
+def make_fire():
+    frames = 4
+    canvas = Canvas(32, 32 * frames, FIRE_PALETTE)
+
+    for frame in range(frames):
+        oy = frame * 32
+        random.seed(100 + frame)
+
+        # Flames: layered tongues that flicker from frame to frame
+        for layer, (color, height, width) in enumerate(((4, 20, 7), (3, 15, 5), (2, 9, 3))):
+            for tongue in range(-1, 2):
+                top = 24 - height + random.randint(-2, 2) + abs(tongue) * 3
+                cx = 16 + tongue * (width // 2 + 1) + random.randint(-1, 1)
+
+                for y in range(top, 25):
+                    half = max(0, int(width * (y - top) / max(height, 1) / 2 + 0.5)) - abs(tongue)
+                    if half >= 0:
+                        canvas.rect(cx - half, oy + y, cx + half, oy + y, color)
+
+        # Crossed logs and a ring of stones
+        canvas.line(8, oy + 27, 24, oy + 23, 5)
+        canvas.line(8, oy + 26, 24, oy + 22, 6)
+        canvas.line(8, oy + 23, 24, oy + 27, 5)
+        canvas.line(8, oy + 22, 24, oy + 26, 6)
+        canvas.set(14 + frame % 3, oy + 25, 7)
+        canvas.set(18 - frame % 2, oy + 24, 7)
+
+        for stone_x in range(5, 28, 5):
+            canvas.ellipse(stone_x, oy + 28, 2.5, 1.8, 8)
+            canvas.set(stone_x, oy + 29, 9)
+
+        canvas.outline(1, 0, oy, 31, oy + 31)
+
+    canvas.save('fire', '{\n    "type": "sprite",\n    "height": 32\n}\n')
+
+    sparks = Canvas(8, 16, FIRE_PALETTE)
+    sparks.rect(3, 3, 4, 4, 7)
+    sparks.set(3, 8 + 3, 2)
+    sparks.save('spark', '{\n    "type": "sprite",\n    "height": 8\n}\n')
 
 
 # ---- Title logo -------------------------------------------------------------
@@ -924,4 +1267,10 @@ if __name__ == '__main__':
     make_star()
     make_clouds()
     make_logo()
+    make_panel()
+    make_calendar()
+    make_portraits()
+    make_banner()
+    make_bubble()
+    make_fire()
     print('Placeholder art written to graphics/')

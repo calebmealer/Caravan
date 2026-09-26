@@ -79,13 +79,27 @@ struct caravan
 
 using message_text = bn::string<64>;
 
+// The picture on a message banner in the travel scene
+enum class banner_icon
+{
+    none,
+    skull,          // sickness
+    radiation,
+    water,
+    food,
+    wagon,
+    weak,
+};
+
 struct day_result
 {
     message_text message;           // shown on the trail screen, may be empty
+    banner_icon icon = banner_icon::none;
     bool stop = false;              // stop traveling so the player notices
     bool reached_landmark = false;
     int landmark = 0;               // which stop was reached, if any
     int event = -1;                 // which random event happened, if any
+    bool death = false;             // someone died today
     outcome result = outcome::traveling;
 };
 

@@ -360,7 +360,7 @@ namespace
                 redraw = false;
             }
 
-            bn::core::update();
+            ui::update();
 
             int new_selected = ui::move_selection(selected, choice_count);
 

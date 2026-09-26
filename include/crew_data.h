@@ -58,9 +58,9 @@ constexpr int count = sizeof(members) / sizeof(members[0]);
 
 // ---- Conditions -----------------------------------------------------------
 // Short names shown on the crew screen, in this order:
-// injured, sick, dehydrated, addicted, rad sick
+// injured, sick, dehydrated, addicted, rad sick (keep them under 9 letters)
 
-constexpr const char* condition_names[] = { "Injured", "Sick", "Dehydrated", "Addicted", "Rad sick" };
+constexpr const char* condition_names[] = { "Injured", "Sick", "Thirsty", "Addicted", "Rad sick" };
 
 constexpr const char* healthy = "No problems";
 
@@ -72,6 +72,23 @@ constexpr const char* got_rad_sick = "{name} is showing signs of rad sickness.";
 constexpr const char* now_injured = "{name} is injured";
 constexpr const char* now_sick = "{name} is sick";
 constexpr const char* now_addicted = "{name} is hooked on chems";
+
+// ---- Speech bubbles ---------------------------------------------------------
+// While the caravan travels, crew members sometimes say something over their
+// heads, picked at random from the list that fits them. Keep each line short
+// (about 16 characters). Add or remove lines freely.
+
+constexpr const char* say_sick[] = { "*cough*", "*cough cough*", "Ugh...", "I feel awful." };
+constexpr const char* say_injured[] = { "Ow...", "My leg...", "Hurts to walk." };
+constexpr const char* say_thirsty[] = { "Water...", "So thirsty..." };
+constexpr const char* say_hungry[] = { "So hungry...", "*stomach growls*" };
+constexpr const char* say_addicted[] = { "Need Jet...", "Just one hit..." };
+constexpr const char* say_rad_sick[] = { "*retch*", "I'm glowing..." };
+constexpr const char* say_weak[] = { "Need to rest...", "Can't go on..." };
+constexpr const char* say_fine[] = {
+    "Vegas, baby!", "Nice day for it.", "Keep moving.", "Watch for raiders.", "Hot out here.",
+    "Smell that? Rads.", "Any water left?", "Patrolling...",
+};
 
 // ---- Deaths ---------------------------------------------------------------
 // How each cause of death is announced, Oregon Trail style.

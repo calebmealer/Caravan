@@ -111,7 +111,7 @@ namespace
                 redraw = false;
             }
 
-            bn::core::update();
+            ui::update();
 
             int new_selected = ui::move_selection(selected, store::item_count + 1);
 
@@ -227,7 +227,7 @@ namespace
                 redraw = false;
             }
 
-            bn::core::update();
+            ui::update();
 
             int new_selected = ui::move_selection(selected, market::goods_count + 1);
 
@@ -377,6 +377,7 @@ void town(ui::screen& screen, caravan& state, int landmark, bool starting)
     const trail::landmark& place = trail::landmarks[landmark];
     int selected = 0;
     sound::title_music();
+    ui::fade_out();
 
     while(true)
     {

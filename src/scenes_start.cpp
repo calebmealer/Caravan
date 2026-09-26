@@ -18,16 +18,15 @@ namespace scenes
 
 bool title(ui::screen& screen, bn::random& random, bool can_continue)
 {
-    // The title scene: the caravan at golden hour, New Vegas on the horizon
+    // The title scene: the crew around a campfire under the stars
     caravan scenery;
     scenery.brahmin = 3;
-    scenery.next_landmark = trail::landmark_count - 1;
-    scenery.miles = trail::length - 22;
+    scenery.next_landmark = 1;
 
     sound::title_music();
+    screen.hide_panel();
     travel_scene scene(scenery, true);
     scene.new_day(scenery, random);
-    constexpr int golden_hour = rules::day_length_frames * 70 / 100;
 
     // The logo is 6 by 2 sprites of 32x32, with its top-left corner here
     constexpr int logo_left = -96;
@@ -70,8 +69,8 @@ bool title(ui::screen& screen, bn::random& random, bool can_continue)
             redraw = false;
         }
 
-        scene.update(golden_hour);
-        bn::core::update();
+        scene.update(0);
+        ui::update();
 
         // Keeps each playthrough's random events different
         random.update();
@@ -86,6 +85,7 @@ bool title(ui::screen& screen, bn::random& random, bool can_continue)
         if(bn::keypad::a_pressed() || bn::keypad::start_pressed())
         {
             sound::select();
+            ui::fade_out();
             screen.clear();
             return selected == 0;
         }

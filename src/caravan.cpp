@@ -116,29 +116,34 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     }
 
     // Everyone's health, one by one
-    message_text health_message = crew::daily_health(state, random, resting, starving, parched);
+    banner_icon health_icon = banner_icon::none;
+    message_text health_message = crew::daily_health(state, random, resting, starving, parched, health_icon);
 
     if(health_level(crew::average_health(state)) > old_health_level)
     {
         result.message = text::msg_weaker;
+        result.icon = banner_icon::weak;
         result.stop = true;
     }
 
     if(starving)
     {
         result.message = text::msg_no_food;
+        result.icon = banner_icon::food;
         result.stop = result.stop || food_just_ran_out;
     }
 
     if(parched)
     {
         result.message = text::msg_no_water;
+        result.icon = banner_icon::water;
         result.stop = result.stop || water_just_ran_out;
     }
 
     if(! health_message.empty())
     {
         result.message = health_message;
+        result.icon = health_icon;
         result.stop = true;
     }
 
@@ -146,6 +151,7 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     {
         if(member.just_died)
         {
+            result.death = true;
             result.stop = true;
         }
     }
@@ -158,6 +164,7 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
         if(fix_wagon(state))
         {
             result.message = text::msg_wagon_fixed;
+            result.icon = banner_icon::wagon;
             result.stop = true;
         }
     }

@@ -2,6 +2,9 @@
 
 #include "bn_core.h"
 #include "bn_keypad.h"
+#include "bn_bg_palettes.h"
+#include "bn_sprite_palettes.h"
+#include "bn_regular_bg_items_bg_panel.h"
 
 #include "pipboy_fonts.h"
 #include "pipboy_small_fonts.h"
@@ -61,6 +64,53 @@ namespace
 
     int vertical_held_frames = 0;
     int horizontal_held_frames = 0;
+
+    constexpr int fade_frames = 8;
+    int fade_in_left = 0;
+
+    void set_fade(int step)
+    {
+        bn::fixed intensity = bn::fixed(step) / fade_frames;
+        bn::bg_palettes::set_fade(bn::color(0, 0, 0), intensity);
+        bn::sprite_palettes::set_fade(bn::color(0, 0, 0), intensity);
+    }
+}
+
+void update()
+{
+    if(fade_in_left > 0)
+    {
+        --fade_in_left;
+        set_fade(fade_in_left);
+    }
+
+    bn::core::update();
+}
+
+void fade_out()
+{
+    for(int step = 1; step <= fade_frames; ++step)
+    {
+        set_fade(step);
+        bn::core::update();
+    }
+
+    fade_in_left = fade_frames;
+}
+
+void screen::show_panel()
+{
+    if(! _panel)
+    {
+        // Lines the 256x256 image's top-left corner up with the screen's
+        _panel = bn::regular_bg_items::bg_panel.create_bg(8, 48);
+        _panel->set_priority(3);
+    }
+}
+
+void screen::hide_panel()
+{
+    _panel.reset();
 }
 
 screen::screen() :
@@ -256,11 +306,11 @@ void screen::show_pages(const bn::string_view& heading, const bn::string_view& b
 
         print(10, "A: continue", align::right, true);
 
-        bn::core::update();
+        ui::update();
 
         while(! bn::keypad::a_pressed())
         {
-            bn::core::update();
+            ui::update();
         }
 
         sound::blip();
@@ -308,7 +358,7 @@ int screen::choose(const bn::string_view& heading, bn::span<const char* const> o
             redraw = false;
         }
 
-        bn::core::update();
+        ui::update();
 
         int new_selected = move_selection(selected, count);
 

@@ -16,11 +16,20 @@ namespace rules
 
 constexpr int starting_caps = 800;
 
+// The date the caravan leaves Shady Sands. New Vegas begins on October 19, 2281,
+// so a thirty-day trip from here arrives just before it.
+constexpr int start_year = 2281;
+constexpr int start_month = 9;
+constexpr int start_day = 15;
+
 // ---- Time -----------------------------------------------------------------
 
 // How long one day on the trail takes on screen, in frames (60 = 1 second).
 // The travel scene's sky goes through a full day and night in this time.
 constexpr int day_length_frames = 120;
+
+// How long the campfire scene shows when the crew rests (A skips it).
+constexpr int rest_scene_frames = 200;
 
 // Chance of weather on each travel day, in percent. Weather is only for looks.
 constexpr int dust_chance_california = 10;

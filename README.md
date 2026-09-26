@@ -58,7 +58,7 @@ Edit them, run `make`, and the new text is in the ROM.
 |---|---|
 | `events/events.txt` | Random events: scenes, choices, outcomes (plain text; format explained at the top) |
 | `include/game_text.h` | Title screen, intro, menus, messages, endings |
-| `include/crew_data.h` | The crew: names, descriptions, S.P.E.C.I.A.L., sickness and death messages |
+| `include/crew_data.h` | The crew: names, descriptions, S.P.E.C.I.A.L., speech bubble lines, sickness and death messages |
 | `include/trail_data.h` | The route: every stop, its distance, arrival text, and town prices |
 | `include/store_data.h` | Supplies for sale in towns, base prices, and tips |
 | `include/market_data.h` | Trade goods (each town's prices are in `trail_data.h`) |
@@ -88,6 +88,12 @@ images.
 | `landmarks.bmp` | 64x128 per stop (two 64x64 halves) | Each stop as seen on the horizon, in trail_data.h order |
 | `sun_moon.bmp`, `star.bmp`, `clouds.bmp` | 16x16, 8x8, 32x16 | The sky |
 | `health_bar.bmp`, `sky_icon.bmp`, `dust.bmp` | small | Crew card bars, sun and moon, dust |
+| `portraits.bmp` | 16x16 per face | Crew card faces, in crew_data.h order, then grey versions for the dead |
+| `calendar.bmp`, `calendar_digits.bmp` | 32x32 per month, 8x16 per digit | The calendar in the corner |
+| `banner.bmp`, `banner_icons.bmp`, `bubble.bmp`, `bubble_tail.bmp` | 16x16, 8x16 pieces | Message banners and speech bubbles |
+| `fire.bmp`, `spark.bmp` | 32x32 per frame, 4 frames | The campfire |
+| `bg_panel.bmp` | 256x256 (top-left 240x160 shows) | The Pip-Boy frame behind menus |
+| `logo.bmp` | 32x32 pieces, 6 across and 2 down | The title logo |
 
 The backgrounds repeat every 256 pixels, so make their left and right edges match. Once
 you've replaced an image, don't run the placeholder script again, or it will draw over yours.
