@@ -109,6 +109,10 @@ in a tattered duster and gas-mask helmet shaking hands with a cowboy, both built
 scrap-metal sheets on piles of rubble, lit from the left. Other landmarks can be redrawn the same
 way; the list is `LANDMARK_HD` in `web/js/scene.js`.
 
+**Baker:** the giant thermometer, weathered cream with a red tube and bulb, degree marks, a
+digital display stuck at 134, a beacon on top, and a ruined diner at its foot. The display and
+beacon glow at dusk and night.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.

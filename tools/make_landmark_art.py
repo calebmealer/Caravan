@@ -215,7 +215,135 @@ def make_outpost_statues():
     image.save(os.path.join(IMG_OUT, 'landmark_outpost.png'))
 
 
+# ---- Baker: the world's tallest thermometer -------------------------------------------------
+
+SEGMENTS = {
+    '1': 'bc', '3': 'abcdg', '4': 'bcfg',
+}
+
+
+def seven_segment(draw, x, y, digit, color, w=6, h=11):
+    """A digital-display digit, w x h, with segments two pixels thick."""
+    on = SEGMENTS[digit]
+    mid = y + h // 2
+    bars = {
+        'a': (x + 1, y, x + w - 2, y + 1), 'g': (x + 1, mid - 1, x + w - 2, mid), 'd': (x + 1, y + h - 2, x + w - 2, y + h - 1),
+        'f': (x, y + 1, x + 1, mid - 1), 'b': (x + w - 2, y + 1, x + w - 1, mid - 1),
+        'e': (x, mid, x + 1, y + h - 2), 'c': (x + w - 2, mid, x + w - 1, y + h - 2),
+    }
+    for segment in on:
+        draw.rectangle(bars[segment], fill=color)
+
+
+def make_baker_thermometer():
+    width, height = 120, 256
+    ground = height - 1
+    rng = random.Random(134)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    cream, cream_lit, cream_shade, cream_dark = (222, 212, 188, 255), (240, 234, 214, 255), (170, 160, 142, 255), (120, 112, 104, 255)
+    red, red_dark, red_lit = (196, 50, 40, 255), (130, 30, 28, 255), (236, 96, 70, 255)
+    concrete, concrete_shade = (168, 158, 146, 255), (120, 112, 106, 255)
+
+    # A ruined roadside diner at the foot, left side
+    draw.rectangle((2, 222, 40, ground), fill=(196, 176, 140, 255))
+    draw.rectangle((30, 222, 40, ground), fill=(150, 132, 108, 255))
+    draw.polygon([(0, 222), (42, 216), (42, 220), (0, 226)], fill=(176, 70, 56, 255))      # sloped roof
+    for x in range(6, 28, 7):
+        draw.rectangle((x, 230, x + 4, 240), fill=(60, 52, 50, 255))
+    draw.rectangle((12, 244, 20, ground), fill=(70, 58, 50, 255))
+    draw.rectangle((4, 202, 30, 212), fill=(226, 206, 150, 255))                           # sign on a pole
+    draw.rectangle((16, 212, 17, 216), fill=cream_dark)
+    for x in range(7, 28, 3):
+        draw.point((x, 207), fill=red)
+
+    # The plinth, with steps
+    draw.rectangle((36, 236, 96, ground), fill=concrete)
+    draw.rectangle((80, 236, 96, ground), fill=concrete_shade)
+    draw.rectangle((42, 228, 90, 236), fill=concrete)
+    draw.rectangle((78, 228, 90, 236), fill=concrete_shade)
+
+    # The tower: a tall, tapering column, lit on the left
+    for y in range(18, 229):
+        t = (y - 18) / 210
+        half = 9 + t * 7
+        left, right = 64 - half, 64 + half
+        draw.line([(left, y), (right, y)], fill=cream)
+        draw.line([(left, y), (left + 2, y)], fill=cream_lit)
+        draw.line([(64 + half * 0.35, y), (right, y)], fill=cream_shade)
+        draw.point((right, y), fill=cream_dark)
+    # A rounded cap
+    draw.pieslice((54, 8, 74, 28), 180, 360, fill=cream)
+    draw.pieslice((54, 8, 74, 28), 270, 360, fill=cream_shade)
+    # A red band under the cap, and the beacon on top
+    draw.rectangle((54, 18, 74, 21), fill=red)
+    draw.rectangle((63, 3, 65, 8), fill=cream_dark)
+    draw.rectangle((62, 1, 66, 3), fill=red_dark)
+    lights.ellipse((60, -1, 68, 6), fill=(255, 80, 60, 255))
+
+    # The digital display near the top, stuck at 134
+    draw.rectangle((51, 26, 77, 42), fill=(40, 36, 36, 255))
+    draw.rectangle((51, 26, 77, 27), fill=cream_dark)
+    for index, digit in enumerate('134'):
+        seven_segment(draw, 54 + index * 8, 29, digit, (150, 60, 40, 255))
+        seven_segment(lights, 54 + index * 8, 29, digit, (255, 120, 60, 255))
+    draw.point((78, 29), fill=cream_dark)
+
+    # The thermometer tube: glass edges, red "mercury" filled right to the top, and the bulb
+    for y in range(48, 206):
+        draw.line([(61, y), (67, y)], fill=(236, 232, 224, 255))
+        draw.line([(62, y), (66, y)], fill=red if y > 52 else (236, 232, 224, 255))
+        draw.point((62, y), fill=red_lit if y > 52 else (236, 232, 224, 255))
+        draw.point((66, y), fill=red_dark if y > 52 else (236, 232, 224, 255))
+    draw.ellipse((55, 200, 73, 218), fill=(236, 232, 224, 255))
+    draw.ellipse((57, 202, 71, 216), fill=red)
+    draw.ellipse((59, 204, 63, 208), fill=red_lit)
+    draw.pieslice((57, 202, 71, 216), 0, 90, fill=red_dark)
+    # Degree marks down both sides, longer every fifth
+    for i, y in enumerate(range(56, 200, 6)):
+        long = i % 5 == 0
+        draw.line([(58 - (3 if long else 1), y), (59, y)], fill=cream_dark)
+        draw.line([(69, y), (70 + (3 if long else 1), y)], fill=cream_dark)
+
+    # Weathering: rust streaks running down, cracks, and a panel blown out
+    for _ in range(18):
+        x = rng.randint(52, 76)
+        y = rng.randint(30, 200)
+        if image.getpixel((x, y))[:3] in (cream[:3], cream_shade[:3], cream_lit[:3]):
+            draw.line([(x, y), (x, y + rng.randint(4, 14))], fill=(170, 124, 90, 255))
+    for x0, y0 in ((52, 120), (74, 160), (55, 184)):
+        draw.line([(x0, y0), (x0 + rng.choice((-2, 2)), y0 + 5), (x0 + rng.choice((-1, 1)), y0 + 9)], fill=cream_dark)
+    draw.polygon([(70, 92), (78, 88), (79, 104), (72, 102)], fill=(70, 62, 60, 255))
+    for y in range(92, 102, 3):
+        draw.line([(72, y), (77, y + 1)], fill=(130, 90, 70, 255))
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_baker.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_baker_lights.png'))
+
+
+def outline(image, box):
+    px = image.load()
+    x0, y0, x1, y1 = box
+    marks = []
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if px[x, y][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if x0 <= nx < x1 and y0 <= ny < y1 and px[nx, ny][3] and px[nx, ny] != OUTLINE:
+                    marks.append((x, y))
+                    break
+    for x, y in marks:
+        px[x, y] = OUTLINE
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_outpost_statues()
+    make_baker_thermometer()
     print('Landmark art written to web/assets/img/')

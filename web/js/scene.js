@@ -63,8 +63,10 @@ const LANDMARK_BASE_Y = 120;
 
 // Landmarks redrawn at the finer resolution, by their art number in trail.js:
 // the picture, its size, and how big it is on arrival (1 would be half the
-// picture's size; smaller keeps tall ones clear of the HUD)
+// picture's size; smaller keeps tall ones clear of the HUD), and optionally a
+// picture of its lights, which glow at dusk and night
 const LANDMARK_HD = {
+    3: { name: 'landmark_baker', width: 120, height: 256, arrival: 0.64, lights: 'landmark_baker_lights' },
     4: { name: 'landmark_outpost', width: 240, height: 256, arrival: 0.7 },
 };
 
@@ -553,6 +555,7 @@ export class Scene {
 
         this.drawMist(context, light);
         this.drawGlow(context, sun, light, 0.35);
+        this.landmarkLights = null;
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.mid, scroll.mid);
             this.drawLandmark(layer);
@@ -560,6 +563,21 @@ export class Scene {
         }, 0.38, light);
 
         if (approach) this.drawCityLights(context, approach, WELCOME, 'welcome_sign_lights', light);
+
+        if (this.landmarkLights) {
+            const lamp = this.landmarkLights;
+            const glow = Math.min(light.dark * 1.3 + light.stars * 0.3, 1);
+
+            if (glow > 0.05 && images[lamp.name]?.complete) {
+                context.globalCompositeOperation = 'lighter';
+                context.globalAlpha = glow;
+                context.imageSmoothingEnabled = true;
+                context.drawImage(images[lamp.name], lamp.x, lamp.y, lamp.width, lamp.height);
+                context.imageSmoothingEnabled = false;
+                context.globalAlpha = 1;
+                context.globalCompositeOperation = 'source-over';
+            }
+        }
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.near, scroll.near);
             this.drawCaravan(layer, frame);
@@ -856,9 +874,11 @@ export class Scene {
             // Smoothed, since it's drawn smaller than the picture
             const width = hd.width / 2 * scale * hd.arrival;
             const height = hd.height / 2 * scale * hd.arrival;
+            const place = { x: Math.round((x - width / 2) * 2) / 2, y: Math.round((LANDMARK_BASE_Y - height) * 2) / 2, width, height };
             context.imageSmoothingEnabled = true;
-            context.drawImage(images[hd.name], Math.round((x - width / 2) * 2) / 2, Math.round((LANDMARK_BASE_Y - height) * 2) / 2, width, height);
+            context.drawImage(images[hd.name], place.x, place.y, width, height);
             context.imageSmoothingEnabled = false;
+            if (hd.lights) this.landmarkLights = { name: hd.lights, ...place };
             return;
         }
 
