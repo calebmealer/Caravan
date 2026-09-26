@@ -9,6 +9,7 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
     enemies_hd.png  48x64 frames, 5 per attacker: run, run, aim, fire, down
     cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
     creatures_hd.png  64x48 frames, 4 per creature: move, move, attack, dead
+    sun_moon_hd.png  32x32 frames: the sun, then the moon
 
 The game draws these at half size (so a 32x64 frame fills 16x32 of the layout),
 which is what makes them look finer than the older art. Everyone faces right.
@@ -843,6 +844,24 @@ def make_creatures():
     image.save(os.path.join(IMG_OUT, 'creatures_hd.png'))
 
 
+# ---- The sun and the moon ----------------------------------------------------------------
+
+def make_sun_moon():
+    image = Image.new('RGBA', (32, 64), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    # The sun: a bright disc, hotter at its heart
+    draw.ellipse((6, 6, 26, 26), fill=rgba((255, 222, 140)))
+    draw.ellipse((8, 8, 24, 24), fill=rgba((255, 238, 180)))
+    draw.ellipse((11, 11, 21, 21), fill=rgba((255, 252, 230)))
+    # The moon: pale, with craters and a shaded side
+    oy = 32
+    draw.ellipse((7, oy + 7, 25, oy + 25), fill=rgba((226, 230, 240)))
+    draw.chord((7, oy + 7, 25, oy + 25), 300, 120, fill=rgba((178, 186, 206)))
+    for x, y, r in ((12, 13, 2.5), (18, 19, 2), (15, 21, 1.5), (20, 12, 1.5)):
+        draw.ellipse((x - r, oy + y - r, x + r, oy + y + r), fill=rgba((190, 196, 214)))
+    image.save(os.path.join(IMG_OUT, 'sun_moon_hd.png'))
+
+
 # ---- The campfire ------------------------------------------------------------------------
 
 FIRE_SIZE = 64
@@ -901,4 +920,5 @@ if __name__ == '__main__':
     make_enemies()
     make_cover()
     make_creatures()
+    make_sun_moon()
     print('Caravan art written to web/assets/img/')

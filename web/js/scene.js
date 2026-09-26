@@ -549,7 +549,7 @@ export class Scene {
         }
 
         this.drawGlow(context, sun, light, 1);
-        drawFrame(context, 'sun_moon', 16, 16, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
+        drawFrameHD(context, 'sun_moon_hd', 32, 32, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
         this.drawClouds(light);
 
         if (sun.day && !this.camp) this.drawBirds(context, light);

@@ -157,6 +157,19 @@ Every stop now stays in sight behind you for 30 miles after you leave it, shrink
 - **Dust storms:** a bank of dust rolling low over the ground, with fine streaks and grit racing
   past, instead of a few chunky dust sprites.
 
+## Cleanup pass 2
+
+- **Attackers** (raiders, Vipers, Jackals, Fiends, Powder Gangers, super mutants, feral ghouls)
+  redrawn at the finer resolution with the crew's body, in running, aiming, firing, and fallen poses.
+- **Wildlife** (geckos, mole rats, bighorners, radscorpions, cazadors) redrawn for hunts and fights.
+- **Fight cover:** weathered boulders with scrub, and a burned-out car.
+- **Heat haze** makes the air over the horizon waver.
+- **Title screen:** Shady Sands sits right of the campfire, clear of the menu.
+- **Sun and moon** redrawn: a glowing disc, and a pale moon with craters.
+
+Everything the player sees in the scene is now at the finer resolution, apart from small effects
+(stars, sparks, hit marks) and the banner icons.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
