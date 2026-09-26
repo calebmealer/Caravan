@@ -26,7 +26,7 @@ constexpr int daily_miles_wobble = 2;
 
 // Chance of a random event on each travel day, in percent.
 // Events themselves are written in events/events.txt.
-constexpr int event_chance_percent = 20;
+constexpr int event_chance_percent = 25;
 
 // An event can't happen again until this many other events have happened.
 constexpr int event_repeat_gap = 3;

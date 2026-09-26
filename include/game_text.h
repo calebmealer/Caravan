@@ -55,6 +55,16 @@ constexpr page intro[] = {
 
 constexpr int intro_count = sizeof(intro) / sizeof(intro[0]);
 
+// ---- Traits (chosen before the store) -------------------------------------
+
+constexpr const char* traits_heading = "CHOOSE A TRAIT";
+constexpr const char* trait_wild = "Wild Wasteland";
+constexpr const char* trait_wild_description =
+    "Unleashes the most bizarre and silly elements of post-apocalyptic America. Not for the faint "
+    "of heart or the easily irritated.";
+constexpr const char* trait_none = "No trait";
+constexpr const char* trait_none_description = "The wasteland, played straight.";
+
 // ---- Towns ----------------------------------------------------------------
 
 constexpr const char* town_supplies = "Buy supplies";

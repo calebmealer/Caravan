@@ -67,4 +67,18 @@ void intro(ui::screen& screen)
     }
 }
 
+void traits(ui::screen& screen, caravan& state)
+{
+    const char* options[] = { text::trait_wild, text::trait_none };
+    const char* descriptions[] = { text::trait_wild_description, text::trait_none_description };
+    int choice = -1;
+
+    while(choice < 0)
+    {
+        choice = screen.choose(text::traits_heading, options, descriptions, 1);
+    }
+
+    state.wild_wasteland = choice == 0;
+}
+
 }

@@ -79,6 +79,8 @@ class Outcome:
         self.chance = chance
         self.text = ''
         self.effects = []
+        self.sets = []
+        self.check = None       # (stat, value) for automatic stat-check outcomes
         self.line = line
 
 
@@ -98,6 +100,9 @@ class Event:
         self.weight = 1
         self.once = False
         self.needs = []
+        self.after = []
+        self.unless = []
+        self.wild = False
         self.scene = ''
         self.choices = []
 
@@ -172,6 +177,26 @@ def parse_amounts(value, line_number, signed):
     return amounts
 
 
+def parse_flags(value, line_number):
+    flags = []
+
+    for part in value.split(','):
+        flag = part.strip().lower().replace(' ', '_')
+
+        if not flag:
+            continue
+
+        if not re.match(r'^[a-z0-9_-]+$', flag):
+            fail(line_number, 'Memory names can only use letters, numbers, and underscores, like "helped_ncr".')
+
+        flags.append(flag)
+
+    if not flags:
+        fail(line_number, 'This line is empty after the colon.')
+
+    return flags
+
+
 def parse(text):
     events = []
     event = None
@@ -213,13 +238,14 @@ def parse(text):
         started = bool(event.scene or event.choices)
         choice = event.choices[-1] if event.choices else None
         outcome = choice.outcomes[-1] if choice and choice.outcomes else None
-        key_match = re.match(r'^(where|weight|needs|once|effects)\s*:\s*(.*)$', line, re.IGNORECASE)
+        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild)\s*:\s*(.*)$', line,
+                             re.IGNORECASE)
 
         if key_match:
             key = key_match.group(1).lower()
             value = key_match.group(2).strip()
 
-            if key in ('where', 'weight', 'once') and started:
+            if key in ('where', 'weight', 'once', 'after', 'unless', 'wild') and started:
                 fail(line_number, '"' + key + ':" must go right under the event title, before the scene.')
 
             if key == 'where':
@@ -246,11 +272,23 @@ def parse(text):
 
                 event.weight = int(value)
 
-            elif key == 'once':
+            elif key in ('once', 'wild'):
                 if value.lower() not in ('yes', 'no'):
-                    fail(line_number, 'Write "once: yes" or "once: no".')
+                    fail(line_number, 'Write "' + key + ': yes" or "' + key + ': no".')
 
-                event.once = value.lower() == 'yes'
+                setattr(event, key, value.lower() == 'yes')
+
+            elif key == 'after':
+                event.after.extend(parse_flags(value, line_number))
+
+            elif key == 'unless':
+                event.unless.extend(parse_flags(value, line_number))
+
+            elif key == 'sets':
+                if not outcome:
+                    fail(line_number, '"sets:" must come after an outcome line.')
+
+                outcome.sets.extend(parse_flags(value, line_number))
 
             elif key == 'needs':
                 if choice and not outcome and choice.label:
@@ -288,6 +326,31 @@ def parse(text):
                      'outcome a choice above it, or remove the choices.')
 
             event.choices.append(Choice(label, line_number))
+            continue
+
+        check_match = re.match(r'^if\s+([a-zA-Z]+)\s+(\d+)\s*:\s*(.*)$', line, re.IGNORECASE)
+
+        if check_match:
+            stat_name = check_match.group(1).lower()
+
+            if stat_name not in STATS or STATS[stat_name] not in SPECIAL:
+                fail(line_number, 'After "if", use a S.P.E.C.I.A.L. stat, like "if perception 7:".')
+
+            value = int(check_match.group(2))
+
+            if not 1 <= value <= 10:
+                fail(line_number, 'S.P.E.C.I.A.L. stats go from 1 to 10.')
+
+            if not event.choices:
+                event.choices.append(Choice('', line_number))
+
+            if any(existing.check is None for existing in event.choices[-1].outcomes):
+                fail(line_number, 'Put "if" outcomes before the ones with chances like "50%".')
+
+            check_outcome = Outcome(0, line_number)
+            check_outcome.check = (STATS[stat_name], value)
+            check_outcome.text = check_match.group(3).strip()
+            event.choices[-1].outcomes.append(check_outcome)
             continue
 
         outcome_match = re.match(r'^(\d+)\s*%\s*(.*)$', line)
@@ -366,6 +429,10 @@ def validate(events):
                 fail(choice.line, 'The choice "' + choice.label + '" needs at least one outcome, like '
                      '"100% What happens."')
 
+            if all(outcome.check for outcome in choice.outcomes):
+                fail(choice.line, 'Under "' + (choice.label or event.title) + '", add at least one outcome with a '
+                     'chance (like "100% ...") for when nobody passes the check.')
+
             total = sum(outcome.chance for outcome in choice.outcomes)
 
             if total != 100:
@@ -375,6 +442,24 @@ def validate(events):
             for outcome in choice.outcomes:
                 if not outcome.text:
                     fail(outcome.line, 'This outcome needs some text after the chance.')
+
+                if outcome.check:
+                    stat, value = outcome.check
+                    outcome.text = '[' + SPECIAL[stat] + ' ' + str(value) + '] ' + outcome.text
+
+    # Every memory an event waits for must be set somewhere, or it's probably misspelled
+    set_flags = set()
+
+    for event in events:
+        for choice in event.choices:
+            for outcome in choice.outcomes:
+                set_flags.update(outcome.sets)
+
+    for event in events:
+        for flag in event.after + event.unless:
+            if flag not in set_flags:
+                fail(event.line, 'The event "' + event.title + '" waits for the memory "' + flag + '", but no '
+                     'outcome ever sets it with "sets: ' + flag + '". Check the spelling.')
 
 
 def cpp_string(text):
@@ -391,7 +476,28 @@ def cpp_amounts(name, amounts, lines):
     return name
 
 
+def all_flags(events):
+    flags = set()
+
+    for event in events:
+        for choice in event.choices:
+            for outcome in choice.outcomes:
+                flags.update(outcome.sets)
+
+    return sorted(flags)
+
+
+def cpp_flags(name, flags, flag_indexes, lines):
+    if not flags:
+        return 'bn::span<const int>()'
+
+    lines.append('constexpr int ' + name + '[] = { ' + ', '.join(str(flag_indexes[flag]) for flag in flags) + ' };')
+    return name
+
+
 def generate(events):
+    flags = all_flags(events)
+    flag_indexes = {flag: index for index, flag in enumerate(flags)}
     lines = [
         '// Generated from events/events.txt by tools/events_tool.py. Don\'t edit this file;',
         '// edit events.txt instead.',
@@ -406,6 +512,9 @@ def generate(events):
         '',
     ]
 
+    lines.append('// Memories: ' + (', '.join(flags) if flags else 'none'))
+    lines.append('constexpr int flag_count = ' + str(max(len(flags), 1)) + ';')
+    lines.append('')
     event_entries = []
 
     for event_index, event in enumerate(events):
@@ -418,10 +527,13 @@ def generate(events):
             outcome_entries = []
 
             for outcome_index, outcome in enumerate(choice.outcomes):
-                effects = cpp_amounts(choice_prefix + '_o' + str(outcome_index) + '_effects', outcome.effects,
-                                      lines)
+                outcome_prefix = choice_prefix + '_o' + str(outcome_index)
+                effects = cpp_amounts(outcome_prefix + '_effects', outcome.effects, lines)
+                sets = cpp_flags(outcome_prefix + '_sets', outcome.sets, flag_indexes, lines)
+                check_stat = 'stat::' + outcome.check[0] if outcome.check else 'stat::caps'
+                check_value = str(outcome.check[1]) if outcome.check else '0'
                 outcome_entries.append('    { ' + str(outcome.chance) + ', ' + cpp_string(outcome.text) + ', ' +
-                                       effects + ' },')
+                                       effects + ', ' + sets + ', ' + check_stat + ', ' + check_value + ' },')
 
             lines.append('constexpr outcome ' + choice_prefix + '_outcomes[] = {')
             lines.extend(outcome_entries)
@@ -436,10 +548,13 @@ def generate(events):
         lines.append('};')
 
         needs = cpp_amounts(prefix + '_needs', event.needs, lines)
+        after = cpp_flags(prefix + '_after', event.after, flag_indexes, lines)
+        unless = cpp_flags(prefix + '_unless', event.unless, flag_indexes, lines)
         lines.append('')
         event_entries.append('    { ' + cpp_string(event.title) + ', ' + cpp_string(event.scene) + ', ' +
                              str(event.weight) + ', ' + str(event.min_mile) + ', ' + str(event.max_mile) + ', ' +
-                             ('true' if event.once else 'false') + ', ' + needs + ', ' + prefix + '_choices },')
+                             ('true' if event.once else 'false') + ', ' + needs + ', ' + prefix + '_choices, ' +
+                             after + ', ' + unless + ', ' + ('true' if event.wild else 'false') + ' },')
 
     lines.append('constexpr event all[] = {')
     lines.extend(event_entries)

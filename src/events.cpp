@@ -262,12 +262,29 @@ namespace
         }
     }
 
-    const events::outcome& roll_outcome(const events::choice& choice, bn::random& random)
+    // Picks what happens. Stat-check outcomes come first and happen automatically if anyone
+    // in the crew passes; `victim` becomes whoever passed.
+    const events::outcome& roll_outcome(const caravan& state, const events::choice& choice, bn::random& random,
+                                        int& victim)
     {
+        for(const events::outcome& outcome : choice.outcomes)
+        {
+            if(outcome.check_value > 0 && amount_of(state, outcome.check_stat) >= outcome.check_value)
+            {
+                victim = crew::best_at(state, special_index(outcome.check_stat));
+                return outcome;
+            }
+        }
+
         int roll = random.get_int(100);
 
         for(const events::outcome& outcome : choice.outcomes)
         {
+            if(outcome.chance == 0)
+            {
+                continue;
+            }
+
             if(roll < outcome.chance)
             {
                 return outcome;
@@ -370,7 +387,17 @@ int pick_event(const caravan& state, bn::random& random)
         const events::event& event = events::all[index];
         bool fits = state.miles >= event.min_mile && state.miles <= event.max_mile &&
                 ! (event.once && state.event_seen[index]) && state.event_gap[index] == 0 &&
-                has_needs(state, event.needs);
+                (! event.wild || state.wild_wasteland) && has_needs(state, event.needs);
+
+        for(int memory : event.after)
+        {
+            fits = fits && state.memories[memory];
+        }
+
+        for(int memory : event.unless)
+        {
+            fits = fits && ! state.memories[memory];
+        }
         eligible[index] = fits ? event.weight : 0;
         total_weight += eligible[index];
     }
@@ -445,8 +472,14 @@ void run_event(ui::screen& screen, caravan& state, bn::random& random, int index
         body.append("\n\n");
     }
 
-    const events::outcome& outcome = roll_outcome(*choice, random);
+    const events::outcome& outcome = roll_outcome(state, *choice, random, victim);
+    victim_name = crew::members[victim].name;
     crew::append_with_name(body, outcome.text, victim_name);
+
+    for(int memory : outcome.sets)
+    {
+        state.memories[memory] = true;
+    }
 
     summary_text summary;
     apply_effects(state, random, outcome.effects, victim, summary);

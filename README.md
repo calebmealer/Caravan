@@ -3,11 +3,15 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 5 (towns and trading).** Outfit your caravan in Shady Sands, then travel
-the Long 15 to New Vegas. Five named crew members, each with S.P.E.C.I.A.L. stats, their
-own health, radiation, and conditions. 31 random events with stat checks. In the Hub, the
-Mojave Outpost, and Primm you can buy supplies, trade cargo, repair the wagon, and see a
-doctor. Buy low, sell high: whatever cargo reaches New Vegas sells at Strip prices.
+**Current phase: 5 (towns and trading), plus a bigger event system.** Outfit your caravan in
+Shady Sands, then travel the Long 15 to New Vegas. Five named crew members with
+S.P.E.C.I.A.L. stats, health, radiation, and conditions. In the Hub, the Mojave Outpost, and
+Primm you can buy supplies, trade cargo, repair the wagon, and see a doctor.
+
+53 random events: raiders, Powder Gangers, Vipers, Jackals, Fiends, Great Khans, super
+mutants, Nightkin, ghouls, creatures, and more. Events have Fallout-style stat checks, and
+some remember your choices and follow up later. Take the Wild Wasteland trait at the start
+for some stranger ones.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
 

@@ -27,6 +27,7 @@ int main()
         scenes::intro(screen);
 
         caravan state;
+        scenes::traits(screen, state);
         scenes::town(screen, state, 0, true);
 
         outcome result = scenes::trail(screen, state, random);

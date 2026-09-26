@@ -71,6 +71,8 @@ struct caravan
     int pace = rules::default_pace;
     int rations = rules::default_rations;
 
+    bool wild_wasteland = false;
+    bool memories[events::flag_count] = {};  // choices events remember, set with "sets:"
     bool event_seen[events::count] = {};
     int event_gap[events::count] = {};    // events left before each one can happen again
 };

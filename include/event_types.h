@@ -48,9 +48,12 @@ struct amount
 
 struct outcome
 {
-    int chance;
+    int chance;                     // 0 for automatic stat-check outcomes
     const char* text;
     bn::span<const amount> effects;
+    bn::span<const int> sets;       // memories this outcome creates
+    stat check_stat;                // for stat-check outcomes: the stat...
+    int check_value;                // ...and how high someone needs it (0 if not a check)
 };
 
 struct choice
@@ -70,6 +73,9 @@ struct event
     bool once;
     bn::span<const amount> needs;
     bn::span<const choice> choices;
+    bn::span<const int> after;      // memories that must be set
+    bn::span<const int> unless;     // memories that must not be set
+    bool wild;                      // Wild Wasteland only
 };
 
 }

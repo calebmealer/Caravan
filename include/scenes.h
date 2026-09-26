@@ -17,6 +17,9 @@ void title(ui::screen& screen, bn::random& random);
 
 void intro(ui::screen& screen);
 
+// Lets the player take the Wild Wasteland trait.
+void traits(ui::screen& screen, caravan& state);
+
 // A town's menu: supplies, trade, repairs, the doctor. `starting` is for
 // Shady Sands, before the journey begins.
 void town(ui::screen& screen, caravan& state, int landmark, bool starting);

@@ -51,6 +51,15 @@
 #
 #  once:           Optional. "once: yes" means it can happen only once per trip.
 #
+#  after:          Optional. The event only happens after a memory has been
+#                  set by an earlier choice (see "sets:" below), e.g.
+#                  "after: helped_ncr". This is how follow-up events work.
+#
+#  unless:         Optional. The event can't happen once a memory is set.
+#
+#  wild:           Optional. "wild: yes" makes it a Wild Wasteland event, which
+#                  only happens if the player took that trait at the start.
+#
 #  > Choice        A choice the player can pick (up to 4 per event). Keep it
 #                  under about 26 characters.
 #                  A "needs:" line right under a choice means the player
@@ -72,6 +81,18 @@
 #  70% Text        A possible outcome and its chance. The chances under each
 #                  choice must add up to 100. The text can continue on the
 #                  next lines.
+#
+#  if perception 7: Text
+#                  An automatic stat check. If anyone in the crew has the
+#                  stat that high, this outcome happens instead of rolling the
+#                  chances, and {name} is whoever passed. The game shows it
+#                  like Fallout: "[PER 7] Juno was on watch..."
+#                  Put these before the outcomes with chances.
+#
+#  sets:           Optional, right after an outcome. The caravan remembers
+#                  this, so a later event can follow up with "after:".
+#                  Memory names use letters, numbers, and underscores, like
+#                  "sets: helped_ncr". Several can go on one line.
 #
 #  effects:        What an outcome changes, separated by commas. Use + or -.
 #                  Supplies:
@@ -129,6 +150,8 @@ the NCR pays a bounty on raider helmets and your crew has plenty of bullets.
 The raiders decide to wait for an easier mark.
 
 > Make a run for it
+if agility 8: {name} grabs the reins and threads the wagon through a gap in
+the rocks the raiders never thought to cover. You're gone before they reload.
 50% The brahmin find a gallop you didn't know they had. The raiders' shots go
 wide.
 50% You get away, but a sack of food bounces off the wagon. You can hear the
@@ -156,8 +179,10 @@ needs: ammo 30
 60% The first shot sends them scrambling. One drops his dynamite and runs
 faster than you've ever seen a man run.
 effects: ammo -30
+sets: shot_powder_gangers
 40% They scatter, but a stick of dynamite goes off right under the wagon.
 effects: ammo -30, wagon -35, health -10
+sets: shot_powder_gangers
 
 > Offer them food
 needs: food 40
@@ -300,6 +325,8 @@ needs: brahmin 2
 
 You wake to a quiet camp and a rope cut clean through.
 
+if perception 8: {name} was on watch and heard the rope creak. One shot into
+the dark and the thief bolts, leaving the brahmin and a very nice knife.
 100% Someone crept in during the night and led off one of your brahmin. The
 tracks vanish into the rocks.
 effects: brahmin -1
@@ -316,10 +343,12 @@ needs: food 15
 100% He eats like he hasn't in days. Before he leaves, he shows you an old
 service road that cuts miles off the trip.
 effects: food -15, miles +15
+sets: fed_wanderer
 
 > Send him away
 100% He shrugs and walks off into the dark. The dog looks back at you the whole
 way.
+sets: refused_wanderer
 
 
 === Crimson Caravan Trader
@@ -359,9 +388,11 @@ needs: stimpaks 1
 100% The sergeant thanks you and insists on paying. NCR dollars aren't worth
 much out here, so she pays in caps.
 effects: stimpaks -1, caps +75
+sets: helped_ncr
 
 > Apologize and move on
 100% The troopers watch you go without a word.
+sets: refused_ncr
 
 
 === Legion Scouts
@@ -433,6 +464,9 @@ stagger.
 effects: days 1
 
 > Keep going
+if endurance 9: {name} barely breaks a sweat, and spends the day hauling
+water to the others and cracking jokes. Everyone makes it to sundown.
+effects: water -15
 100% You push on through the heat. Everyone drinks twice what they should,
 and {name} collapses before sundown.
 effects: water -15, health -5, hurt -10
@@ -449,9 +483,11 @@ listening.
 needs: caps 25
 60% Everyone perks up and the miles fly by. For a day, anyway.
 effects: caps -25, health +15, miles +10
+sets: bought_jet
 40% Everyone perks up, but {name} keeps going back for more after the rest
 have stopped.
 effects: caps -25, health +15, addicted
+sets: bought_jet
 
 > Run him off
 100% He calls you a square and disappears back behind the billboard.
@@ -546,12 +582,14 @@ you down, looking desperate.
 needs: parts 1
 100% The driver swears you're a saint and pays you well for the part.
 effects: parts -1, caps +80
+sets: helped_caravan
 
 > Fix it with scrap
 needs: intelligence 6
 100% {name} patches the wheel together with scrap and a lot of confidence.
 It takes the afternoon, but the driver pays for the trouble.
 effects: caps +50, days 1
+sets: helped_caravan
 
 > Keep moving
 100% The driver's curses follow you down the road for a long way.
@@ -616,6 +654,7 @@ needs: caps 40
 100% The Followers patch up everyone, and send you off with a lecture about
 boiling your water.
 effects: caps -40, health +30
+sets: followers_friends
 
 > Just take a checkup
 100% They check everyone over for free. Nobody gets much treatment, but
@@ -709,6 +748,7 @@ needs: charisma 7
 100% {name} spends an hour haggling and comes away with a deal: some of
 your food for a couple of doses of their best medicine.
 effects: food -20, stimpaks +2
+sets: khan_friends
 
 > Refuse
 50% The Khans decide you aren't worth the fight.
@@ -766,3 +806,455 @@ You wake up to find a new brahmin in the herd, wobbling on its eight legs.
 
 100% A calf, born overnight! It'll be pulling its weight in no time.
 effects: brahmin +1
+
+
+# =============================================================================
+#  FOLLOW-UPS
+#  These only happen after an earlier choice. See "after:" at the top.
+# =============================================================================
+
+
+=== Friendly Checkpoint
+after: helped_ncr
+once: yes
+weight: 3
+
+An NCR checkpoint blocks the road ahead. The sergeant at the gate squints at
+you, then breaks into a grin. It's the patrol you helped. Her trooper
+pulled through.
+
+100% She waves you past the line of waiting wagons and presses a crate of
+army ammunition into your hands. "The NCR pays its debts. Eventually."
+effects: ammo +40, caps +50
+
+
+=== The Lost Patrol
+after: refused_ncr
+once: yes
+weight: 3
+
+You smell it before you see it. The NCR patrol you passed lies scattered
+beside the road, stripped of their gear. Up ahead, a gang of raiders is
+wearing it. They've seen you.
+
+> Fight
+needs: ammo 30
+60% The raiders don't know how to use army rifles. Your crew does.
+effects: ammo -30
+40% They know well enough. {name} goes down in the first volley.
+effects: ammo -30, hurt -35, injured
+
+> Lose them
+needs: agility 8
+100% {name} leads the wagon up a dry wash and over a ridge. The raiders
+give up the chase at sundown.
+effects: miles -5
+
+> Run for it
+50% You outpace them, barely.
+effects: wagon -15
+50% They run you down. You lose supplies, and {name} takes a beating.
+effects: food -30, ammo -20, hurt -25
+
+
+=== The Wanderer Returns
+after: fed_wanderer
+once: yes
+weight: 3
+
+Gunshots in the night. You scramble out of your bedrolls to find coyotes
+circling the brahmin, and a familiar figure with a dog driving them off.
+
+100% The wanderer you fed tips his hat, drops a haunch of coyote meat by
+your fire, and disappears into the dark again. The dog wags on the way out.
+effects: food +30
+
+
+=== Missing Rations
+after: refused_wanderer
+once: yes
+weight: 3
+
+Paw prints circle the wagon. A sack of food has been dragged off into the
+brush.
+
+if perception 7: {name} follows the tracks to a dry wash and finds the
+wanderer's dog guarding the sack. The dog lets you take it back, and you
+leave it a little something anyway.
+effects: food -5
+100% The tracks disappear into the rocks. So does your food. Somewhere out
+there, a dog is eating very well tonight.
+effects: food -30
+
+
+=== A Debt Repaid
+after: helped_caravan
+where: mojave
+once: yes
+weight: 3
+
+A caravan bearing the Crimson Caravan banner pulls up alongside. The driver
+is the one you helped with the broken wheel, and he's been promoted.
+
+100% He hands you a pouch of caps "from the company" and tells you which
+towns are paying the most for brahmin hides this month.
+effects: caps +100
+
+
+=== The Jet Crash
+after: bought_jet
+once: yes
+
+The Jet you bought from the peddler has worn off, and everyone who used it
+is crashing hard.
+
+if endurance 9: {name} shrugs it off, cooks breakfast for everyone, and
+drags the rest of the crew back onto the wagon by noon.
+100% The whole crew spends a miserable day sweating and shaking. You make
+hardly any progress.
+effects: health -10, days 1
+
+
+=== Powder Ganger Revenge
+after: shot_powder_gangers
+where: mojave
+once: yes
+weight: 3
+
+A bottle rolls out onto the road in front of the brahmin. There's a lit fuse
+sticking out of it. The Powder Gangers remember you.
+
+> Kick it away
+needs: agility 7
+100% {name} sprints forward and punts the dynamite back the way it came.
+There's a boom, a lot of swearing, and then silence.
+
+> Duck!
+60% The blast takes out a wagon wheel. Everyone's ears are ringing, but
+they're alive.
+effects: wagon -30
+40% The blast throws {name} off the wagon.
+effects: wagon -20, hurt -30, injured
+
+
+=== Khan Warning
+after: khan_friends
+where: miles 345-400
+once: yes
+weight: 3
+
+A Great Khan rider catches up to the wagon, the same bunch you traded with.
+He says the Fiends have set up an ambush on the road outside New Vegas, and
+he'd hate to lose a good trading partner.
+
+100% You thank him and plan a route around the ambush.
+effects: days 1
+sets: fiends_warned
+
+
+=== Followers Doctor
+after: followers_friends
+where: mojave
+once: yes
+weight: 2
+
+A Follower of the Apocalypse on the road recognizes your caravan. Word
+travels, she says, about people who donate.
+
+100% She checks everyone over and leaves you with a few doses of medicine.
+effects: health +15, stimpaks +1, radaway +1
+
+
+# =============================================================================
+#  FACTIONS AND CREATURES
+# =============================================================================
+
+
+=== Super Mutant Patrol
+where: mojave
+
+Three super mutants lumber down from the hills toward the road. The biggest
+one carries a minigun like it weighs nothing.
+
+> Talk to them
+needs: charisma 7
+100% {name} greets them politely. They turn out to be looking for "the
+radio lady" on Black Mountain, and they're happy to leave if you point the
+way.
+
+> Offer them food
+needs: food 30
+100% They sniff the sacks, grunt, and take them. "Puny humans have good
+food." They let you pass.
+effects: food -30
+
+> Open fire
+needs: ammo 40
+50% It takes a lot of bullets, but they go down.
+effects: ammo -40
+50% They go down, but the minigun gets a burst off first. {name} is hit.
+effects: ammo -40, hurt -35, injured, wagon -15
+
+> Run
+60% Super mutants are strong, not fast. You get away.
+40% They're faster than they look. {name} gets thrown clear across the road.
+effects: hurt -30, injured
+
+
+=== Nightkin
+where: miles 330-420
+
+The air beside the road shimmers, like heat haze in the wrong place. Then you
+hear the breathing.
+
+> Look closer
+needs: perception 8
+100% {name} spots the Stealth Boy's glow and fires at it. A Nightkin
+howls, flickers into view, and flees into the hills.
+effects: ammo -5
+
+> Keep perfectly still
+50% Whatever it was moves on. Nobody breathes for a long time.
+50% Something invisible slams into the wagon and grabs {name} before
+letting go and vanishing.
+effects: hurt -30, injured
+
+> Drive the brahmin hard
+100% You flee at full speed. Something follows you for a mile, then gives up.
+effects: wagon -15
+
+
+=== Ghoul Traders
+where: california
+
+A ghoul caravan is camped by the road, their brahmin as scarred as they are.
+They wave. They're friendly, and they have RadAway to spare.
+
+> Buy RadAway (2 for 40)
+needs: caps 40
+100% They sell you two doses and throw in some advice on avoiding hot spots.
+effects: caps -40, radaway +2
+
+> Share a meal
+needs: food 20
+100% You share your food and swap stories until late. In the morning, they
+give you a dose of RadAway and a map of the hot spots ahead.
+effects: food -20, radaway +1
+
+> Move on
+100% You wave back and keep moving.
+
+
+=== Glowing One
+weight: 2
+
+A ghoul shambles out of a ruined gas station, glowing a sickly green. Your
+Geiger counter goes wild. It's a Glowing One.
+
+> Shoot it
+needs: ammo 20
+100% It goes down fast, but not before bathing you all in radiation.
+effects: ammo -20, rads +80
+
+> Get away from it
+100% You whip the brahmin into a run. You still soak up a dose.
+effects: rads +120, wagon -5
+
+
+=== Vipers
+weight: 2
+
+Riders with snake tattoos surround the wagon. The Vipers. The leader hisses
+his demands through filed teeth: everything you've got.
+
+> Spot the ambush
+needs: perception 7
+100% {name} spots the Vipers' lookout before they can close the trap, and
+you turn off the road in time. They never catch up.
+effects: miles -5
+
+> Pay them (70 caps)
+needs: caps 70
+100% He takes the caps and a bag of food he likes the look of.
+effects: caps -70, food -10
+
+> Fight
+needs: ammo 25
+60% The Vipers aren't used to people fighting back. They scatter.
+effects: ammo -25
+40% You drive them off, but {name} took a Viper's blade in the arm.
+effects: ammo -25, hurt -20, injured
+
+> Run for it
+50% You get away with a few bullet holes in the wagon.
+effects: wagon -15
+50% They catch you and take their share, and then some.
+effects: food -30, water -20, caps -30
+
+
+=== Jackals
+where: mojave
+weight: 2
+
+A band of scrawny, sunburned raiders blocks the road. Jackals. They're more
+desperate than dangerous, and what they want is water.
+
+> Give them water
+needs: water 30
+100% They drink right there in the road, then let you pass. One of them
+actually says thanks.
+effects: water -30
+
+> Fight
+needs: ammo 20
+80% They were never going to win this, and now they know it.
+effects: ammo -20
+20% A lucky shot catches {name}.
+effects: ammo -20, hurt -20, injured
+
+> Drive through
+100% They scatter out of the way and throw rocks as you pass.
+effects: wagon -10
+
+
+=== Fiends
+where: miles 385-420
+unless: fiends_warned
+weight: 3
+
+Jet-crazed raiders pour out of the ruins on the outskirts of New Vegas,
+screaming and firing wild. The Fiends.
+
+> Fight your way through
+needs: ammo 40
+60% They're high, not trained. Your crew cuts them down.
+effects: ammo -40
+40% You push through, but {name} is hit badly.
+effects: ammo -40, hurt -40, injured
+
+> Outmaneuver them
+needs: agility 8
+100% {name} takes the wagon down a side street the Fiends forgot to block.
+
+> Run the gauntlet
+100% You charge straight through at full speed, taking fire all the way.
+effects: wagon -25, hurt -25, injured
+
+
+=== Tollbooth Raiders
+where: california
+weight: 2
+
+An old highway tollbooth has been fortified with sheet metal and tires. The
+raiders inside want a toll. They've painted the price on a sign: 30 caps.
+
+> Pay the toll
+needs: caps 30
+100% The raider in the booth takes your caps and even raises the gate.
+effects: caps -30
+
+> Talk them down
+needs: charisma 7
+100% {name} argues that the toll is illegal under NCR law. The raiders are
+so confused that they let you through.
+
+> Crash the gate
+50% The gate snaps off and you're through before they react.
+effects: wagon -15
+50% They were ready for that. Gunfire rakes the wagon, and {name} is hit.
+effects: wagon -15, hurt -20, injured
+
+
+# =============================================================================
+#  WILD WASTELAND
+#  Only if the player took the Wild Wasteland trait. See "wild:" at the top.
+# =============================================================================
+
+
+=== Crashed Saucer
+wild: yes
+once: yes
+
+A smoking crater sits beside the road. In the middle of it is a flying saucer,
+split open like an egg. Tiny footprints lead away into the desert.
+
+> Search the wreck
+100% You find a crate of glowing power cells. Nobody knows what they do,
+but a collector on the Strip will pay a fortune.
+effects: caps +150, rads +60
+
+> Follow the footprints
+100% The footprints end at a cliff. Something up there is humming. You
+decide you've had enough adventure for one day.
+effects: days 1
+
+> Leave it alone
+100% Some things are better left unexplained.
+
+
+=== The Refrigerator
+wild: yes
+once: yes
+
+An old refrigerator sits alone in the desert, far from any ruins. Something
+about it looks like it was blown here.
+
+100% Inside is a skeleton in a battered fedora and a leather jacket. You
+take the hat. It feels like it would have wanted that.
+effects: caps +20
+
+
+=== Little Old Ladies
+wild: yes
+once: yes
+
+Three little old ladies with frying pans block the road. "Hand over your
+food, dearie," says the one in front. They look very serious.
+
+> Give them food
+needs: food 10
+100% They take it, pat you on the cheek, and toddle off into the wasteland.
+effects: food -10
+
+> Praise their pans
+needs: charisma 6
+100% {name} admires their cast iron at length. They're so flattered that
+they give you a basket of fresh-baked mutfruit pies.
+effects: food +20
+
+> Refuse
+100% You refuse. They beat {name} senseless with the frying pans, take the
+food anyway, and toddle off.
+effects: food -10, hurt -20, injured
+
+
+=== The Holy Grenade
+wild: yes
+once: yes
+
+A monk in brown robes is standing in the road holding a golden grenade with a
+cross on top. He says it's holy, and he'll sell it for thirty caps.
+
+> Buy it (30 caps)
+needs: caps 30
+100% "Count to three," he says gravely. "No more, no less. Five is right
+out." He blesses the wagon and wanders off.
+effects: caps -30
+sets: holy_grenade
+
+> Decline
+100% The monk sighs and walks off, muttering about a rabbit.
+
+
+=== Big Trouble
+wild: yes
+after: holy_grenade
+once: yes
+weight: 4
+
+A deathclaw leaps onto the road in front of the brahmin and roars.
+Everyone looks at you. You remember the grenade.
+
+100% You pull the pin, count to three (no more, no less), and throw. When the
+smoke clears, there's no deathclaw and a lot of steak.
+effects: food +50
