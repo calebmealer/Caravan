@@ -7,6 +7,8 @@ Draws the approach to New Vegas into web/assets/img/:
     welcome_sign_lights.png   the same size: the bulbs that still work
     bg_mid_vegas.png          the outskirts: a broken overpass, a motel, dead palms
     bg_far_vegas.png          the Spring Mountains behind the city
+    landmarks.png             adds Goodsprings as the ninth landmark picture (run this
+                              after make_web_assets.py, which rebuilds the first eight)
 
 The game uses these from Sloan (mile 385) to New Vegas. Run it from the project folder:
 
@@ -413,10 +415,68 @@ def make_mid_vegas():
 
 
 
+# ---- Goodsprings, on the horizon ----------------------------------------------------------
+
+def make_goodsprings_landmark():
+    """The ninth 64x128 landmark: the saloon, the store, and the water tower on the hill."""
+    path = os.path.join(IMG_OUT, 'landmarks.png')
+    sheet = Image.open(path).convert('RGBA')
+    sheet = sheet.crop((0, 0, 64, 128 * 8))
+    frame = Image.new('RGBA', (64, 128), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(frame)
+    wood, wood_dark, wood_lit = (138, 98, 64), (96, 66, 46), (170, 124, 82)
+    hill, hill_dark = (150, 112, 80), (118, 86, 64)
+    ground = 127
+
+    # The hill behind town, with the water tower on top
+    draw.polygon([(0, ground), (6, 104), (22, 94), (40, 98), (58, 108), (63, ground)], fill=rgba(hill))
+    draw.polygon([(34, 97), (40, 98), (58, 108), (63, ground), (44, ground)], fill=rgba(hill_dark))
+    for x in (18, 28):
+        draw.line([(x, 96), (x + (2 if x == 18 else -2), 76)], fill=rgba(wood_dark), width=2)
+    draw.line([(19, 90), (27, 82)], fill=rgba(wood_dark))
+    draw.line([(19, 82), (27, 90)], fill=rgba(wood_dark))
+    draw.rectangle((14, 64, 32, 76), fill=rgba(wood))
+    draw.rectangle((26, 64, 32, 76), fill=rgba(wood_dark))
+    draw.polygon([(13, 64), (23, 57), (33, 64)], fill=rgba(wood_dark))
+    for y in (67, 71):
+        draw.line([(14, y), (32, y)], fill=rgba((80, 72, 70)))
+
+    # The Prospector Saloon: a false front with a sign, and a porch
+    draw.rectangle((2, 100, 30, ground), fill=rgba(wood))
+    draw.rectangle((2, 96, 24, 100), fill=rgba(wood_lit))
+    draw.rectangle((4, 98, 22, 102), fill=rgba((196, 170, 120)))
+    for x in range(6, 21, 3):
+        draw.point((x, 100), fill=rgba((96, 60, 44)))
+    draw.rectangle((0, 112, 32, 113), fill=rgba(wood_dark))           # porch roof
+    for x in (1, 11, 21, 31):
+        draw.line([(x, 113), (x, ground)], fill=rgba(wood_dark))
+    draw.rectangle((12, 116, 18, ground), fill=rgba((60, 44, 34)))    # doors
+    draw.rectangle((4, 104, 8, 108), fill=rgba((230, 190, 110)))
+    draw.rectangle((22, 104, 26, 108), fill=rgba((230, 190, 110)))
+
+    # The general store, lower, with a slanted roof
+    draw.rectangle((36, 108, 58, ground), fill=rgba((150, 140, 124)))
+    draw.polygon([(34, 108), (60, 104), (60, 107), (34, 111)], fill=rgba((110, 96, 88)))
+    draw.rectangle((44, 116, 49, ground), fill=rgba((70, 58, 50)))
+    draw.rectangle((38, 113, 42, 117), fill=rgba((230, 190, 110)))
+
+    # A dead tree beside the store
+    draw.line([(61, ground), (60, 100)], fill=rgba(wood_dark), width=2)
+    draw.line([(60, 106), (55, 99)], fill=rgba(wood_dark))
+    draw.line([(60, 103), (63, 97)], fill=rgba(wood_dark))
+
+    outline(frame, (0, 0, 64, 128))
+    full = Image.new('RGBA', (64, 128 * 9), (0, 0, 0, 0))
+    full.paste(sheet, (0, 0))
+    full.paste(frame, (0, 128 * 8))
+    full.save(path)
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_skyline()
     make_welcome_sign()
     make_far_vegas()
     make_mid_vegas()
+    make_goodsprings_landmark()
     print('New Vegas art written to web/assets/img/')

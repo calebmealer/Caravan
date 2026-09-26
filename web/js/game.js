@@ -59,6 +59,20 @@ function animate(step) {
 
 // ---- Title ------------------------------------------------------------------------
 
+// The stop the title screen's shortcut starts at, or -1 if there isn't one
+const shortcutStop = () => (rules.shortcutStart ? landmarks.findIndex((stop) => stop.name === rules.shortcutStart) : -1);
+
+// A new journey that starts at a later stop, for trying out the end of the trail
+function shortcutCaravan() {
+    const index = shortcutStop();
+    const state = newCaravan();
+    state.miles = landmarks[index].mile;
+    state.nextLandmark = index + 1;
+    // Arrive on about the day a steady trip would get there
+    state.day = 1 + Math.round(state.miles / rules.paces[rules.defaultPace].miles);
+    return { state, index };
+}
+
 // The crew around a campfire under the stars. Returns true to continue a saved journey.
 async function title() {
     const scenery = newCaravan();
@@ -84,6 +98,8 @@ async function title() {
         audio.music('campfire');
         const canContinue = await save.exists();
         const options = canContinue ? [[text.titleContinue, true], [text.titleNew, false]] : [[text.titleNew, false]];
+
+        if (shortcutStop() >= 0) options.push([fill(text.titleShortcut, { name: rules.shortcutStart }), 'shortcut']);
         menu.innerHTML = options.map(([label], index) =>
             `<button type="button" class="title-option" data-index="${index}">${escapeHtml(label)}</button>`).join('');
         menu.querySelectorAll('button').forEach((button) => {
@@ -662,10 +678,15 @@ async function ending(state, result) {
 
 export async function run() {
     while (true) {
-        const resume = await title();
-        let state = resume ? await save.load() : null;
+        const choice = await title();
+        let state = choice === true ? await save.load() : null;
 
-        if (!state) {
+        if (choice === 'shortcut') {
+            const shortcut = shortcutCaravan();
+            state = shortcut.state;
+            await traits(state);
+            await town(state, shortcut.index, true);
+        } else if (!state) {
             state = newCaravan();
             await intro();
             await traits(state);

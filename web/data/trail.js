@@ -74,6 +74,15 @@ export const landmarks = [
         goods: [16, 45, 20, 30, 24],
     },
     {
+        name: "Goodsprings",
+        mile: 362,
+        town: true,
+        art: 8,
+        arrival: "Goodsprings is a handful of houses tucked into the hills west of the Long 15: a general store, the Prospector Saloon, and a spring that never quite runs dry.\n\nThe locals look you over from the saloon porch. Out here, strangers are either customers or trouble.",
+        supplies: 115,
+        goods: [18, 55, 16, 34, 18],
+    },
+    {
         name: "Sloan",
         mile: 385,
         town: false,

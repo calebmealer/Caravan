@@ -16,6 +16,11 @@ export const startYear = 2281;
 export const startMonth = 9;
 export const startDay = 15;
 
+// A shortcut on the title screen that starts a new journey at a later stop,
+// for trying out the end of the trail. Put a stop's name from trail.js here,
+// or "" to hide the shortcut.
+export const shortcutStart = "Goodsprings";
+
 // ---- Time -----------------------------------------------------------------
 
 // How long one day on the trail takes on screen, in seconds. The sky goes

@@ -13,6 +13,7 @@
 
 export const titleContinue = "Continue journey";
 export const titleNew = "New journey";
+export const titleShortcut = "Start at {name}";
 export const titleFooter = "Fan project. Not for sale.";
 export const titleTapToStart = "Tap to start";
 
