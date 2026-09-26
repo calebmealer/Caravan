@@ -131,6 +131,10 @@ campfire on the title screen and behind the caravan as you set out.
 under strings of lanterns, corrugated shacks, a two-story saloon with a neon falcon on the roof, a
 radio mast, and a palisade with a THE HUB gate arch. The lanterns, windows, and neon glow at night.
 
+**Sloan:** the quarry town: a terraced quarry cut into the mountain, a rusted rock crusher with its
+conveyor and gravel piles, workers' trailers, an abandoned haul truck, the SLOAN sign, and a
+deathclaw on the top bench looking down at the road. At night a few windows glow, and so do its eyes.
+
 Every stop now stays in sight behind you for 30 miles after you leave it, shrinking away to the left.
 
 ## Ideas for the next passes

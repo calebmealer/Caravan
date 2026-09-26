@@ -833,6 +833,123 @@ def make_hub():
     glow.save(os.path.join(IMG_OUT, 'landmark_hub_lights.png'))
 
 
+# ---- Sloan: the quarry town ----------------------------------------------------------------------
+
+def make_sloan():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(385)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    rock, rock_lit, rock_shade, rock_dark = (170, 150, 128, 255), (198, 180, 156, 255), (130, 114, 100, 255), (96, 84, 78, 255)
+    rust, rust_dark = (150, 90, 60, 255), (100, 60, 44, 255)
+    steel, steel_dark = (130, 124, 118, 255), (90, 86, 84, 255)
+    yellow, yellow_dark = (214, 170, 60, 255), (150, 112, 40, 255)
+    window, window_lit = (60, 50, 46, 255), (255, 200, 120, 255)
+
+    # The quarry: a mountain with terraced benches cut into its face
+    outline_points = [(0, 150), (20, 120), (44, 104), (70, 110), (96, 92), (124, 88)]
+    draw.polygon(outline_points + [(124, 214), (0, 214)], fill=rock)
+    draw.polygon([(44, 104), (70, 110), (96, 92), (124, 88), (124, 214), (60, 214)], fill=rock_shade)
+    for y, x0 in ((120, 30), (140, 16), (170, 6)):
+        draw.line([(x0, y), (x0 + 30, y - 6)], fill=rock_lit)
+    benches = [(88, 124), (100, 142), (112, 160), (124, 178), (136, 196)]
+    right = width
+    for i, (y, _) in enumerate(benches):
+        top = 88 + i * 18
+        left = 124 - i * 6
+        draw.rectangle((left, top, right, top + 18), fill=rock if i % 2 else rock_shade)
+        draw.rectangle((left, top, right, top + 2), fill=rock_lit)                   # the lit bench top
+        draw.line([(left, top + 17), (right, top + 17)], fill=rock_dark)
+        for _ in range(10):
+            x = rng.randint(left + 2, right - 3)
+            draw.line([(x, top + 4), (x, top + 4 + rng.randint(3, 10))], fill=rock_dark)
+    draw.rectangle((124, 178, width, 214), fill=rock_shade)
+    # Packed gravel ground at the foot of the quarry
+    draw.rectangle((0, 212, width, ground), fill=(170, 156, 136, 255))
+
+    # A deathclaw on the top bench, looking down at the road
+    dx, dy = 176, 88
+    body = [(dx - 6, dy), (dx - 2, dy - 12), (dx + 4, dy - 16), (dx + 8, dy - 14), (dx + 10, dy - 8), (dx + 6, dy - 2), (dx + 4, dy)]
+    draw.polygon(body, fill=(52, 44, 44, 255))
+    draw.line([(dx + 4, dy - 16), (dx + 2, dy - 22)], fill=(52, 44, 44, 255), width=2)     # horns
+    draw.line([(dx + 8, dy - 14), (dx + 11, dy - 20)], fill=(52, 44, 44, 255), width=2)
+    draw.line([(dx + 8, dy - 10), (dx + 14, dy - 6), (dx + 16, dy - 2)], fill=(52, 44, 44, 255), width=2)  # arm and claws
+    draw.line([(dx - 2, dy - 8), (dx - 10, dy - 2)], fill=(52, 44, 44, 255), width=2)
+    draw.line([(dx - 6, dy), (dx - 14, dy - 4)], fill=(52, 44, 44, 255))                   # tail
+    draw.point((dx + 7, dy - 13), fill=(200, 170, 60, 255))
+    lights.ellipse((dx + 5, dy - 15, dx + 9, dy - 11), fill=(255, 210, 80, 255))
+
+    # The rock crusher: a rusted frame with a hopper, and a conveyor running down to the gravel
+    for x in (34, 60):
+        draw.line([(x, 150), (x, 232)], fill=rust_dark, width=3)
+    for y in range(160, 232, 14):
+        draw.line([(34, y), (60, y + 10)], fill=rust_dark)
+        draw.line([(60, y), (34, y + 10)], fill=rust_dark)
+    draw.polygon([(26, 128), (68, 128), (58, 150), (36, 150)], fill=rust)
+    draw.polygon([(50, 128), (68, 128), (58, 150), (50, 150)], fill=rust_dark)
+    draw.rectangle((30, 150, 64, 166), fill=steel)
+    draw.rectangle((54, 150, 64, 166), fill=steel_dark)
+    draw.line([(62, 158), (128, 206)], fill=steel_dark, width=4)
+    draw.line([(62, 156), (128, 204)], fill=steel, width=1)
+    for t in range(0, 11):
+        x = 62 + t * 6.6
+        y = 160 + t * 4.8
+        draw.line([(x, y), (x, 232)], fill=steel_dark) if t % 3 == 1 else None
+
+    # Gravel piles, lit on the left
+    for cx, top, spread in ((118, 196, 26), (146, 208, 20)):
+        for y in range(top, 236):
+            half = (y - top) * spread / (236 - top)
+            draw.line([(cx - half, y), (cx + half, y)], fill=(176, 166, 150, 255))
+            draw.line([(cx - half, y), (cx - half * 0.4, y)], fill=(204, 196, 182, 255))
+            draw.line([(cx + half * 0.3, y), (cx + half, y)], fill=(134, 126, 116, 255))
+
+    # The workers' trailers
+    for left, w in ((150, 34), (186, 26)):
+        draw.rectangle((left, 214, left + w, 238), fill=(186, 180, 166, 255))
+        draw.rectangle((left + w - 6, 214, left + w, 238), fill=(140, 134, 124, 255))
+        draw.rectangle((left, 212, left + w + 2, 214), fill=rust)
+        for x in range(left + 4, left + w - 8, 9):
+            draw.rectangle((x, 220, x + 5, 226), fill=window)
+            if rng.random() < 0.5:
+                lights.rectangle((x, 220, x + 5, 226), fill=window_lit)
+        draw.rectangle((left + 2, 238, left + 6, 242), fill=steel_dark)
+        draw.rectangle((left + w - 6, 238, left + w - 2, 242), fill=steel_dark)
+
+    # An abandoned haul truck, rusting in the yard
+    tx = 200
+    draw.polygon([(tx, 216), (tx + 34, 212), (tx + 38, 232), (tx + 2, 232)], fill=yellow)
+    draw.polygon([(tx + 24, 212), (tx + 34, 212), (tx + 38, 232), (tx + 26, 232)], fill=yellow_dark)
+    draw.rectangle((tx - 12, 220, tx + 2, 234), fill=yellow)
+    draw.rectangle((tx - 10, 222, tx - 3, 228), fill=(70, 80, 90, 255))
+    for x0, y0 in ((tx + 8, 214), (tx + 20, 222), (tx - 8, 230)):
+        draw.line([(x0, y0), (x0 + 3, y0 + 4)], fill=rust)
+    for wx in (tx - 6, tx + 10, tx + 28):
+        draw.ellipse((wx - 6, 230, wx + 6, 242), fill=(40, 36, 38, 255))
+        draw.ellipse((wx - 2, 234, wx + 2, 238), fill=steel_dark)
+
+    # The town sign
+    draw.line([(96, 236), (96, 214)], fill=steel_dark, width=2)
+    draw.line([(116, 236), (116, 214)], fill=steel_dark, width=2)
+    draw.rectangle((92, 206, 120, 216), fill=(214, 204, 176, 255))
+    draw.rectangle((92, 206, 120, 207), fill=rust)
+    letters(draw, 96, 209, 'SLOAN', (70, 60, 56, 255))
+
+    # The yard: packed gravel along the bottom
+    draw.rectangle((0, 238, width, ground), fill=(170, 156, 136, 255))
+    for _ in range(80):
+        x, y = rng.randint(0, width - 1), rng.randint(238, ground)
+        draw.point((x, y), fill=rng.choice(((140, 128, 112, 255), (196, 184, 164, 255))))
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_sloan.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_sloan_lights.png'))
+
+
 def outline(image, box):
     px = image.load()
     x0, y0, x1, y1 = box
@@ -858,4 +975,5 @@ if __name__ == '__main__':
     make_necropolis()
     make_shady_sands()
     make_hub()
+    make_sloan()
     print('Landmark art written to web/assets/img/')
