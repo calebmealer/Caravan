@@ -127,6 +127,10 @@ houses, government blocks, the Capitol with its columns and dome, NCR flags, a w
 tower from its farming days. Its windows, lanterns, and torches glow at night. It shows behind the
 campfire on the title screen and behind the caravan as you set out.
 
+**The Hub:** the Water Merchants' tower with WATER painted on its tank, a market of striped tents
+under strings of lanterns, corrugated shacks, a two-story saloon with a neon falcon on the roof, a
+radio mast, and a palisade with a THE HUB gate arch. The lanterns, windows, and neon glow at night.
+
 Every stop now stays in sight behind you for 30 miles after you leave it, shrinking away to the left.
 
 ## Ideas for the next passes

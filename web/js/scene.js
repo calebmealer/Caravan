@@ -69,6 +69,7 @@ const LANDMARK_BEHIND = 30;          // miles a stop stays in sight after you le
 const LANDMARK_HD = {
     0: { name: 'landmark_shady_sands', width: 240, height: 256, arrival: 0.7, lights: 'landmark_shady_sands_lights' },
     1: { name: 'landmark_necropolis', width: 240, height: 256, arrival: 0.7, lights: 'landmark_necropolis_lights' },
+    2: { name: 'landmark_hub', width: 240, height: 256, arrival: 0.7, lights: 'landmark_hub_lights' },
     3: { name: 'landmark_baker', width: 120, height: 256, arrival: 0.64, lights: 'landmark_baker_lights' },
     4: { name: 'landmark_outpost', width: 240, height: 256, arrival: 0.7 },
     5: { name: 'landmark_primm', width: 240, height: 256, arrival: 0.7, lights: 'landmark_primm_lights' },

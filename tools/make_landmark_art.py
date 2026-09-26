@@ -333,6 +333,8 @@ LETTERS = {
     'N': ['101', '111', '111', '111', '101'], 'T': ['111', '010', '010', '010', '010'],
     'E': ['111', '100', '110', '100', '111'], 'V': ['101', '101', '101', '101', '010'],
     'H': ['101', '101', '111', '101', '101'], 'L': ['100', '100', '100', '100', '111'],
+    'U': ['101', '101', '101', '101', '111'], 'W': ['101', '101', '111', '111', '101'],
+    'A': ['010', '101', '111', '101', '101'], 'R': ['110', '101', '110', '101', '101'],
     ' ': ['000'] * 5,
 }
 
@@ -707,6 +709,130 @@ def make_shady_sands():
     glow.save(os.path.join(IMG_OUT, 'landmark_shady_sands_lights.png'))
 
 
+# ---- The Hub: the old trading town ---------------------------------------------------------------
+
+def make_hub():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(170)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    wood, wood_lit, wood_dark = (140, 100, 64, 255), (176, 132, 88, 255), (96, 66, 44, 255)
+    metal, metal_lit, metal_dark = (150, 146, 140, 255), (186, 182, 174, 255), (104, 100, 98, 255)
+    rust = (160, 96, 64, 255)
+    window, window_lit = (60, 50, 46, 255), (255, 200, 120, 255)
+
+    # A radio mast at the back, with a red light
+    for y in range(58, 200):
+        spread = (y - 58) // 20 + 1
+        draw.point((214 - spread, y), fill=metal_dark)
+        draw.point((214 + spread, y), fill=metal_dark)
+        if y % 10 == 0:
+            draw.line([(214 - spread, y), (214 + spread, y)], fill=metal_dark)
+    lights.ellipse((211, 54, 217, 60), fill=(255, 70, 60, 255))
+
+    # The Water Merchants' tower: a big wooden tank on stilts, WATER painted on it
+    for x0, x1 in ((34, 30), (84, 88), (50, 48), (68, 70)):
+        draw.line([(x0, 130), (x1, 206)], fill=wood_dark, width=3)
+    for y in (150, 176):
+        draw.line([(34, y), (86, y)], fill=wood_dark)
+    draw.line([(34, 150), (86, 176)], fill=wood_dark)
+    draw.line([(86, 150), (34, 176)], fill=wood_dark)
+    draw.rectangle((26, 92, 94, 132), fill=wood)
+    for x in range(28, 94, 5):
+        draw.line([(x, 92), (x, 132)], fill=wood_dark)
+    draw.rectangle((26, 92, 30, 132), fill=wood_lit)
+    draw.rectangle((78, 92, 94, 132), fill=(112, 80, 54, 255))
+    for y in (98, 124):
+        draw.line([(24, y), (96, y)], fill=metal_dark, width=2)
+    draw.polygon([(22, 92), (60, 70), (98, 92)], fill=metal)
+    draw.polygon([(60, 70), (98, 92), (60, 92)], fill=metal_dark)
+    draw.rectangle((38, 106, 78, 116), fill=(220, 206, 170, 255))
+    letters(draw, 40, 109, 'WATER', (60, 100, 160, 255))
+    # A pipe running down, and a spigot
+    draw.line([(90, 132), (90, 204)], fill=metal_dark, width=2)
+
+    # Shacks of wood and corrugated metal, and the two-story saloon
+    x = 96
+    for w, top in ((22, 170), (18, 178), (16, 166)):
+        draw.rectangle((x, top, x + w, 214), fill=metal if w != 18 else wood)
+        for xx in range(x + 1, x + w, 3):
+            draw.line([(xx, top), (xx, 214)], fill=metal_dark if w != 18 else wood_dark)
+        draw.rectangle((x, top - 2, x + w + 2, top), fill=rust)
+        draw.rectangle((x + 4, top + 8, x + 9, top + 14), fill=window)
+        if rng.random() < 0.8:
+            lights.rectangle((x + 4, top + 8, x + 9, top + 14), fill=window_lit)
+        x += w + 1
+
+    saloon_l, saloon_r, saloon_t = 154, 204, 142
+    draw.rectangle((saloon_l, saloon_t, saloon_r, 214), fill=wood)
+    draw.rectangle((saloon_l, saloon_t, saloon_l + 2, 214), fill=wood_lit)
+    draw.rectangle((188, saloon_t, saloon_r, 214), fill=wood_dark)
+    draw.rectangle((saloon_l - 4, 176, saloon_r + 4, 179), fill=wood_dark)            # balcony
+    for xx in range(saloon_l - 3, saloon_r + 4, 4):
+        draw.line([(xx, 170), (xx, 176)], fill=wood_dark)
+    draw.line([(saloon_l - 4, 170), (saloon_r + 4, 170)], fill=wood_dark)
+    for row in (150, 184):
+        for xx in range(saloon_l + 5, saloon_r - 6, 10):
+            draw.rectangle((xx, row, xx + 5, row + 10), fill=window)
+            if rng.random() < 0.7:
+                lights.rectangle((xx, row, xx + 5, row + 10), fill=window_lit)
+    draw.rectangle((174, 200, 184, 214), fill=(60, 44, 36, 255))
+    # A neon falcon on the roof
+    falcon = [(166, 130), (172, 126), (178, 130), (184, 124), (192, 122), (186, 128), (180, 134), (172, 134)]
+    draw.line([(176, 136), (176, 142)], fill=metal_dark)
+    draw.line(falcon + [falcon[0]], fill=(120, 130, 150, 255))
+    lights.line(falcon + [falcon[0]], fill=(120, 210, 255, 255), width=2)
+
+    # The market: striped canvas tents with lanterns strung above them
+    for left, stripe in ((4, (176, 60, 50, 255)), (42, (60, 96, 150, 255)), (86, (176, 60, 50, 255)),
+                         (132, (200, 150, 60, 255)), (180, (60, 96, 150, 255))):
+        w = 36
+        peak = 192 + rng.randint(-2, 2)
+        canvas = (228, 218, 196, 255)
+        draw.polygon([(left, 212), (left + w // 2, peak), (left + w, 212)], fill=canvas)
+        for i in range(0, w, 6):
+            draw.polygon([(left + i, 212), (left + w // 2, peak), (left + min(i + 3, w), 212)], fill=stripe)
+        draw.rectangle((left + 2, 212, left + w - 2, 228), fill=(80, 64, 52, 255))
+        draw.rectangle((left + 4, 220, left + w - 4, 228), fill=(150, 116, 80, 255))  # the stall's counter
+        for c in range(left + 6, left + w - 6, 7):
+            draw.rectangle((c, 216, c + 4, 220), fill=rng.choice(((196, 160, 90, 255), (120, 140, 90, 255), (180, 90, 60, 255))))
+    # String lights sagging from pole to pole
+    poles = [2, 60, 118, 176, 236]
+    for p in poles:
+        draw.line([(p, 180), (p, 228)], fill=wood_dark)
+    for a, b in zip(poles, poles[1:]):
+        for step in range(0, b - a + 1):
+            t = step / (b - a)
+            y = 182 + math.sin(t * math.pi) * 8
+            draw.point((a + step, y), fill=(60, 50, 44, 255))
+            if step % 6 == 3:
+                draw.point((a + step, y + 1), fill=(230, 200, 130, 255))
+                lights.ellipse((a + step - 1.5, y - 0.5, a + step + 1.5, y + 2.5), fill=(255, 210, 120, 255))
+
+    # The palisade out front, with a gate arch: THE HUB
+    for x in range(0, width, 5):
+        if 104 <= x <= 136:
+            continue
+        top = 228 + rng.randint(-2, 2)
+        draw.polygon([(x, ground), (x, top + 3), (x + 2, top), (x + 4, top + 3), (x + 4, ground)], fill=wood)
+        draw.line([(x + 4, top + 3), (x + 4, ground)], fill=wood_dark)
+    draw.line([(0, 240), (width, 240)], fill=wood_dark, width=2)
+    for x in (104, 136):
+        draw.rectangle((x - 2, 200, x + 2, ground), fill=wood_dark)
+    draw.rectangle((100, 198, 140, 208), fill=wood)
+    draw.rectangle((100, 198, 140, 199), fill=wood_lit)
+    letters(draw, 107, 201, 'THE HUB', (236, 220, 180, 255))
+    lights.rectangle((100, 198, 140, 208), fill=(255, 190, 110, 60))
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_hub.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_hub_lights.png'))
+
+
 def outline(image, box):
     px = image.load()
     x0, y0, x1, y1 = box
@@ -731,4 +857,5 @@ if __name__ == '__main__':
     make_primm()
     make_necropolis()
     make_shady_sands()
+    make_hub()
     print('Landmark art written to web/assets/img/')
