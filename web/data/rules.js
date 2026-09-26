@@ -41,6 +41,10 @@ export const dustChanceMojave = 25;
 export const heatChanceMojave = 30;
 export const mojaveMile = 300;
 
+// From here (Sloan) the Strip rises on the horizon and the road runs through
+// the ruined outskirts of New Vegas.
+export const vegasMile = 385;
+
 // ---- Temperature (shown on the HUD, in °F) --------------------------------
 // Coolest before dawn and hottest in the afternoon: [night, day] for each region.
 

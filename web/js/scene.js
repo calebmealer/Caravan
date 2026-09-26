@@ -89,7 +89,7 @@ function hudIcon(name, className = 'hud-icon') {
 
 // The temperature, going by region, time of day, and weather
 function temperature(region, dayProgress, weather) {
-    const [night, day] = region === 'mojave' ? rules.temperatureMojave : rules.temperatureCalifornia;
+    const [night, day] = region === 'california' ? rules.temperatureCalifornia : rules.temperatureMojave;
     const warmth = Math.max(0, Math.sin(Math.PI * (dayProgress - 0.1) / 0.85));
     const extra = weather === 'heat' ? rules.temperatureHeatWave : weather === 'dust' ? rules.temperatureDust : 0;
     return Math.round(night + (day - night) * warmth + extra * warmth);
@@ -102,7 +102,14 @@ const NIGHT_SHADE = [6, 8, 26];
 // Dark shapes that slide past in front (frames in framing.png, drawn at double
 // size so they feel close): which frames each region uses, how tall each is,
 // and how fast they pass
-const FRAMING = { california: [0, 2, 3, 4, 5, 4, 0], mojave: [0, 1, 3, 4, 1, 0, 4] };
+const FRAMING = { california: [0, 2, 3, 4, 5, 4, 0], mojave: [0, 1, 3, 4, 1, 0, 4], vegas: [0, 3, 5, 4, 1, 3] };
+
+// The approach to New Vegas: the skyline rises over the horizon and drifts
+// toward the middle as the miles run down, and the Welcome sign passes by in
+// the last few miles. Sizes are in the pictures, which are drawn at half size;
+// positions are where each stands on arrival, and how far it moves per mile.
+const SKYLINE = { width: 360, height: 220, arrivalX: 150, pixelsPerMile: 3, y: 22, sinkPerMile: 1.2 };
+const WELCOME = { width: 128, height: 160, arrivalX: 66, pixelsPerMile: 14, y: 44, sinkPerMile: 0 };
 const FRAMING_WIDTH = 112;
 const FRAMING_HEIGHT = 128;
 const FRAMING_SCALE = 2;
@@ -261,7 +268,7 @@ export class Scene {
         const pace = rules.paces[state.pace].name;
         const ration = rules.rations[state.rations].name;
         this.date.textContent = dateText(state.day);
-        this.regionName.textContent = this.region === 'mojave' ? text.regionMojave : text.regionCalifornia;
+        this.regionName.textContent = this.region === 'california' ? text.regionCalifornia : text.regionMojave;
         this.sub.textContent = `${pace} pace · ${ration} rations · ${fill(text.hudDay, { n: state.day })}`;
 
         for (const [key, element] of Object.entries(this.supplyValues)) {
@@ -368,10 +375,10 @@ export class Scene {
             }
         }
 
-        this.region = state.miles >= rules.mojaveMile ? 'mojave' : 'california';
+        this.region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
         this.far = 'bg_far_' + this.region;
         this.mid = 'bg_mid_' + this.region;
-        this.near = 'bg_near_' + this.region;
+        this.near = this.region === 'california' ? 'bg_near_california' : 'bg_near_mojave';
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
         this.dailyMiles = dailyMiles(state);
@@ -529,12 +536,23 @@ export class Scene {
         // Land, from far to near. Farther layers fade into the haze.
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_ridge', scroll.ridge), 1, light);
         this.drawGraded((layer) => this.drawLayer(layer, this.far, scroll.far), 0.72, light);
+
+        const approach = this.approach();
+
+        if (approach) {
+            this.drawGraded((layer) => this.drawApproach(layer, approach, SKYLINE, 'vegas_skyline'), approach.depth, light);
+            this.drawCityLights(context, approach, SKYLINE, 'vegas_skyline_lights', light);
+        }
+
         this.drawMist(context, light);
         this.drawGlow(context, sun, light, 0.35);
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.mid, scroll.mid);
             this.drawLandmark(layer);
+            if (approach) this.drawApproach(layer, approach, WELCOME, 'welcome_sign');
         }, 0.38, light);
+
+        if (approach) this.drawCityLights(context, approach, WELCOME, 'welcome_sign_lights', light);
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.near, scroll.near);
             this.drawCaravan(layer, frame);
@@ -774,8 +792,46 @@ export class Scene {
         for (let x = -Math.round(offset); x < WIDTH; x += BG_WIDTH) context.drawImage(image, x, 0);
     }
 
+    // How far the caravan is from New Vegas on the final stretch, or null before it
+    approach() {
+        if (this.region !== 'vegas' || this.state.nextLandmark !== landmarks.length - 1) return null;
+
+        const miles = Math.max(this.milesLeft - this.dailyMiles * this.dayProgress, 0);
+        const total = landmarks[landmarks.length - 1].mile - rules.vegasMile;
+        return { miles, depth: 0.5 + 0.25 * Math.min(miles / total, 1) };
+    }
+
+    placeOf(approach, piece) {
+        return { x: piece.arrivalX + approach.miles * piece.pixelsPerMile, y: piece.y + approach.miles * piece.sinkPerMile };
+    }
+
+    drawApproach(context, approach, piece, name) {
+        const { x, y } = this.placeOf(approach, piece);
+
+        if (x > WIDTH || x + piece.width / 2 < 0) return;
+
+        drawFrameHD(context, name, piece.width, piece.height, 0, x, y);
+    }
+
+    // Windows, neon, and bulbs that glow as the light goes
+    drawCityLights(context, approach, piece, name, light) {
+        const glow = Math.min(light.dark * 1.3 + light.stars * 0.3, 1);
+        const { x, y } = this.placeOf(approach, piece);
+
+        if (glow < 0.05 || x > WIDTH || x + piece.width / 2 < 0) return;
+
+        context.globalCompositeOperation = 'lighter';
+        context.globalAlpha = glow;
+        drawFrameHD(context, name, piece.width, piece.height, 0, x, y);
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = 'source-over';
+    }
+
     drawLandmark(context) {
         if (this.camp || !this.landmark || !images.landmarks.complete) return;
+
+        // New Vegas has its own skyline
+        if (this.region === 'vegas' && this.landmark === landmarks[landmarks.length - 1]) return;
 
         const art = this.landmark.art;
 

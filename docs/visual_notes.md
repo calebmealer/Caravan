@@ -90,10 +90,21 @@ Drawn by `tools/make_caravan_art.py` at the finer resolution.
 - **Shadows:** everyone casts a shadow, stretching long and away from a low sun, or away from the
   campfire at night.
 
+## The New Vegas approach (visual development, pass 5)
+
+Drawn by `tools/make_vegas_art.py`. From Sloan (mile 385, `vegasMile` in `web/data/rules.js`):
+
+- **The Strip** rises over the horizon as the miles run down: at first only the Lucky 38's needle,
+  then the pod, the Tops, the Ultra-Luxe, and the ruined towers of the outer city. At dusk and
+  night their windows, neon, and the Lucky 38's ring of lights glow.
+- **The Welcome sign** ("Welcome to Fabulous New Vegas", with the star on top) passes by in the
+  last miles, rusted and shot up, with a few bulbs still lit at night.
+- **The outskirts:** a broken freeway overpass with rebar hanging from the gap, a ruined motel,
+  dead palm trees, billboards, and a sagging chain-link fence, with the Spring Mountains behind.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
-- **New Vegas approach.** The Welcome sign, the Lucky 38 skyline, a broken overpass.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
   shadow would help.
