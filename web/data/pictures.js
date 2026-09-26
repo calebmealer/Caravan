@@ -1,0 +1,359 @@
+/*
+ * EVENT PICTURES
+ *
+ * The small scenes shown above an event's text. An event picks one with a line
+ * right under its title in events.txt, like "picture: raiders". Events without
+ * one show "road".
+ *
+ * Each picture is a strip of the trail (200 wide, 60 tall) built from the game's
+ * own art. Describe it with:
+ *   time:     time of day, 0-100: 8 dawn, 35 morning, 50 noon, 72 sunset, 90 night
+ *   region:   california, mojave, or vegas to force the scenery; leave it out to
+ *             use wherever the caravan is
+ *   view:     how far along the scenery to look (any number); changes what's behind
+ *   effects:  any of dust, radstorm, heat, glow, tracks, tilt, saucer, pond, crates,
+ *             smoke, stealth, lightning
+ *   actors:   who's in it. Each has:
+ *     who:    raider, viper, jackal, fiend, powderGanger, superMutant, ghoul,
+ *             marlow, juno, tom, ines, rook,
+ *             gecko, molerat, bighorner, radscorpion, cazador,
+ *             deathclaw, mrHandy, securitron,
+ *             wagon, brahmin, fire, rock, boulder, car
+ *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit)
+ *             creatures: move, attack, dead (deathclaw: stand, attack); brahmin: walk, graze, stand
+ *     x:      across the picture, 0 (left) to 200 (right)
+ *     y:      where their feet are; 56 is the front of the road, smaller is farther back
+ *     flip:   true to face left (everyone faces right unless flipped)
+ *     stealthy: with the stealth effect, this one is barely visible
+ */
+
+export const pictures = {
+    road: {
+        time: 35,
+        actors: [
+            { who: 'marlow', pose: 'walk', x: 44 },
+            { who: 'wagon', pose: 'walk', x: 92, y: 52 },
+            { who: 'brahmin', pose: 'walk', x: 146, y: 52 },
+        ],
+    },
+    raiders: {
+        time: 40,
+        actors: [
+            { who: 'wagon', x: 52, y: 52 },
+            { who: 'rook', pose: 'stand', x: 96 },
+            { who: 'raider', pose: 'aim', x: 150, y: 48, flip: true },
+            { who: 'boulder', x: 150, y: 52 },
+            { who: 'raider', pose: 'fire', x: 180, y: 55, flip: true },
+        ],
+    },
+    powderGangers: {
+        time: 45,
+        effects: ['smoke'],
+        smokeX: 112,
+        actors: [
+            { who: 'wagon', x: 50, y: 52 },
+            { who: 'powderGanger', pose: 'fire', x: 150, flip: true },
+            { who: 'powderGanger', pose: 'aim', x: 176, y: 52, flip: true },
+        ],
+    },
+    radscorpions: {
+        time: 30,
+        actors: [
+            { who: 'juno', pose: 'stand', x: 70 },
+            { who: 'radscorpion', pose: 'attack', x: 124, flip: true },
+            { who: 'radscorpion', pose: 'move', x: 168, y: 51, flip: true },
+        ],
+    },
+    radstorm: {
+        time: 40,
+        effects: ['radstorm'],
+        actors: [
+            { who: 'ines', pose: 'stand', x: 50 },
+            { who: 'wagon', x: 98, y: 52 },
+            { who: 'brahmin', pose: 'stand', x: 150, y: 52 },
+        ],
+    },
+    spring: {
+        time: 30,
+        effects: ['pond'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 56 },
+            { who: 'ines', pose: 'stand', x: 140, flip: true },
+            { who: 'brahmin', pose: 'graze', x: 176, y: 50, flip: true },
+        ],
+    },
+    brokenWagon: {
+        time: 45,
+        effects: ['tilt', 'crates'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 36 },
+            { who: 'wagon', x: 84, y: 53 },
+            { who: 'tom', pose: 'stand', x: 160, flip: true },
+        ],
+    },
+    brahmin: {
+        time: 30,
+        actors: [
+            { who: 'tom', pose: 'stand', x: 56 },
+            { who: 'brahmin', pose: 'graze', x: 104 },
+            { who: 'brahmin', pose: 'stand', x: 150, y: 51 },
+        ],
+    },
+    nightThieves: {
+        time: 90,
+        actors: [
+            { who: 'fire', x: 70 },
+            { who: 'brahmin', pose: 'stand', x: 130, y: 52 },
+            { who: 'raider', pose: 'walk', x: 176, y: 50, flip: true },
+        ],
+    },
+    traveler: {
+        time: 35,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 64 },
+            { who: 'jackal', pose: 'walk', x: 140, flip: true },
+        ],
+    },
+    trader: {
+        time: 40,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'jackal', pose: 'stand', x: 100, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 160, y: 51, flip: true },
+        ],
+    },
+    ncr: {
+        time: 40,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 64 },
+            { who: 'rook', pose: 'stand', x: 128, flip: true },
+            { who: 'rook', pose: 'stand', x: 150, y: 52, flip: true },
+        ],
+    },
+    legion: {
+        time: 72,
+        actors: [
+            { who: 'fiend', pose: 'stand', x: 130, flip: true },
+            { who: 'fiend', pose: 'aim', x: 160, y: 51, flip: true },
+            { who: 'boulder', x: 70, y: 54 },
+        ],
+    },
+    molerats: {
+        time: 35,
+        actors: [
+            { who: 'tom', pose: 'stand', x: 56 },
+            { who: 'molerat', pose: 'move', x: 118, flip: true },
+            { who: 'molerat', pose: 'attack', x: 156, y: 52, flip: true },
+        ],
+    },
+    geckos: {
+        time: 35,
+        actors: [
+            { who: 'juno', pose: 'stand', x: 56 },
+            { who: 'gecko', pose: 'move', x: 108, flip: true },
+            { who: 'gecko', pose: 'attack', x: 140, y: 54, flip: true },
+            { who: 'gecko', pose: 'move', x: 172, y: 50, flip: true },
+        ],
+    },
+    wreck: {
+        time: 55,
+        effects: ['smoke', 'crates'],
+        smokeX: 86,
+        actors: [
+            { who: 'car', x: 150, y: 54 },
+            { who: 'rock', x: 40, y: 54 },
+        ],
+    },
+    heat: {
+        time: 50,
+        effects: ['heat'],
+        actors: [
+            { who: 'ines', pose: 'stand', x: 60 },
+            { who: 'marlow', pose: 'stand', x: 84 },
+            { who: 'wagon', x: 140, y: 51 },
+        ],
+    },
+    chems: {
+        time: 60,
+        effects: ['crates'],
+        actors: [
+            { who: 'ines', pose: 'stand', x: 64 },
+            { who: 'fiend', pose: 'stand', x: 104, flip: true },
+        ],
+    },
+    cazadors: {
+        time: 45,
+        actors: [
+            { who: 'juno', pose: 'stand', x: 56 },
+            { who: 'cazador', pose: 'attack', x: 118, y: 40, flip: true },
+            { who: 'cazador', pose: 'move', x: 160, y: 34, flip: true },
+        ],
+    },
+    ghouls: {
+        time: 78,
+        actors: [
+            { who: 'rook', pose: 'stand', x: 48 },
+            { who: 'ghoul', pose: 'run', x: 110, flip: true },
+            { who: 'ghoul', pose: 'aim', x: 140, y: 52, flip: true },
+            { who: 'ghoul', pose: 'run', x: 172, y: 50, flip: true },
+        ],
+    },
+    dustStorm: {
+        time: 45,
+        effects: ['dust'],
+        actors: [
+            { who: 'wagon', x: 88, y: 52 },
+            { who: 'brahmin', pose: 'walk', x: 140, y: 52 },
+        ],
+    },
+    tracks: {
+        time: 35,
+        effects: ['tracks'],
+        actors: [
+            { who: 'juno', pose: 'stand', x: 44 },
+        ],
+    },
+    rubble: {
+        time: 40,
+        effects: ['crates'],
+        actors: [
+            { who: 'wagon', x: 60, y: 52 },
+            { who: 'boulder', x: 140, y: 54 },
+            { who: 'rock', x: 176, y: 55 },
+        ],
+    },
+    khans: {
+        time: 60,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'raider', pose: 'stand', x: 132, flip: true },
+            { who: 'raider', pose: 'stand', x: 160, y: 51, flip: true },
+        ],
+    },
+    glowing: {
+        time: 85,
+        effects: ['glow'],
+        glowX: 128,
+        actors: [
+            { who: 'rook', pose: 'stand', x: 56 },
+            { who: 'ghoul', pose: 'walk', x: 128, flip: true },
+        ],
+    },
+    camp: {
+        time: 90,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 76 },
+            { who: 'fire', x: 100 },
+            { who: 'ines', pose: 'stand', x: 126, flip: true },
+            { who: 'wagon', x: 170, y: 48 },
+        ],
+    },
+    doctor: {
+        time: 40,
+        effects: ['crates'],
+        actors: [
+            { who: 'ines', pose: 'stand', x: 80 },
+            { who: 'tom', pose: 'stand', x: 110, flip: true },
+        ],
+    },
+    mutants: {
+        time: 40,
+        actors: [
+            { who: 'rook', pose: 'stand', x: 48 },
+            { who: 'superMutant', pose: 'walk', x: 132, flip: true },
+            { who: 'superMutant', pose: 'aim', x: 168, y: 52, flip: true },
+        ],
+    },
+    nightkin: {
+        time: 88,
+        effects: ['stealth'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 56 },
+            { who: 'superMutant', pose: 'walk', x: 134, flip: true, stealthy: true },
+        ],
+    },
+    vipers: {
+        time: 40,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'viper', pose: 'aim', x: 138, y: 49, flip: true },
+            { who: 'rock', x: 138, y: 53 },
+            { who: 'viper', pose: 'run', x: 176, flip: true },
+        ],
+    },
+    jackals: {
+        time: 55,
+        actors: [
+            { who: 'wagon', x: 52, y: 52 },
+            { who: 'jackal', pose: 'stand', x: 130, flip: true },
+            { who: 'jackal', pose: 'aim', x: 160, y: 52, flip: true },
+        ],
+    },
+    fiends: {
+        time: 74,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'fiend', pose: 'fire', x: 138, flip: true },
+            { who: 'fiend', pose: 'aim', x: 168, y: 51, flip: true },
+        ],
+    },
+    tollbooth: {
+        time: 45,
+        actors: [
+            { who: 'wagon', x: 50, y: 52 },
+            { who: 'raider', pose: 'aim', x: 140, y: 49, flip: true },
+            { who: 'car', x: 140, y: 53 },
+        ],
+    },
+    saucer: {
+        time: 88,
+        effects: ['saucer', 'smoke'],
+        smokeX: 150,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 76 },
+            { who: 'juno', pose: 'stand', x: 96 },
+        ],
+    },
+    strange: {
+        time: 62,
+        effects: ['lightning'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 84, flip: true },
+            { who: 'juno', pose: 'stand', x: 108 },
+        ],
+    },
+    ghoulTraders: {
+        time: 40,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'ghoul', pose: 'stand', x: 104, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 154, y: 51, flip: true },
+        ],
+    },
+    deathclaw: {
+        time: 62,
+        actors: [
+            { who: 'juno', pose: 'stand', x: 48 },
+            { who: 'marlow', pose: 'stand', x: 70, y: 54 },
+            { who: 'deathclaw', pose: 'attack', x: 146, y: 55, flip: true },
+        ],
+    },
+    robot: {
+        time: 40,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'mrHandy', x: 108, y: 48, flip: true },
+            { who: 'wagon', x: 164, y: 51, flip: true },
+        ],
+    },
+    securitron: {
+        time: 82,
+        region: 'vegas',
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 64 },
+            { who: 'securitron', x: 126, flip: true },
+        ],
+    },
+};

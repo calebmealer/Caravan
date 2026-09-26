@@ -10,6 +10,7 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
     cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
     creatures_hd.png  64x48 frames, 4 per creature: move, move, attack, dead
     sun_moon_hd.png  32x32 frames: the sun, then the moon
+    specials_hd.png  64x64 frames: a deathclaw standing and lunging, a Mr. Handy, a Securitron
     crew_hd_rim_l.png, crew_hd_rim_r.png (and the same for wagon_hd and brahmin_hd):
                     the edges that catch the light from the left or the right, for rim light
 
@@ -913,6 +914,85 @@ def make_fire():
     image.save(os.path.join(IMG_OUT, 'fire_hd.png'))
 
 
+# ---- Specials: a deathclaw and two robots, for event pictures ---------------------------
+
+def make_specials():
+    image = Image.new('RGBA', (64, 64 * 4), (0, 0, 0, 0))
+
+    for frame, lunge in ((0, False), (1, True)):
+        cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(cell)
+        hide, hide_lit, belly, bone = (70, 80, 100), (104, 116, 138), (150, 150, 140), (226, 214, 190)
+        # Tail, legs, a hunched body, a horned head, and long arms ending in claws
+        thick_line(draw, [(20, 44), (8, 50), (2, 58)], hide, 5)
+        thick_line(draw, [(26, 44), (22, 54), (26, 62)], hide, 6)
+        thick_line(draw, [(34, 44), (38, 54), (34, 62)], hide, 6)
+        draw.ellipse((16, 20, 44, 48), fill=rgba(hide))
+        draw.ellipse((18, 21, 34, 36), fill=rgba(hide_lit))
+        draw.ellipse((28, 30, 42, 46), fill=rgba(belly))
+        hx, hy = (46, 20) if not lunge else (50, 26)
+        draw.ellipse((hx - 8, hy - 6, hx + 8, hy + 6), fill=rgba(hide))
+        draw.polygon([(hx + 4, hy - 2), (hx + 14, hy + 2), (hx + 4, hy + 5)], fill=rgba(hide))
+        for tooth in range(hx + 6, hx + 13, 2):
+            draw.point((tooth, hy + 3), fill=rgba(bone))
+        draw.point((hx + 2, hy - 2), fill=rgba((230, 60, 40)))
+        draw.line([(hx - 4, hy - 5), (hx - 8, hy - 12), (hx - 4, hy - 16)], fill=rgba(bone), width=2)
+        draw.line([(hx + 1, hy - 5), (hx + 2, hy - 13)], fill=rgba(bone), width=2)
+        reach = 10 if lunge else 0
+        thick_line(draw, [(38, 28), (46 + reach, 34), (50 + reach, 42 - reach // 2)], hide, 4)
+        for dx in (0, 3, 6):
+            draw.line([(50 + reach + dx, 42 - reach // 2), (53 + reach + dx, 48 - reach // 2)], fill=rgba(bone), width=1)
+        outline(cell, (0, 0, 64, 64))
+        image.alpha_composite(cell, (0, frame * 64))
+
+    # Mr. Handy: a round metal body hovering on a jet, three eyes on stalks, three arms
+    cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(cell)
+    metal, metal_lit, metal_dark = (170, 176, 180), (206, 212, 214), (112, 118, 124)
+    draw.polygon([(28, 44), (36, 44), (32, 58)], fill=(120, 190, 255, 200))
+    draw.ellipse((18, 18, 46, 46), fill=rgba(metal))
+    draw.ellipse((20, 20, 34, 32), fill=rgba(metal_lit))
+    draw.chord((18, 18, 46, 46), 20, 160, fill=rgba(metal_dark))
+    for x, top in ((24, 6), (32, 3), (40, 6)):
+        draw.line([(x, 20), (x, top + 4)], fill=rgba(metal_dark))
+        draw.ellipse((x - 3, top, x + 3, top + 6), fill=rgba((240, 236, 220)))
+        draw.point((x + 1, top + 3), fill=rgba((40, 40, 40)))
+    thick_line(draw, [(44, 34), (54, 40), (58, 46)], metal_dark, 2)
+    draw.ellipse((54, 44, 62, 52), fill=rgba((150, 150, 150)))        # a buzz saw
+    thick_line(draw, [(20, 36), (10, 42), (6, 48)], metal_dark, 2)
+    draw.line([(4, 48), (8, 50)], fill=rgba(metal_dark), width=2)      # a pincer
+    thick_line(draw, [(32, 44), (30, 50)], metal_dark, 2)
+    outline(cell, (0, 0, 64, 64))
+    image.alpha_composite(cell, (0, 128))
+
+    # A Securitron: a boxy head with a green monitor face, shoulders, a column, one wheel
+    cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(cell)
+    blue, blue_lit, blue_dark = (74, 104, 140), (104, 136, 172), (48, 70, 98)
+    draw.ellipse((22, 48, 42, 63), fill=rgba((40, 38, 40)))
+    draw.ellipse((28, 52, 36, 60), fill=rgba((110, 110, 110)))
+    draw.rectangle((29, 34, 35, 52), fill=rgba(blue_dark))
+    draw.rectangle((8, 14, 56, 36), fill=rgba(blue))
+    draw.rectangle((8, 14, 56, 17), fill=rgba(blue_lit))
+    draw.ellipse((4, 16, 16, 30), fill=rgba(blue_dark))
+    draw.ellipse((48, 16, 60, 30), fill=rgba(blue_dark))
+    draw.rectangle((20, 16, 44, 34), fill=rgba((30, 34, 36)))
+    draw.rectangle((22, 18, 42, 32), fill=rgba((60, 170, 80)))
+    for y in range(18, 33, 2):
+        draw.line([(22, y), (42, y)], fill=rgba((40, 130, 60)))
+    draw.rectangle((27, 21, 29, 24), fill=rgba((200, 255, 200)))       # a smiling face
+    draw.rectangle((35, 21, 37, 24), fill=rgba((200, 255, 200)))
+    draw.line([(27, 28), (30, 30), (34, 30), (37, 28)], fill=rgba((200, 255, 200)))
+    draw.line([(32, 14), (32, 6)], fill=rgba(blue_dark))
+    draw.ellipse((30, 3, 34, 7), fill=rgba((230, 70, 60)))
+    thick_line(draw, [(10, 32), (8, 44)], blue_dark, 3)
+    thick_line(draw, [(54, 32), (56, 44)], blue_dark, 3)
+    outline(cell, (0, 0, 64, 64))
+    image.alpha_composite(cell, (0, 192))
+
+    image.save(os.path.join(IMG_OUT, 'specials_hd.png'))
+
+
 # ---- Rim light --------------------------------------------------------------------------
 
 def make_rims(name):
@@ -948,6 +1028,7 @@ if __name__ == '__main__':
     make_cover()
     make_creatures()
     make_sun_moon()
+    make_specials()
     for sheet in ('crew_hd', 'wagon_hd', 'brahmin_hd'):
         make_rims(sheet)
     print('Caravan art written to web/assets/img/')

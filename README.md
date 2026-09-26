@@ -28,11 +28,13 @@ Files you can edit for the phone version, no programming needed:
 | `web/data/rules.js` | Balance numbers: prices, health, pace, rations, event chance |
 | `web/data/fights.js` | Who attacks in fights, how tough they are, and what you win or lose |
 | `web/data/hunting.js` | Animals to hunt, how much meat they give, and how long a hunt lasts |
+| `web/data/pictures.js` | The little scenes shown with events (pick one per event with `picture:` in events.txt) |
 
 Each file has instructions at the top. The art and sound in `web/assets/` are made by
 `tools/make_web_assets.py` from the GBA art and music, the minigame art and sounds by
 `tools/make_minigame_art.py`, the nearer scenery by `tools/make_scenery.py`, and the HUD's
-portraits and icons by `tools/make_hud_art.py`, the caravan by `tools/make_caravan_art.py`, and
+portraits and icons by `tools/make_hud_art.py`, the caravan (plus the deathclaw, Mr. Handy and
+Securitron) by `tools/make_caravan_art.py`, and
 the New Vegas approach by `tools/make_vegas_art.py`, and redrawn landmarks by
 `tools/make_landmark_art.py`.
 

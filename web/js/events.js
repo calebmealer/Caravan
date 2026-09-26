@@ -11,6 +11,7 @@ import * as crewData from '../data/crew.js';
 import { advanceDay, checkStatus, fixWagon } from './caravan.js';
 import { clamp, fill, rand, withName } from './util.js';
 import { groups as fightGroups } from '../data/fights.js';
+import { pictures } from '../data/pictures.js';
 
 // ---- Reading events.txt -------------------------------------------------------
 
@@ -153,7 +154,7 @@ export function parseEvents(source) {
             if (title.length > MAX_TITLE) fail(lineNumber, `The title "${title}" is too long. Keep it under ${MAX_TITLE} characters.`);
 
             event = {
-                title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false,
+                title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false, picture: 'road',
                 needs: [], after: [], unless: [], scene: '', choices: [],
             };
             events.push(event);
@@ -165,13 +166,13 @@ export function parseEvents(source) {
         const started = Boolean(event.scene || event.choices.length);
         const choice = event.choices[event.choices.length - 1];
         const outcome = choice && choice.outcomes[choice.outcomes.length - 1];
-        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight)\s*:\s*(.*)$/i);
+        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture)\s*:\s*(.*)$/i);
 
         if (key) {
             const name = key[1].toLowerCase();
             const value = key[2].trim();
 
-            if (['where', 'weight', 'once', 'after', 'unless', 'wild'].includes(name) && started) {
+            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture'].includes(name) && started) {
                 fail(lineNumber, `"${name}:" must go right under the event title, before the scene.`);
             }
 
@@ -209,6 +210,12 @@ export function parseEvents(source) {
                 } else {
                     fail(lineNumber, 'Put "needs:" right under the event title or right under a choice.');
                 }
+            } else if (name === 'picture') {
+                if (!pictures[value]) {
+                    fail(lineNumber, `There's no picture called "${value}". Use one of: ${Object.keys(pictures).join(', ')} (they're in data/pictures.js).`);
+                }
+
+                event.picture = value;
             } else if (name === 'fight') {
                 if (!outcome) fail(lineNumber, '"fight:" must come after an outcome line (one starting with a chance like "100%").');
 
@@ -496,6 +503,8 @@ export async function runEvent(ui, sound, state, index, fight) {
 
     // The crew member this event happens to, if it names anyone with {name}
     let victim = crew.pickVictim(state);
+    const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
+    const picture = { name: event.picture, region };
     const scene = withName(event.scene, crew.members[victim].name);
     const hasChoices = event.choices.length > 1 || event.choices[0].label;
     let choice = event.choices[0];
@@ -505,6 +514,7 @@ export async function runEvent(ui, sound, state, index, fight) {
         const picked = await ui.choose({
             heading: event.title,
             text: scene,
+            picture,
             prompt: text.eventPrompt,
             options: event.choices.map((option) => {
                 const allowed = hasNeeds(state, option.needs);
@@ -543,7 +553,7 @@ export async function runEvent(ui, sound, state, index, fight) {
         sound.play('geiger');
     }
 
-    await ui.pages(event.title, body, lines);
+    await ui.pages(event.title, body, lines, picture);
 
     if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
 }

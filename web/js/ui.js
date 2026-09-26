@@ -3,6 +3,7 @@
 
 import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
+import { drawPicture } from './picture.js';
 
 let panel = null;
 let fader = null;
@@ -91,14 +92,24 @@ const heading = (title, back) =>
     `<header class="panel-head"><h1>${escapeHtml(title)}</h1>` +
     (back ? '<button class="back" data-back type="button">Back</button>' : '') + '</header>';
 
+// An event picture: a canvas drawn once the screen is showing
+const pictureHtml = (picture) => (picture ? '<canvas class="event-picture" width="400" height="120"></canvas>' : '');
+
+function showPicture(element, picture) {
+    const canvas = picture && element.querySelector('.event-picture');
+    if (canvas) drawPicture(canvas, picture.name, picture.region);
+}
+
 // Pages of text with a Continue button. Extra lines (like "Ammo −20") show below.
-export function pages(title, body, lines = []) {
+// With a picture ({ name, region }), it shows above the text.
+export function pages(title, body, lines = [], picture = null) {
     const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
     const html = heading(title) +
-        `<div class="panel-body reading">${paragraphs(body)}${summary}</div>` +
+        `<div class="panel-body reading${picture ? ' pictured' : ''}">${pictureHtml(picture)}${paragraphs(body)}${summary}</div>` +
         '<footer class="panel-foot"><button class="continue" type="button" data-first>Continue ›</button></footer>';
 
     return screen(html, (element, done) => {
+        showPicture(element, picture);
         element.querySelector('.continue').addEventListener('click', () => {
             audio.play('blip');
             done();
@@ -109,7 +120,7 @@ export function pages(title, body, lines = []) {
 // A list of options. Each option: { label, description, disabled, note }.
 // With `text`, the text sits on the left and the options on the right.
 // Returns the chosen index, or -1 if the player backs out (when `back` is set).
-export function choose({ heading: title, text = '', prompt = '', options, back = false, selected = -1 }) {
+export function choose({ heading: title, text = '', prompt = '', options, back = false, selected = -1, picture = null }) {
     const list = options.map((option, index) =>
         `<button class="option${index === selected ? ' current' : ''}" type="button" data-index="${index}"` +
         `${option.disabled ? ' disabled' : ''}>` +
@@ -119,11 +130,12 @@ export function choose({ heading: title, text = '', prompt = '', options, back =
         '</button>').join('');
 
     const body = text ?
-        `<div class="panel-body split"><div class="reading">${paragraphs(text)}</div>` +
+        `<div class="panel-body split"><div class="reading">${pictureHtml(picture)}${paragraphs(text)}</div>` +
         `<div class="options">${prompt ? `<p class="prompt">${escapeHtml(prompt)}</p>` : ''}${list}</div></div>` :
         `<div class="panel-body"><div class="options wide">${list}</div></div>`;
 
     return screen(heading(title, back) + body, (element, done) => {
+        showPicture(element, picture);
         element.querySelectorAll('.option').forEach((button) => {
             button.addEventListener('click', () => {
                 audio.play('select');

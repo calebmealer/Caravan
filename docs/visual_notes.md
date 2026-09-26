@@ -184,8 +184,21 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   a crisper warning over anyone about to fire.
 - The older sprite sheets that nothing uses any more are no longer loaded.
 
+## Event pictures
+
+- Every event now shows a small scene (200x60, drawn at double detail) above or beside its text,
+  built live from the game's own art: the scenery for wherever the caravan is, the time of day,
+  the crew, the wagon, raiders, creatures, and effects like dust, rad storms, smoke and lightning.
+- About 38 scenes live in `web/data/pictures.js`; an event picks one with `picture:` under its
+  title in `events/events.txt`. Events without one show the road.
+- New sprites from the Fallout: New Vegas pixel references (`docs/references/pixel_*`): a
+  deathclaw (standing and lunging), Mr. Handy and a Securitron, in `specials_hd.png`.
+  Mr. Handy now shows up for the Mr. Handy event and the deathclaw for Big Trouble; the
+  Securitron scene is ready for a Vegas event.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
+- **From the new references:** a red two-headed brahmin, and Novac's dinosaur as a landmark.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
   shadow would help.

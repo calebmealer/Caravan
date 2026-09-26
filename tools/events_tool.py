@@ -238,7 +238,7 @@ def parse(text):
         started = bool(event.scene or event.choices)
         choice = event.choices[-1] if event.choices else None
         outcome = choice.outcomes[-1] if choice and choice.outcomes else None
-        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight)\s*:\s*(.*)$', line,
+        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture)\s*:\s*(.*)$', line,
                              re.IGNORECASE)
 
         if key_match:

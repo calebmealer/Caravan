@@ -33,6 +33,11 @@
 #
 #  === Title       Starts a new event. Keep titles under about 24 characters.
 #
+#  picture:        Optional. Which picture shows above the event, e.g.
+#                  "picture: raiders". The pictures are described (and new
+#                  ones can be added) in web/data/pictures.js. Without one,
+#                  the event shows the caravan on the road.
+#
 #  where:          Optional. Where on the trail the event can happen:
 #                    anywhere     the whole trail (this is the default)
 #                    california   before the Mojave Outpost (miles 0-299)
@@ -133,6 +138,7 @@
 
 
 === Raiders!
+picture: raiders
 where: california
 weight: 3
 
@@ -166,6 +172,7 @@ effects: food -30, wagon -10
 
 
 === Powder Gangers
+picture: powderGangers
 where: mojave
 weight: 3
 
@@ -201,6 +208,7 @@ effects: wagon -25, brahmin -1, hurt -20, injured
 
 
 === Radscorpions
+picture: radscorpions
 weight: 2
 
 The sand beside the road heaves, and a giant radscorpion climbs out with its
@@ -224,6 +232,7 @@ effects: brahmin -1
 
 
 === Radstorm
+picture: radstorm
 weight: 2
 
 The sky turns a sick shade of green and the Geiger counter starts to chatter.
@@ -247,6 +256,7 @@ effects: rads +250
 
 
 === Tainted Spring
+picture: spring
 weight: 2
 
 You find a spring bubbling up beside a rusted billboard. The water looks clean.
@@ -274,6 +284,7 @@ effects: water +25, days 1
 
 
 === Cracked Axle
+picture: brokenWagon
 weight: 2
 
 With a crack like a gunshot, the wagon lurches sideways. The rear axle has
@@ -298,6 +309,7 @@ effects: wagon -30, days 2
 
 
 === Sick Brahmin
+picture: brahmin
 needs: brahmin 1
 
 One of your brahmin won't eat. Both of its heads are drooping, and it's
@@ -320,6 +332,7 @@ effects: brahmin -1, food +40
 
 
 === Night Thieves
+picture: nightThieves
 needs: brahmin 2
 
 You wake to a quiet camp and a rope cut clean through.
@@ -332,6 +345,7 @@ effects: brahmin -1
 
 
 === The Wanderer
+picture: traveler
 once: yes
 
 A lone wanderer with a dog walks up to your campfire at dusk. He asks if he
@@ -351,6 +365,7 @@ sets: refused_wanderer
 
 
 === Crimson Caravan Trader
+picture: trader
 weight: 2
 
 A Crimson Caravan wagon passes going the other way. The trader has supplies to
@@ -377,6 +392,7 @@ effects: caps -20, water +30, stimpaks +1
 
 
 === NCR Patrol
+picture: ncr
 where: miles 0-384
 
 An NCR patrol flags you down. One of the troopers is hurt, and their medic ran
@@ -395,6 +411,7 @@ sets: refused_ncr
 
 
 === Legion Scouts
+picture: legion
 where: mojave
 weight: 2
 
@@ -418,6 +435,7 @@ effects: wagon -15, hurt -30, injured
 
 
 === Mole Rats
+picture: molerats
 needs: food 30
 
 Something has been chewing through the grain sacks at night.
@@ -428,6 +446,7 @@ effects: food -30
 
 
 === Wrecked Caravan
+picture: wreck
 
 A burned-out caravan wagon sits off the road, its brahmin long gone. The cargo
 boxes are still strapped down.
@@ -453,6 +472,7 @@ effects: caps +60, stimpaks +2, parts +1
 
 
 === Heat Wave
+picture: heat
 where: miles 170-420
 
 The heat on the Long 15 turns brutal. The air shimmers, and the brahmin
@@ -472,6 +492,7 @@ effects: water -15, health -5, hurt -10
 
 
 === Chem Peddler
+picture: chems
 where: california
 
 A twitchy man in a patched leather duster steps out from behind a billboard.
@@ -498,6 +519,7 @@ sets: bought_jet
 
 
 === Cazadors
+picture: cazadors
 where: mojave
 weight: 2
 
@@ -522,6 +544,7 @@ effects: hurt -35, sick
 
 
 === Feral Ghouls
+picture: ghouls
 where: miles 60-170
 
 Shapes lurch out of a collapsed gas station near the ruins of Necropolis.
@@ -545,6 +568,7 @@ effects: wagon -10, hurt -25, injured
 
 
 === Dust Storm
+picture: dustStorm
 weight: 2
 
 A brown wall rises on the horizon and rolls toward you. Within minutes you
@@ -566,6 +590,7 @@ effects: miles -15, wagon -10
 
 
 === Stranded Caravan
+picture: brokenWagon
 weight: 2
 
 A small caravan sits beside the road with a snapped wheel. The driver waves
@@ -589,6 +614,7 @@ sets: helped_caravan
 
 
 === Deathclaw Tracks
+picture: tracks
 where: miles 345-420
 
 The tracks in the sand are as wide as a wagon wheel, with three long claws on
@@ -611,6 +637,7 @@ effects: brahmin -1, hurt -40, injured
 
 
 === Old Prospector
+picture: traveler
 once: yes
 
 A sunburned old prospector with a mining helmet and one good eye shuffles up
@@ -636,6 +663,7 @@ effects: food +40, water +25, ammo +30
 
 
 === Followers Clinic
+picture: doctor
 where: california
 once: yes
 
@@ -656,6 +684,7 @@ effects: health +10
 
 
 === Mr. Handy
+picture: robot
 once: yes
 
 A Mr. Handy robot is spinning in circles in the middle of the road, one of
@@ -678,6 +707,7 @@ effects: parts +1
 
 
 === Gecko Pack
+picture: geckos
 weight: 2
 
 A pack of geckos scurries out of the brush and starts sizing up the brahmin.
@@ -696,6 +726,7 @@ effects: hurt -15
 
 
 === Collapsed Overpass
+picture: rubble
 where: miles 170-300
 
 An overpass has come down across the Long 15. A slab of concrete the size of
@@ -716,6 +747,7 @@ effects: days 1, health -5
 
 
 === Nuka-Cola Machine
+picture: strange
 
 A Nuka-Cola vending machine stands alone by the road, somehow still humming.
 
@@ -725,6 +757,7 @@ effects: water +15, rads +50
 
 
 === Great Khans
+picture: khans
 where: mojave
 
 A group of Great Khans on the ridge wave you down. Their leader wears a
@@ -751,6 +784,7 @@ effects: wagon -20, hurt -15
 
 
 === Hot Zone
+picture: glowing
 weight: 2
 
 The Geiger counter starts to crackle. The ground ahead is scattered with
@@ -767,6 +801,7 @@ effects: rads +150
 
 
 === Hand of Caravan
+picture: traveler
 weight: 2
 
 At a campfire by the road, a traveler with a deck of cards challenges you to
@@ -792,6 +827,7 @@ effects: caps -50
 
 
 === Brahmin Calf
+picture: brahmin
 needs: brahmin 2
 once: yes
 
@@ -808,6 +844,7 @@ effects: brahmin +1
 
 
 === Friendly Checkpoint
+picture: ncr
 after: helped_ncr
 once: yes
 weight: 3
@@ -822,6 +859,7 @@ effects: ammo +40, caps +50
 
 
 === The Lost Patrol
+picture: raiders
 after: refused_ncr
 once: yes
 weight: 3
@@ -850,6 +888,7 @@ effects: food -30, ammo -20, hurt -25
 
 
 === The Wanderer Returns
+picture: traveler
 after: fed_wanderer
 once: yes
 weight: 3
@@ -863,6 +902,7 @@ effects: food +30
 
 
 === Missing Rations
+picture: nightThieves
 after: refused_wanderer
 once: yes
 weight: 3
@@ -880,6 +920,7 @@ effects: food -30
 
 
 === A Debt Repaid
+picture: trader
 after: helped_caravan
 where: mojave
 once: yes
@@ -894,6 +935,7 @@ effects: caps +100
 
 
 === The Jet Crash
+picture: chems
 after: bought_jet
 once: yes
 
@@ -908,6 +950,7 @@ effects: health -10, days 1
 
 
 === Powder Ganger Revenge
+picture: powderGangers
 after: shot_powder_gangers
 where: mojave
 once: yes
@@ -930,6 +973,7 @@ effects: wagon -20, hurt -30, injured
 
 
 === Khan Warning
+picture: khans
 after: khan_friends
 where: miles 345-400
 once: yes
@@ -945,6 +989,7 @@ sets: fiends_warned
 
 
 === Followers Doctor
+picture: doctor
 after: followers_friends
 where: mojave
 once: yes
@@ -963,6 +1008,7 @@ effects: health +15, stimpaks +1, radaway +1
 
 
 === Super Mutant Patrol
+picture: mutants
 where: mojave
 
 Three super mutants lumber down from the hills toward the road. The biggest
@@ -992,6 +1038,7 @@ effects: hurt -30, injured
 
 
 === Nightkin
+picture: nightkin
 where: miles 330-420
 
 The air beside the road shimmers, like heat haze in the wrong place. Then you
@@ -1015,6 +1062,7 @@ effects: wagon -15
 
 
 === Ghoul Traders
+picture: ghoulTraders
 where: california
 
 A ghoul caravan is camped by the road, their brahmin as scarred as they are.
@@ -1036,6 +1084,7 @@ effects: food -20, radaway +1
 
 
 === Glowing One
+picture: glowing
 weight: 2
 
 A ghoul shambles out of a ruined gas station, glowing a sickly green. Your
@@ -1052,6 +1101,7 @@ effects: rads +120, wagon -5
 
 
 === Vipers
+picture: vipers
 weight: 2
 
 Riders with snake tattoos surround the wagon. The Vipers. The leader hisses
@@ -1082,6 +1132,7 @@ effects: food -30, water -20, caps -30
 
 
 === Jackals
+picture: jackals
 where: mojave
 weight: 2
 
@@ -1105,6 +1156,7 @@ effects: wagon -10
 
 
 === Fiends
+picture: fiends
 where: miles 385-420
 unless: fiends_warned
 weight: 3
@@ -1127,6 +1179,7 @@ effects: wagon -25, hurt -25, injured
 
 
 === Tollbooth Raiders
+picture: tollbooth
 where: california
 weight: 2
 
@@ -1157,6 +1210,7 @@ effects: wagon -15, hurt -20, injured
 
 
 === Crashed Saucer
+picture: saucer
 wild: yes
 once: yes
 
@@ -1178,6 +1232,7 @@ effects: days 1
 
 
 === The Refrigerator
+picture: strange
 wild: yes
 once: yes
 
@@ -1190,6 +1245,7 @@ effects: caps +20
 
 
 === Little Old Ladies
+picture: strange
 wild: yes
 once: yes
 
@@ -1214,6 +1270,7 @@ effects: food -10, hurt -20, injured
 
 
 === The Holy Grenade
+picture: strange
 wild: yes
 once: yes
 
@@ -1232,6 +1289,7 @@ sets: holy_grenade
 
 
 === Big Trouble
+picture: deathclaw
 wild: yes
 after: holy_grenade
 once: yes
