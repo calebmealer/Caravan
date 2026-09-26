@@ -844,35 +844,69 @@ def make_sloan():
     draw = ImageDraw.Draw(image)
     lights = ImageDraw.Draw(glow)
 
-    rock, rock_lit, rock_shade, rock_dark = (170, 150, 128, 255), (198, 180, 156, 255), (130, 114, 100, 255), (96, 84, 78, 255)
+    # The quarry's freshly cut rock: paler and pinker than the weathered mountainside
+    rock, rock_lit, rock_shade, rock_dark = (196, 150, 116, 255), (220, 180, 140, 255), (160, 118, 94, 255), (118, 82, 68, 255)
+    red, red_lit, red_shade, red_dark = (190, 120, 84, 255), (222, 156, 108, 255), (148, 90, 70, 255), (112, 66, 56, 255)
     rust, rust_dark = (150, 90, 60, 255), (100, 60, 44, 255)
     steel, steel_dark = (130, 124, 118, 255), (90, 86, 84, 255)
     yellow, yellow_dark = (214, 170, 60, 255), (150, 112, 40, 255)
     window, window_lit = (60, 50, 46, 255), (255, 200, 120, 255)
 
-    # The quarry: a mountain with terraced benches cut into its face
-    outline_points = [(0, 150), (20, 120), (44, 104), (70, 110), (96, 92), (124, 88)]
-    draw.polygon(outline_points + [(124, 214), (0, 214)], fill=rock)
-    draw.polygon([(44, 104), (70, 110), (96, 92), (124, 88), (124, 214), (60, 214)], fill=rock_shade)
-    for y, x0 in ((120, 30), (140, 16), (170, 6)):
-        draw.line([(x0, y), (x0 + 30, y - 6)], fill=rock_lit)
-    benches = [(88, 124), (100, 142), (112, 160), (124, 178), (136, 196)]
-    right = width
-    for i, (y, _) in enumerate(benches):
-        top = 88 + i * 18
-        left = 124 - i * 6
-        draw.rectangle((left, top, right, top + 18), fill=rock if i % 2 else rock_shade)
-        draw.rectangle((left, top, right, top + 2), fill=rock_lit)                   # the lit bench top
-        draw.line([(left, top + 17), (right, top + 17)], fill=rock_dark)
-        for _ in range(10):
-            x = rng.randint(left + 2, right - 3)
-            draw.line([(x, top + 4), (x, top + 4 + rng.randint(3, 10))], fill=rock_dark)
-    draw.rectangle((124, 178, width, 214), fill=rock_shade)
-    # Packed gravel ground at the foot of the quarry
-    draw.rectangle((0, 212, width, ground), fill=(170, 156, 136, 255))
+    # The quarry: a mountain rising out of the desert floor and sloping back down on
+    # both sides, with terraced benches cut into its face. Nothing here has hard edges,
+    # so it sits in the scenery rather than on top of it.
+    base = 252
+    rough = [rng.uniform(-1, 1) for _ in range(40)]
+
+    def mountain_top(x):
+        t = x / width
+        # A broad hump peaking right of center, easing into the ground at both edges
+        # Peaking right of center, with a long, gentle slope on the left
+        shape = math.sin(math.pi * t ** 1.36) ** 1.4 * (0.92 + 0.08 * math.sin(t * 9))
+        bump = rough[int(t * 39)] * 3
+        return base - shape * 176 + bump
+
+    tops = [mountain_top(x) for x in range(width)]
+
+    def cut_bounds(y):
+        # The quarry pit: narrow near the top, widening as it goes down
+        t = (y - 132) / (base - 132)
+        return 162 - t * 58, 194 + t * 28
+
+    bench_height = 13
+    for x in range(width):
+        top = int(tops[x])
+        slope = tops[min(x + 3, width - 1)] - tops[max(x - 3, 0)]
+        for y in range(top, base + 1):
+            left, right = cut_bounds(y)
+            inside_cut = y > 132 and y > top + 10 and left <= x <= right
+            if inside_cut:
+                row = (y - 132) % bench_height
+                step_in = (y - 132) // bench_height
+                color = rock_lit if row < 2 else rock_dark if row == bench_height - 1 else rock if step_in % 2 else rock_shade
+                if row > 3 and (x * 7 + step_in * 13) % 23 == 0:
+                    color = rock_dark                                    # drill marks down the bench face
+            else:
+                # The untouched mountainside matches the red rock of the Mojave around it
+                color = red_lit if slope > 1.5 and y < top + 3 else red if slope > 0 else red_shade
+                if y > top + 3 and (x * 3 + y * 5) % 37 == 0:
+                    color = red_dark
+            # Fade the mountain into the desert floor at its foot
+            if y > base - 8 and (x + y) % (base - y + 1) == 0:
+                continue
+            draw.point((x, y), fill=color)
+
+    # Tailings spilling out of the pit and down the slope
+    for cx, cy, spread in ((196, 236, 34), (122, 240, 28)):
+        for y in range(cy - 14, base + 1):
+            half = (y - (cy - 14)) * spread / 18
+            for x in range(int(cx - half), int(cx + half)):
+                if 0 <= x < width and rng.random() < 0.9:
+                    draw.point((x, y), fill=(176, 166, 150, 255) if x < cx else (140, 130, 118, 255))
 
     # A deathclaw on the top bench, looking down at the road
-    dx, dy = 176, 88
+    dx = 132
+    dy = int(tops[dx]) + 2                       # standing on the ridge, above the pit
     body = [(dx - 6, dy), (dx - 2, dy - 12), (dx + 4, dy - 16), (dx + 8, dy - 14), (dx + 10, dy - 8), (dx + 6, dy - 2), (dx + 4, dy)]
     draw.polygon(body, fill=(52, 44, 44, 255))
     draw.line([(dx + 4, dy - 16), (dx + 2, dy - 22)], fill=(52, 44, 44, 255), width=2)     # horns
@@ -939,11 +973,13 @@ def make_sloan():
     draw.rectangle((92, 206, 120, 207), fill=rust)
     letters(draw, 96, 209, 'SLOAN', (70, 60, 56, 255))
 
-    # The yard: packed gravel along the bottom
-    draw.rectangle((0, 238, width, ground), fill=(170, 156, 136, 255))
-    for _ in range(80):
-        x, y = rng.randint(0, width - 1), rng.randint(238, ground)
-        draw.point((x, y), fill=rng.choice(((140, 128, 112, 255), (196, 184, 164, 255))))
+    # Patches of packed gravel under the yard, fading out at their edges
+    for cx, w in ((60, 50), (180, 70)):
+        for y in range(246, height):
+            for x in range(cx - w, cx + w):
+                edge = abs(x - cx) / w
+                if 0 <= x < width and rng.random() > edge ** 0.6:
+                    draw.point((x, y), fill=rng.choice(((170, 156, 136, 255), (150, 138, 122, 255), (190, 178, 158, 255))))
 
     outline(image, (0, 0, width, height))
     image.save(os.path.join(IMG_OUT, 'landmark_sloan.png'))
