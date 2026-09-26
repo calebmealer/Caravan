@@ -3,8 +3,12 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 1 (setup).** The ROM boots to a title screen. START moves to a placeholder
-"ready" screen, and B goes back to the title.
+**Current phase: 2 (core loop).** Buy supplies in Shady Sands, then travel the Long 15 to
+New Vegas day by day. Set your pace and rations, watch food, water, crew health, and wagon
+condition, and reach the Strip (or don't). Random events, individual crew members, and
+trading come in later phases.
+
+Setting: 2281, just before the events of Fallout: New Vegas.
 
 ## Playing it
 
@@ -42,8 +46,20 @@ If `make` says it can't find `python`, run `make PYTHON=python3` instead.
 | `butano/` | The Butano game engine (a pinned copy; don't edit) |
 | `tools/` | Setup scripts for cloud sessions |
 
-**Editing text:** the lines players see are grouped near the top of `src/main.cpp`, marked
-"Screen text. Safe to edit". From Phase 3 on, events will live in their own data file.
+## Files you can edit
+
+These hold the game's writing and numbers, with notes at the top of each explaining the format.
+Edit them, run `make`, and the new text is in the ROM.
+
+| File | What it controls |
+|---|---|
+| `include/game_text.h` | Title screen, intro, menus, messages, endings |
+| `include/trail_data.h` | The route: every stop, its distance, and its arrival text |
+| `include/store_data.h` | What the starting store sells, prices, and tips |
+| `include/game_rules.h` | Balance: pace and ration choices, health costs, starting caps, scoring |
+
+Long text wraps and splits into pages by itself. Short labels must fit on one line
+(about 30 characters).
 
 ## Credits
 

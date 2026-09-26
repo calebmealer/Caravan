@@ -1,0 +1,113 @@
+/*
+ * GAME TEXT
+ *
+ * Everything the game says, apart from the route (trail_data.h), the store
+ * (store_data.h), and the pace and ration choices (game_rules.h).
+ *
+ * Long text wraps and splits into pages by itself. Put \n where you want a
+ * line break, or \n\n for a blank line between paragraphs.
+ * Short labels and messages must fit on one line (about 30 characters).
+ */
+
+#ifndef GAME_TEXT_H
+#define GAME_TEXT_H
+
+namespace text
+{
+
+// ---- Title screen ---------------------------------------------------------
+
+constexpr const char* title_line_1 = "FALLOUT";
+constexpr const char* title_line_2 = "CARAVAN TRAIL";
+constexpr const char* title_tagline = "Buy low. Sell high. Don't die.";
+constexpr const char* title_prompt = "PRESS START";
+constexpr const char* title_footer = "Fan project - not for sale";
+
+// ---- Intro (one entry per screen: a heading, then the body) ---------------
+
+struct page
+{
+    const char* heading;
+    const char* body;
+};
+
+constexpr page intro[] = {
+    {
+        "THE LONG 15",
+        "The year is 2281. The New California Republic has pushed east across the desert, "
+        "and the road that carries it is Interstate 15: the Long 15.\n\n"
+        "Every cap in the west seems to be rolling toward one place. New Vegas."
+    },
+    {
+        "YOUR CARAVAN",
+        "You have a wagon, four hired hands, and 800 caps.\n\n"
+        "It's 420 miles from Shady Sands to the Strip. Raiders, Legion scouts, and things with "
+        "too many legs are waiting in between."
+    },
+    {
+        "THE PLAN",
+        "Stock up here in Shady Sands, then head south past the ruins of Necropolis to the Hub. "
+        "From there the Long 15 runs east across the Mojave to New Vegas.\n\n"
+        "A good crew can make it in about thirty days.\n\n"
+        "In the store, press Left and Right to buy or put things back."
+    },
+};
+
+constexpr int intro_count = sizeof(intro) / sizeof(intro[0]);
+
+// ---- Store ----------------------------------------------------------------
+
+constexpr const char* store_heading = "SHADY SANDS SUPPLY";
+constexpr const char* store_leave = "Hit the trail";
+constexpr const char* store_leave_tip = "Head east when you're ready. You can't come back to shop.";
+constexpr const char* store_need_brahmin = "You need at least one brahmin to pull the wagon.";
+
+// ---- On the trail ---------------------------------------------------------
+
+constexpr const char* menu_continue = "Continue on the trail";
+constexpr const char* menu_supplies = "Check supplies";
+constexpr const char* menu_pace = "Change pace";
+constexpr const char* menu_rations = "Change rations";
+constexpr const char* menu_rest = "Rest for a day";
+
+constexpr const char* traveling = "On the trail...";
+constexpr const char* traveling_hint = "A: stop";
+
+constexpr const char* health_words[] = { "Good", "Fair", "Poor", "Very poor" };
+
+// Messages after a day. These must fit on one line.
+constexpr const char* msg_rested = "Your crew rests for a day.";
+constexpr const char* msg_no_food = "Out of food. The crew is starving.";
+constexpr const char* msg_no_water = "Out of water. The crew is parched.";
+constexpr const char* msg_wagon_fixed = "A wheel cracked. You fit a spare.";
+constexpr const char* msg_weaker = "Your crew is getting weaker.";
+constexpr const char* msg_stimpak_used = "Stimpak used. Your crew feels better.";
+constexpr const char* msg_no_stimpaks = "You don't have any Stimpaks.";
+
+constexpr const char* choose_hint = "A: choose   B: back";
+
+// ---- Supplies screen ------------------------------------------------------
+
+constexpr const char* supplies_heading = "SUPPLIES";
+constexpr const char* supplies_hint = "A: use Stimpak   B: back";
+
+// ---- Endings --------------------------------------------------------------
+
+constexpr page died = {
+    "HERE LIES THE CARAVAN",
+    "The desert took the last of your crew. Scavengers will strip the wagon by sundown, "
+    "and the traffic on the Long 15 will roll right past."
+};
+
+constexpr page stranded = {
+    "THE WAGON IS DEAD",
+    "The axle split and you had no parts to fix it. Your crew scattered on foot, and your "
+    "cargo went to the first raider who found it."
+};
+
+constexpr const char* score_heading = "JOURNEY'S END";
+constexpr const char* play_again = "START: back to title";
+
+}
+
+#endif
