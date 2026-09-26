@@ -385,7 +385,10 @@ export class Scene {
 
             if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) {
                 this.weather = 'dust';
-                this.motes = Array.from({ length: 14 }, () => ({ x: rand(WIDTH), y: randRange(20, 170), speed: randRange(90, 170) }));
+                // Wind-blown streaks and grit: long thin ones fast, short ones slower
+                this.motes = Array.from({ length: 70 }, () => ({
+                    x: rand(WIDTH), y: randRange(10, 175), speed: randRange(120, 260), length: randRange(3, 12), grit: rand(4) === 0,
+                }));
             } else if (mojave && rand(100) < rules.heatChanceMojave) {
                 this.weather = 'heat';
             }
@@ -463,6 +466,8 @@ export class Scene {
 
         for (const mote of this.motes) {
             mote.x -= mote.speed * seconds;
+            mote.y += mote.speed * seconds * 0.04;
+            if (mote.y > 178) mote.y = randRange(10, 60);
             if (mote.x < -8) mote.x = WIDTH + 4;
         }
 
@@ -596,7 +601,7 @@ export class Scene {
 
         this.drawRays(context, sun, light);
 
-        for (const mote of this.motes) drawFrame(context, 'dust', 8, 8, 0, mote.x, mote.y);
+        if (this.weather === 'dust') this.drawDust(context);
 
         this.drawVignette(context);
 
@@ -668,6 +673,26 @@ export class Scene {
             const y = HEIGHT + FRAMING_SINK[shape.frame] - height;
             context.drawImage(image, 0, shape.frame * FRAMING_HEIGHT, FRAMING_WIDTH, FRAMING_HEIGHT,
                 Math.round(shape.x), y, width, height);
+        }
+    }
+
+    // A dust storm: a bank of dust rolling over the ground, and streaks racing past
+    drawDust(context) {
+        const bank = context.createLinearGradient(0, 70, 0, 200);
+        bank.addColorStop(0, 'rgba(196, 160, 110, 0)');
+        bank.addColorStop(0.5, 'rgba(196, 160, 110, 0.28)');
+        bank.addColorStop(1, 'rgba(176, 140, 96, 0.42)');
+        context.fillStyle = bank;
+        context.fillRect(0, 70, WIDTH, 130);
+
+        for (const mote of this.motes) {
+            if (mote.grit) {
+                context.fillStyle = 'rgba(120, 96, 70, 0.8)';
+                context.fillRect(mote.x, mote.y, 1, 0.5);
+            } else {
+                context.fillStyle = 'rgba(226, 200, 156, 0.45)';
+                context.fillRect(mote.x, mote.y + Math.sin(this.time * 3 + mote.y) * 0.5, mote.length, 0.5);
+            }
         }
     }
 

@@ -148,6 +148,15 @@ at both ends too.
 
 Every stop now stays in sight behind you for 30 miles after you leave it, shrinking away to the left.
 
+## Cleanup pass
+
+- **Campfire** redrawn at the finer resolution: a ring of stones, crossed logs with glowing embers,
+  and tall layered flames flickering over six frames.
+- **Fights and hunts:** attackers and animals cast soft shadows on the ground, so they stand out
+  from the road and the sand.
+- **Dust storms:** a bank of dust rolling low over the ground, with fine streaks and grit racing
+  past, instead of a few chunky dust sprites.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
