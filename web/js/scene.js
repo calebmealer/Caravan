@@ -11,16 +11,17 @@ import { dateOn } from './calendar.js';
 import * as crew from './crew.js';
 import { milesToNextLandmark, dailyMiles } from './caravan.js';
 import { escapeHtml, pick, rand, randRange } from './util.js';
+import { CAMP, lightAt, rgba } from './lighting.js';
 
 export const WIDTH = 432;
 export const HEIGHT = 200;
 const BG_WIDTH = 512;
 
 // How fast each layer scrolls, in pixels per second. Farther layers move slower.
-const SPEEDS = { sky: 5, mid: 21, near: 66, front: 114 };
+const SPEEDS = { ridge: 3, far: 9, mid: 21, near: 66, front: 114 };
 
 // Kept between scenes so the scenery picks up where it left off
-const scroll = { sky: 0, mid: 0, near: 0, front: 0 };
+const scroll = { ridge: 0, far: 0, mid: 0, near: 0, front: 0 };
 
 // Where the caravan stands while traveling (top-left corners)
 const WAGON = { x: 150, y: 126 };
@@ -48,51 +49,19 @@ const STARS = [
     [290, 60], [370, 64], [58, 74], [314, 76],
 ];
 
-const CLOUD_STARTS = [[20, 26, 0, 4], [120, 14, 1, 7], [220, 32, 1, 5], [320, 20, 0, 6], [400, 40, 1, 4]];
-
-// The sky through one day: when (percent of the day), the tint color, and its strength
-const SKY_KEYS = [
-    { time: 0, color: [16, 24, 80], strength: 55 },
-    { time: 10, color: [240, 112, 48], strength: 30 },
-    { time: 20, color: [0, 0, 0], strength: 0 },
-    { time: 62, color: [0, 0, 0], strength: 0 },
-    { time: 74, color: [240, 96, 48], strength: 35 },
-    { time: 84, color: [16, 24, 80], strength: 55 },
-    { time: 100, color: [16, 24, 80], strength: 55 },
-];
-
-const WEATHER_TINTS = { dust: { color: [184, 152, 104], strength: 30 }, heat: { color: [248, 232, 160], strength: 15 } };
-const CAMP_TINT = { color: [72, 40, 136], strength: 52 };
+// Big clouds drifting across the sky: x, y, shape, speed
+const CLOUD_STARTS = [[-20, -4, 0, 3], [150, 10, 1, 4.5], [330, -8, 2, 3.5]];
+const CLOUD_WIDTH = 160;
+const CLOUD_HEIGHT = 56;
 
 const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak: 5 };
 
-function skyTint(percent) {
-    let index = 0;
+// Where the fire's light comes from at camp
+const FIRE_LIGHT = { x: CAMP_FIRE.x + 16, y: CAMP_FIRE.y + 20 };
+const NIGHT_SHADE = [6, 8, 26];
 
-    while (SKY_KEYS[index + 1].time < percent) ++index;
-
-    const from = SKY_KEYS[index];
-    const to = SKY_KEYS[index + 1];
-    const progress = (percent - from.time) / Math.max(to.time - from.time, 1);
-
-    // Fading from or to no tint keeps the other end's color instead of blending to black
-    const colorFrom = from.strength ? from.color : to.color;
-    const colorTo = to.strength ? to.color : from.color;
-    return {
-        color: colorFrom.map((channel, i) => channel + (colorTo[i] - channel) * progress),
-        strength: from.strength + (to.strength - from.strength) * progress,
-    };
-}
-
-function combine(time, weather) {
-    if (!weather) return time;
-
-    const total = time.strength + weather.strength;
-    return {
-        color: time.color.map((channel, i) => (channel * time.strength + weather.color[i] * weather.strength) / total),
-        strength: Math.min(time.strength + weather.strength * (100 - time.strength) / 100, 80),
-    };
-}
+// Vultures circling far off: center x, center y, radius, speed
+const BIRDS = [[300, 36, 22, 0.5], [318, 44, 14, -0.7]];
 
 const u = (n) => `calc(var(--u) * ${n})`;
 
@@ -105,11 +74,6 @@ export class Scene {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
         this.context.imageSmoothingEnabled = false;
-        this.world = document.createElement('canvas');
-        this.world.width = WIDTH;
-        this.world.height = HEIGHT;
-        this.worldContext = this.world.getContext('2d');
-        this.worldContext.imageSmoothingEnabled = false;
         this.hud = hud;
         this.camp = Boolean(options.camp);
         this.logo = Boolean(options.logo);
@@ -120,6 +84,13 @@ export class Scene {
         this.motes = [];
         this.sparks = [0, 1, 2, 3, 4].map((index) => ({ y: CAMP_FIRE.y + 8 - index * 9, x: 0 }));
         this.clouds = CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x, y, shape, speed }));
+        this.smoke = [];
+        this.smokeWait = 0;
+        this.layer = document.createElement('canvas');
+        this.layer.width = WIDTH;
+        this.layer.height = HEIGHT;
+        this.layerContext = this.layer.getContext('2d');
+        this.layerContext.imageSmoothingEnabled = false;
         this.bannerTime = 0;
         this.bubbleTime = 0;
         this.bubbleWait = 1.5;
@@ -269,6 +240,7 @@ export class Scene {
             }
         }
 
+        this.far = state.miles >= rules.mojaveMile ? 'bg_far_mojave' : 'bg_far_california';
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
         this.dailyMiles = dailyMiles(state);
@@ -301,7 +273,25 @@ export class Scene {
 
         for (const cloud of this.clouds) {
             cloud.x -= cloud.speed * seconds * (this.camp ? 0.5 : 1);
-            if (cloud.x < -40) cloud.x = WIDTH + 10;
+            if (cloud.x < -CLOUD_WIDTH) cloud.x = WIDTH + randRange(10, 60);
+        }
+
+        // Smoke curling up from the campfire
+        if (this.camp) {
+            this.smokeWait -= seconds;
+
+            if (this.smokeWait <= 0) {
+                this.smokeWait = 0.18;
+                this.smoke.push({ x: FIRE_LIGHT.x + randRange(-2, 2), y: FIRE_LIGHT.y - 16, age: 0, drift: randRange(3, 8) });
+            }
+
+            for (const puff of this.smoke) {
+                puff.age += seconds;
+                puff.y -= 11 * seconds;
+                puff.x += (puff.drift + Math.sin(puff.age * 2 + puff.drift) * 4) * seconds;
+            }
+
+            this.smoke = this.smoke.filter((puff) => puff.age < 5);
         }
 
         for (const mote of this.motes) {
@@ -354,61 +344,65 @@ export class Scene {
         if (member >= 0) this.say(member, pick(this.lines[member]));
     }
 
-    render() {
-        const context = this.context;
-        const world = this.worldContext;
-        const frame = Math.floor(this.time * 60);
-        const percent = this.camp ? 92 : this.dayProgress * 100;
-        const tint = this.camp ? CAMP_TINT : combine(skyTint(percent), WEATHER_TINTS[this.weather]);
-        const tintStyle = `rgba(${tint.color.map(Math.round).join(',')},${tint.strength / 100})`;
-
-        // The sky and clouds, tinted by the time of day
-        context.clearRect(0, 0, WIDTH, HEIGHT);
-        this.drawLayer(context, 'bg_sky', scroll.sky);
-
-        for (const cloud of this.clouds) drawFrame(context, 'clouds', 32, 16, cloud.shape, cloud.x, cloud.y);
-
-        context.fillStyle = tintStyle;
-        context.fillRect(0, 0, WIDTH, HEIGHT);
-
-        // Stars, then the sun or moon on its arc (they set behind the ruins)
-        const night = this.camp || percent < 12 || percent > 80;
-
-        if (night && this.weather !== 'dust') {
-            STARS.forEach(([x, y], index) => drawFrame(context, 'star', 8, 8, (Math.floor(frame / (12 + (index % 5) * 3)) + index) % 2, x, y));
-        }
-
+    // Where the sun (or moon) is, going by the time of day
+    sunPosition(percent) {
         const sunrise = 8;
         const sunset = 76;
         const day = !this.camp && percent >= sunrise && percent < sunset;
         const progress = day ? (percent - sunrise) / (sunset - sunrise) :
             (((this.camp ? 60 : percent) + 100 - sunset) % 100) / (100 - sunset + sunrise);
-        drawFrame(context, 'sun_moon', 16, 16, day ? 0 : 1, 8 + progress * (WIDTH - 32), 74 - Math.sin(progress * Math.PI) * 56);
+        return { day, x: 16 + progress * (WIDTH - 32), y: 82 - Math.sin(progress * Math.PI) * 62 };
+    }
 
-        // Everything on the ground, drawn separately so it can be tinted as one
-        world.clearRect(0, 0, WIDTH, HEIGHT);
-        this.drawLayer(world, 'bg_mid', scroll.mid);
-        this.drawLandmark(world);
-        this.drawLayer(world, 'bg_near', scroll.near);
-        this.drawCaravan(world, frame);
-        this.drawLayer(world, 'bg_front', scroll.front);
-        world.globalCompositeOperation = 'source-atop';
-        world.fillStyle = tintStyle;
-        world.fillRect(0, 0, WIDTH, HEIGHT);
-        world.globalCompositeOperation = 'source-over';
-        context.drawImage(this.world, 0, 0);
+    render() {
+        const context = this.context;
+        const frame = Math.floor(this.time * 60);
+        const percent = this.camp ? 92 : this.dayProgress * 100;
+        const light = this.camp ? CAMP : lightAt(percent, this.weather);
+        const sun = this.sunPosition(percent);
+        const flicker = 0.85 + 0.1 * Math.sin(this.time * 13) + 0.05 * Math.sin(this.time * 31);
 
-        if (this.camp) {
-            // The fire isn't dimmed by the night; its sparks drift up
-            drawFrame(context, 'fire', 32, 32, Math.floor(frame / 5) % 4, CAMP_FIRE.x, CAMP_FIRE.y);
+        // The sky: a gradient from overhead down to the horizon
+        const sky = context.createLinearGradient(0, 0, 0, 124);
+        sky.addColorStop(0, rgba(light.skyTop, 1));
+        sky.addColorStop(1, rgba(light.skyBottom, 1));
+        context.fillStyle = sky;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
 
-            this.sparks.forEach((spark, index) => {
-                const drift = ((Math.floor(frame / 8) + index * 3) % 7) - 3;
-                drawFrame(context, 'spark', 8, 8, (Math.floor(frame / 6) + index) % 2, CAMP_FIRE.x + 12 + drift, spark.y);
-            });
+        if (light.stars > 0.05 && this.weather !== 'dust') {
+            context.globalAlpha = light.stars;
+            STARS.forEach(([x, y], index) => drawFrame(context, 'star', 8, 8, (Math.floor(frame / (12 + (index % 5) * 3)) + index) % 2, x, y));
+            context.globalAlpha = 1;
         }
 
+        this.drawGlow(context, sun, light, 1);
+        drawFrame(context, 'sun_moon', 16, 16, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
+        this.drawClouds(light);
+
+        if (sun.day && !this.camp) this.drawBirds(context, light);
+
+        // Land, from far to near. Farther layers fade into the haze.
+        this.drawGraded((layer) => this.drawLayer(layer, 'bg_ridge', scroll.ridge), 1, light);
+        this.drawGraded((layer) => this.drawLayer(layer, this.far, scroll.far), 0.72, light);
+        this.drawMist(context, light);
+        this.drawGlow(context, sun, light, 0.35);
+        this.drawGraded((layer) => {
+            this.drawLayer(layer, 'bg_mid', scroll.mid);
+            this.drawLandmark(layer);
+        }, 0.38, light);
+        this.drawGraded((layer) => {
+            this.drawLayer(layer, 'bg_near', scroll.near);
+            this.drawCaravan(layer, frame);
+        }, 0, light, flicker);
+        this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
+
+        if (this.camp) this.drawFire(context, frame, flicker);
+
+        this.drawRays(context, sun, light);
+
         for (const mote of this.motes) drawFrame(context, 'dust', 8, 8, 0, mote.x, mote.y);
+
+        this.drawVignette(context);
 
         if (!this.camp) {
             // The calendar and time-of-day icon in the corner
@@ -429,6 +423,202 @@ export class Scene {
         if (this.logo && images.logo.complete) {
             context.drawImage(images.logo, Math.round((WIDTH - 192) / 2), 6);
         }
+    }
+
+    // Draws one layer of land, then darkens, tints, and hazes it for the time of
+    // day. depth: 0 is right here, 1 is the far horizon. At camp the fire lights
+    // the near layers. extraDark deepens the foreground into a silhouette.
+    drawGraded(draw, depth, light, flicker = 1, extraDark = 0) {
+        const layer = this.layerContext;
+        layer.globalCompositeOperation = 'source-over';
+        layer.clearRect(0, 0, WIDTH, HEIGHT);
+        draw(layer);
+        layer.globalCompositeOperation = 'source-atop';
+
+        const nearness = 1 - depth;
+        const dark = Math.min(light.dark * (0.55 + 0.45 * nearness) + extraDark * (0.4 + light.dark), 0.92);
+
+        if (this.camp && depth < 0.5) {
+            // Firelight: dark far from the fire, warm close to it
+            const shade = layer.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 6, FIRE_LIGHT.x, FIRE_LIGHT.y, 130);
+            shade.addColorStop(0, rgba(NIGHT_SHADE, 0.05));
+            shade.addColorStop(0.35, rgba(NIGHT_SHADE, dark * 0.6));
+            shade.addColorStop(1, rgba(NIGHT_SHADE, dark));
+            layer.fillStyle = shade;
+            layer.fillRect(0, 0, WIDTH, HEIGHT);
+            layer.fillStyle = rgba(light.light, light.lightAmount * 0.6);
+            layer.fillRect(0, 0, WIDTH, HEIGHT);
+
+            const warm = layer.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 4, FIRE_LIGHT.x, FIRE_LIGHT.y, 90 * flicker);
+            warm.addColorStop(0, rgba([255, 150, 70], 0.6 * flicker));
+            warm.addColorStop(1, rgba([255, 120, 60], 0));
+            layer.fillStyle = warm;
+            layer.fillRect(0, 0, WIDTH, HEIGHT);
+        } else {
+            if (dark > 0.01) {
+                layer.fillStyle = rgba(NIGHT_SHADE, dark);
+                layer.fillRect(0, 0, WIDTH, HEIGHT);
+            }
+
+            if (light.lightAmount > 0.01) {
+                layer.fillStyle = rgba(light.light, light.lightAmount * (0.55 + 0.45 * nearness));
+                layer.fillRect(0, 0, WIDTH, HEIGHT);
+            }
+        }
+
+        const haze = depth * light.hazeAmount + (light.extraHaze || 0) * (0.4 + depth);
+
+        if (haze > 0.01) {
+            layer.fillStyle = rgba(light.haze, haze);
+            layer.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+
+        layer.globalCompositeOperation = 'source-over';
+        this.context.drawImage(this.layer, 0, 0);
+    }
+
+    // Darkened edges, like an old lens, which also help the HUD text stand out
+    drawVignette(context) {
+        const top = context.createLinearGradient(0, 0, 0, 40);
+        top.addColorStop(0, 'rgba(0,0,0,0.38)');
+        top.addColorStop(1, 'rgba(0,0,0,0)');
+        context.fillStyle = top;
+        context.fillRect(0, 0, WIDTH, 40);
+
+        const bottom = context.createLinearGradient(0, 150, 0, HEIGHT);
+        bottom.addColorStop(0, 'rgba(0,0,0,0)');
+        bottom.addColorStop(1, 'rgba(0,0,0,0.4)');
+        context.fillStyle = bottom;
+        context.fillRect(0, 150, WIDTH, HEIGHT - 150);
+
+        for (const [from, to] of [[0, 36], [WIDTH, WIDTH - 36]]) {
+            const side = context.createLinearGradient(from, 0, to, 0);
+            side.addColorStop(0, 'rgba(0,0,0,0.25)');
+            side.addColorStop(1, 'rgba(0,0,0,0)');
+            context.fillStyle = side;
+            context.fillRect(Math.min(from, to), 0, 36, HEIGHT);
+        }
+    }
+
+    // A soft halo of light around the sun or moon, added on top
+    drawGlow(context, sun, light, amount) {
+        const strength = light.glow * amount;
+
+        if (strength < 0.01) return;
+
+        const radius = 60 + light.glow * 70;
+        const color = sun.day ? [255, 226, 170] : [150, 170, 255];
+        const glow = context.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, radius);
+        glow.addColorStop(0, rgba(color, strength * 0.9));
+        glow.addColorStop(0.2, rgba(color, strength * 0.35));
+        glow.addColorStop(1, rgba(color, 0));
+        context.globalCompositeOperation = 'lighter';
+        context.fillStyle = glow;
+        context.fillRect(sun.x - radius, sun.y - radius, radius * 2, radius * 2);
+        context.globalCompositeOperation = 'source-over';
+    }
+
+    // Clouds, shaded and colored by the sky around them
+    drawClouds(light) {
+        if (!images.clouds_big || !images.clouds_big.complete) return;
+
+        const layer = this.layerContext;
+        layer.globalCompositeOperation = 'source-over';
+        layer.clearRect(0, 0, WIDTH, HEIGHT);
+
+        for (const cloud of this.clouds) drawFrame(layer, 'clouds_big', CLOUD_WIDTH, CLOUD_HEIGHT, cloud.shape, cloud.x, cloud.y);
+
+        layer.globalCompositeOperation = 'source-atop';
+        layer.fillStyle = rgba(NIGHT_SHADE, light.dark);
+        layer.fillRect(0, 0, WIDTH, HEIGHT);
+        layer.fillStyle = rgba(light.skyBottom, 0.35);
+        layer.fillRect(0, 0, WIDTH, HEIGHT);
+        layer.fillStyle = rgba(light.light, light.lightAmount * 0.8);
+        layer.fillRect(0, 0, WIDTH, HEIGHT);
+        layer.globalCompositeOperation = 'source-over';
+
+        this.context.globalAlpha = this.weather === 'dust' ? 0.5 : 0.95;
+        this.context.drawImage(this.layer, 0, 0);
+        this.context.globalAlpha = 1;
+    }
+
+    // A band of mist lying along the foot of the far hills
+    drawMist(context, light) {
+        const amount = light.mist + (light.extraHaze || 0);
+
+        if (amount < 0.02) return;
+
+        const mist = context.createLinearGradient(0, 88, 0, 128);
+        mist.addColorStop(0, rgba(light.haze, 0));
+        mist.addColorStop(0.7, rgba(light.haze, amount * 0.75));
+        mist.addColorStop(1, rgba(light.haze, amount * 0.5));
+        context.fillStyle = mist;
+        context.fillRect(0, 88, WIDTH, 40);
+    }
+
+    // Shafts of light slanting down from a low sun
+    drawRays(context, sun, light) {
+        if (!sun.day || light.rays < 0.05) return;
+
+        context.globalCompositeOperation = 'lighter';
+
+        for (let index = 0; index < 5; ++index) {
+            const angle = Math.PI / 2 + (sun.x < WIDTH / 2 ? -1 : 1) * (0.25 + index * 0.22) + Math.sin(this.time * 0.3 + index) * 0.03;
+            const spread = 0.035 + (index % 2) * 0.02;
+            const length = 320;
+            context.fillStyle = rgba([255, 214, 150], light.rays * (0.05 + (index % 3) * 0.015));
+            context.beginPath();
+            context.moveTo(sun.x, sun.y);
+            context.lineTo(sun.x + Math.cos(angle - spread) * length, sun.y + Math.sin(angle - spread) * length);
+            context.lineTo(sun.x + Math.cos(angle + spread) * length, sun.y + Math.sin(angle + spread) * length);
+            context.closePath();
+            context.fill();
+        }
+
+        context.globalCompositeOperation = 'source-over';
+    }
+
+    drawBirds(context, light) {
+        context.fillStyle = rgba([40, 30, 40], 0.7 - light.dark * 0.5);
+
+        for (const [cx, cy, radius, speed] of BIRDS) {
+            const angle = this.time * speed;
+            const x = Math.round(cx + Math.cos(angle) * radius);
+            const y = Math.round(cy + Math.sin(angle) * radius * 0.35);
+            const flap = Math.floor(this.time * 3 + cx) % 3 === 0 ? 1 : 0;
+            context.fillRect(x - 2, y - flap, 2, 1);
+            context.fillRect(x + 1, y - flap, 2, 1);
+            context.fillRect(x, y, 1, 1);
+        }
+    }
+
+    // The campfire, its sparks, its smoke, and its glow
+    drawFire(context, frame, flicker) {
+        for (const puff of this.smoke) {
+            const t = puff.age / 5;
+            const size = 2 + t * 9;
+            context.fillStyle = rgba([112 + (1 - t) * 60, 104 + (1 - t) * 20, 120], 0.3 * (1 - t) * Math.min(puff.age * 3, 1));
+            context.beginPath();
+            context.arc(puff.x, puff.y, size, 0, Math.PI * 2);
+            context.fill();
+        }
+
+        drawFrame(context, 'fire', 32, 32, Math.floor(frame / 5) % 4, CAMP_FIRE.x, CAMP_FIRE.y);
+
+        this.sparks.forEach((spark, index) => {
+            const drift = ((Math.floor(frame / 8) + index * 3) % 7) - 3;
+            drawFrame(context, 'spark', 8, 8, (Math.floor(frame / 6) + index) % 2, CAMP_FIRE.x + 12 + drift, spark.y);
+        });
+
+        const radius = 64 * flicker;
+        const glow = context.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 0, FIRE_LIGHT.x, FIRE_LIGHT.y, radius);
+        glow.addColorStop(0, rgba([255, 170, 80], 0.45 * flicker));
+        glow.addColorStop(0.4, rgba([255, 120, 50], 0.12 * flicker));
+        glow.addColorStop(1, rgba([255, 100, 40], 0));
+        context.globalCompositeOperation = 'lighter';
+        context.fillStyle = glow;
+        context.fillRect(FIRE_LIGHT.x - radius, FIRE_LIGHT.y - radius, radius * 2, radius * 2);
+        context.globalCompositeOperation = 'source-over';
     }
 
     drawLayer(context, name, offset) {

@@ -1,8 +1,8 @@
 // Loads the pictures in assets/img/ and draws frames from sprite sheets.
 
 const IMAGES = [
-    'bg_sky', 'bg_mid', 'bg_near', 'bg_front', 'wagon', 'brahmin', 'crew', 'dust', 'landmarks', 'sun_moon',
-    'star', 'clouds', 'fire', 'spark', 'portraits', 'calendar', 'calendar_digits', 'banner_icons', 'sky_icon', 'logo',
+    'bg_mid', 'bg_near', 'bg_front', 'wagon', 'brahmin', 'crew', 'dust', 'landmarks', 'sun_moon',
+    'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'calendar', 'calendar_digits', 'banner_icons', 'sky_icon', 'logo',
     'enemies', 'creatures', 'cover', 'marks',
 ];
 

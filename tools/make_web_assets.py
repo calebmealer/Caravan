@@ -273,6 +273,218 @@ def make_front():
     save_png(canvas, 'bg_front')
 
 
+# ---- Far scenery: drawn in natural colors; the game adds haze and light ------
+# Each is 512 wide and repeats. The game shows bg_far_california before the
+# Mojave Outpost and bg_far_mojave after it.
+
+def wrap(x):
+    return x % WIDTH
+
+
+def facing(tops, x, reach=3):
+    """How a hillside faces the light (from the upper left): above 0 is lit, below 0 in shadow."""
+    return tops[wrap(x + reach)] - tops[wrap(x - reach)]
+
+
+def smooth_noise(seed, count):
+    """A repeating, gently wandering line of values between -1 and 1."""
+    rng = random.Random(seed)
+    points = [rng.uniform(-1, 1) for _ in range(count)]
+
+    def value(x):
+        position = (x % WIDTH) / WIDTH * count
+        index = int(position)
+        t = position - index
+        t = t * t * (3 - 2 * t)
+        return points[index % count] * (1 - t) + points[(index + 1) % count] * t
+
+    return value
+
+
+def make_ridge():
+    """The farthest mountains: a pale, jagged range right on the horizon."""
+    palette = [(186, 160, 168), (150, 126, 146), (168, 144, 158), (204, 184, 184), (138, 116, 138)]
+    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    base = 124
+    rough = smooth_noise(4, 64)
+    tops = [int(base - (30 + 12 * wave(x, 2, 0.5) + 7 * wave(x, 5, 1.7) + 6 * abs(wave(x, 11, 0.2)) + 3 * rough(x)))
+            for x in range(WIDTH)]
+
+    for x in range(WIDTH):
+        top = tops[x]
+        light = facing(tops, x, 2)
+
+        for y in range(top, base):
+            depth = y - top
+            color = 1 if light > 0 else 5 if light < -3 else 2
+            if light == 0:
+                color = 3
+            if depth < 1 and light >= 0:
+                color = 4
+            # Mist gathers at the foot of the range
+            if depth > 14 and art.dither(x, y, min(16, (depth - 14) // 2 + 2)):
+                color = 3
+            canvas.set(x, y, color)
+
+    save_png(canvas, 'bg_ridge')
+
+
+def make_far_mojave():
+    """Red-rock buttes and spires rising from slopes of fallen rock, lit from the left."""
+    palette = [
+        (240, 176, 112),   # 1 rim light
+        (210, 128, 80),    # 2 lit face
+        (160, 90, 68),     # 3 shadow face
+        (116, 64, 58),     # 4 deep shadow
+        (188, 118, 82),    # 5 talus light
+        (142, 90, 72),     # 6 talus shade
+        (190, 112, 76),    # 7 strata on the lit face
+        (200, 146, 104),   # 8 plain
+        (172, 122, 92),    # 9 plain dark
+        (226, 150, 96),    # 10 talus highlight
+    ]
+    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    rng = random.Random(300)
+    ground = 122
+
+    # (center, top width, top y, where the walls meet the slope)
+    buttes = [(70, 40, 62, 96), (112, 7, 70, 98), (124, 9, 76, 100), (256, 58, 72, 101),
+              (376, 26, 56, 96), (404, 8, 74, 99), (470, 64, 88, 105)]
+
+    for center, width, top, wall_bottom in buttes:
+        edge_noise = [rng.choice((0, 0, 0, 1, 1, 2)) for _ in range(wall_bottom - top + 1)]
+        crown = [rng.choice((0, 0, 0, 0, 1, 2, 3)) for _ in range(width + 8)]
+
+        # Talus: a concave skirt of fallen rock spreading from the base of the walls
+        for y in range(wall_bottom - 4, ground):
+            d = (y - (wall_bottom - 4)) / (ground - wall_bottom + 4)
+            spread = 4 + (d ** 1.6) * (ground - wall_bottom) * 2.4
+            left, right = center - width / 2 - spread, center + width / 2 + spread
+            for x in range(int(left), int(right) + 1):
+                across = (x - left) / max(right - left, 1)
+                color = 5 if across < 0.45 else 6
+                if across < 0.12 and art.dither(x, y, 6):
+                    color = 10
+                if rng.random() < 0.05:
+                    color = 6 if color != 6 else 4
+                canvas.set(wrap(x), y, color)
+
+        # The walls: slightly wider toward the base, rough at the edges
+        for y in range(top, wall_bottom + 1):
+            flare = (y - top) / max(wall_bottom - top, 1) * 3
+            half = width / 2 + flare
+            left = int(center - half) + edge_noise[y - top]
+            right = int(center + half) - edge_noise[(y - top + 3) % len(edge_noise)]
+            for x in range(left, right + 1):
+                across = (x - left) / max(right - left, 1)
+                crown_drop = crown[min(max(x - int(center - width / 2), 0), len(crown) - 1)]
+                if y < top + crown_drop:
+                    continue
+                color = 2 if across < 0.45 else 3 if across < 0.8 else 4
+                if y <= top + crown_drop + 1:
+                    color = 1 if across < 0.6 else 3
+                elif across < 0.45 and (y - top) % 11 == 5 and art.dither(x, y, 10):
+                    color = 7
+                elif across < 0.08:
+                    color = 1
+                canvas.set(wrap(x), y, color)
+
+    # The desert floor between them
+    for x in range(WIDTH):
+        for y in range(ground - 5, ground + 2):
+            if canvas.get(x, y) == 0:
+                canvas.set(x, y, 9 if art.dither(x, y, 5) else 8)
+
+    save_png(canvas, 'bg_far_mojave')
+
+
+def make_far_california():
+    """Dry rolling hills, with the broken skyline of an old city far off."""
+    palette = [
+        (204, 170, 124),   # 1 hill lit
+        (156, 126, 100),   # 2 hill shade
+        (182, 150, 112),   # 3 hill middle
+        (130, 122, 134),   # 4 skyline
+        (108, 102, 118),   # 5 skyline shade
+        (222, 194, 146),   # 6 crest highlight
+        (132, 112, 88),    # 7 scrub
+        (170, 138, 106),   # 8 near hills middle
+        (140, 112, 92),    # 9 near hills shade
+    ]
+    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    rng = random.Random(170)
+    ground = 122
+
+    # A ruined city, far away between the hills
+    for left, width, height in ((250, 10, 34), (262, 8, 26), (272, 14, 44), (288, 7, 30), (297, 12, 38),
+                                (311, 9, 22), (322, 6, 28)):
+        top = ground - 22 - height
+        for x in range(left, left + width):
+            broken = rng.randint(0, 5) if rng.random() < 0.5 else 0
+            for y in range(top + broken, ground):
+                canvas.set(x, y, 5 if x >= left + width - 3 else 4)
+
+    # Two bands of rolling hills, the nearer one darker
+    for band, (base, amp, seed) in enumerate(((104, 14, 1), (113, 8, 2))):
+        rough = smooth_noise(seed, 24)
+        tops = [int(base - amp * (0.55 + 0.45 * wave(x, 3, seed)) - 5 * rough(x) - 2 * wave(x, 17))
+                for x in range(WIDTH)]
+        lit, middle, shade = (1, 3, 2) if band == 0 else (3, 8, 9)
+        for x in range(WIDTH):
+            light = facing(tops, x, 4)
+            for y in range(tops[x], ground):
+                color = lit if light > 1 else shade if light < -1 else middle
+                if y == tops[x] and light >= 0 and band == 0:
+                    color = 6
+                canvas.set(x, y, color)
+
+        # Scattered scrub
+        for _ in range(70 if band == 0 else 50):
+            x = rng.randrange(WIDTH)
+            y = rng.randint(tops[x] + 2, ground - 1)
+            canvas.set(x, y, 7)
+            if rng.random() < 0.5:
+                canvas.set(wrap(x + 1), y, 7)
+
+    save_png(canvas, 'bg_far_california')
+
+
+def make_big_clouds():
+    """Big cumulus clouds: lit tops, soft shaded bellies. Three shapes, 160x56 each."""
+    palette = [(250, 246, 238), (230, 222, 214), (204, 194, 198), (176, 166, 180), (150, 142, 162)]
+    width, height = 160, 56
+    canvas = art.Canvas(width, height * 3, palette)
+    rng = random.Random(11)
+
+    for shape in range(3):
+        oy = shape * height
+        belly = 44
+        puffs = [(80, 34, 58, 12)]
+        for _ in range(9 + shape * 2):
+            cx = rng.randint(34, 126)
+            rx = rng.randint(12, 26)
+            puffs.append((cx, rng.randint(18, 32) - (10 if abs(cx - 80) < 30 else 0), rx, rng.randint(10, 16)))
+
+        for y in range(height):
+            for x in range(width):
+                if y > belly:
+                    continue
+                inside = [p for p in puffs if ((x - p[0]) / p[2]) ** 2 + ((y - p[1]) / p[3]) ** 2 <= 1]
+                if not inside:
+                    continue
+                # Light comes from above: tops of puffs are bright, the underside is shaded
+                cx, cy, rx, ry = min(inside, key=lambda p: p[1] - p[3])
+                within = (y - (cy - ry)) / (2 * ry)
+                shade = within * 0.9 + (y / belly) * 1.6 - (0.25 if x < cx else 0)
+                level = shade * 1.9
+                whole = int(level)
+                if art.dither(x, y, int((level - whole) * 16)):
+                    whole += 1
+                canvas.set(x, oy + y, min(max(whole, 0), 4) + 1)
+
+    save_png(canvas, 'clouds_big')
+
+
 def make_audio():
     os.makedirs(AUDIO_OUT, exist_ok=True)
 
@@ -296,7 +508,10 @@ if __name__ == '__main__':
     for sprite in SPRITES:
         convert_sprite(sprite)
 
-    make_sky()
+    make_ridge()
+    make_far_mojave()
+    make_far_california()
+    make_big_clouds()
     make_mid()
     make_near()
     make_front()

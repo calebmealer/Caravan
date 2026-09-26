@@ -24,3 +24,33 @@ Ideas from reference screenshots of *The Oregon Trail* (2021 remake), saved in
 - **More bars on the crew cards**, like radiation and morale.
 - **Warm, soft light.** Sunset scenes washed in pink and orange, with the caravan in silhouette
   against the sky.
+
+## Light and atmosphere (visual development, pass 1)
+
+From the second set of references (`oregon_trail_wagon_train_valley.webp`,
+`oregon_trail_buttes_golden_haze.jpg`, `oregon_trail_snowy_night_camp.jpg`): the scenes get their
+mood from light, not detail. Distant land fades into the sky, the sun glows through haze, and
+nights are deep blue with a warm pool of firelight.
+
+Done in the phone version (`web/js/lighting.js` holds the colors for each time of day):
+
+- **Aerial perspective.** Each layer of land fades into the haze color by how far away it is.
+- **Sky.** A gradient from overhead to the horizon, big shaded clouds tinted by the light,
+  a glowing sun or moon, stars that fade in at dusk, vultures circling by day.
+- **Golden hours.** Warm light washes the land at dawn and sunset, with light shafts from a low sun
+  and mist lying along the foot of the hills.
+- **Night.** The land darkens to deep blue.
+- **Camp.** Firelight: warm near the fire and falling off into darkness, with smoke curling up.
+- **Regions.** Far scenery changes at the Mojave Outpost: dry California hills with a ruined
+  city give way to red-rock buttes and spires.
+- **Vignette.** Darkened edges, like a lens, which also keep the HUD readable.
+
+## Ideas for the next passes
+
+- **Nearer layers.** The ruins and road layers are still the old flat art: warmer, richer
+  ruins, Joshua trees and creosote in the Mojave, more varied roadside detail.
+- **Foreground framing.** Dark silhouettes (rocks, a Joshua tree, a wrecked car) sliding past
+  in front, like the wolves framing the night camp.
+- **Characters and wagon.** Bigger, more detailed sprites, rim light on the side facing the sun,
+  long shadows at sunset.
+- **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
