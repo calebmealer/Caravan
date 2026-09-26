@@ -45,12 +45,24 @@ Done in the phone version (`web/js/lighting.js` holds the colors for each time o
   city give way to red-rock buttes and spires.
 - **Vignette.** Darkened edges, like a lens, which also keep the HUD readable.
 
+## Nearer scenery and framing (visual development, pass 2)
+
+Drawn by `tools/make_scenery.py`.
+
+- **California roadside:** ruined concrete buildings with lit fronts, shaded sides, empty
+  windows and rebar, faded billboards, a rusted pylon, dead trees, dry scrub, and a bent
+  guardrail along the road.
+- **Mojave roadside:** Joshua trees, boulder piles, a water tower, a ruined gas station, and
+  telephone poles with sagging wires; creosote and more Joshua trees right beside the road.
+- **The road itself:** cracked asphalt with tar patches, faded dashes, and Interstate 15 shields.
+- **Framing:** every several seconds a dark shape slides past close in front (boulders, a Joshua
+  tree, a dead tree, a wrecked car, a leaning sign), drawn at double size. At camp, boulders
+  and a dead tree frame the edges of the scene.
+
 ## Ideas for the next passes
 
-- **Nearer layers.** The ruins and road layers are still the old flat art: warmer, richer
-  ruins, Joshua trees and creosote in the Mojave, more varied roadside detail.
-- **Foreground framing.** Dark silhouettes (rocks, a Joshua tree, a wrecked car) sliding past
-  in front, like the wolves framing the night camp.
 - **Characters and wagon.** Bigger, more detailed sprites, rim light on the side facing the sun,
   long shadows at sunset.
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
+- **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
+  shadow would help.

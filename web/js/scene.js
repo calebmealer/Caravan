@@ -60,6 +60,19 @@ const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak
 const FIRE_LIGHT = { x: CAMP_FIRE.x + 16, y: CAMP_FIRE.y + 20 };
 const NIGHT_SHADE = [6, 8, 26];
 
+// Dark shapes that slide past in front (frames in framing.png, drawn at double
+// size so they feel close): which frames each region uses, how tall each is,
+// and how fast they pass
+const FRAMING = { california: [0, 2, 3, 4, 5, 4, 0], mojave: [0, 1, 3, 4, 1, 0, 4] };
+const FRAMING_WIDTH = 112;
+const FRAMING_HEIGHT = 128;
+const FRAMING_SCALE = 2;
+const FRAMING_SPEED = 170;
+const FRAMING_SINK = [34, 30, 26, 28, 34, 30];     // how far each sits below the bottom edge
+
+// Fixed framing at camp: frame, x
+const CAMP_FRAMING = [[0, -70], [2, 340]];
+
 // Vultures circling far off: center x, center y, radius, speed
 const BIRDS = [[300, 36, 22, 0.5], [318, 44, 14, -0.7]];
 
@@ -85,6 +98,8 @@ export class Scene {
         this.sparks = [0, 1, 2, 3, 4].map((index) => ({ y: CAMP_FIRE.y + 8 - index * 9, x: 0 }));
         this.clouds = CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x, y, shape, speed }));
         this.smoke = [];
+        this.framing = this.camp ? CAMP_FRAMING.map(([frame, x]) => ({ frame, x })) : [];
+        this.framingWait = randRange(20, 60) / 10;
         this.smokeWait = 0;
         this.layer = document.createElement('canvas');
         this.layer.width = WIDTH;
@@ -240,7 +255,10 @@ export class Scene {
             }
         }
 
-        this.far = state.miles >= rules.mojaveMile ? 'bg_far_mojave' : 'bg_far_california';
+        this.region = state.miles >= rules.mojaveMile ? 'mojave' : 'california';
+        this.far = 'bg_far_' + this.region;
+        this.mid = 'bg_mid_' + this.region;
+        this.near = 'bg_near_' + this.region;
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
         this.dailyMiles = dailyMiles(state);
@@ -269,6 +287,17 @@ export class Scene {
 
         if (!this.camp && !this.stopped) {
             for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
+
+            // Now and then something passes close in front
+            this.framingWait -= seconds;
+
+            if (this.framingWait <= 0) {
+                this.framingWait = randRange(50, 110) / 10;
+                this.framing.push({ frame: pick(FRAMING[this.region]), x: WIDTH + 4 });
+            }
+
+            for (const shape of this.framing) shape.x -= FRAMING_SPEED * seconds;
+            this.framing = this.framing.filter((shape) => shape.x > -FRAMING_WIDTH * FRAMING_SCALE);
         }
 
         for (const cloud of this.clouds) {
@@ -387,14 +416,16 @@ export class Scene {
         this.drawMist(context, light);
         this.drawGlow(context, sun, light, 0.35);
         this.drawGraded((layer) => {
-            this.drawLayer(layer, 'bg_mid', scroll.mid);
+            this.drawLayer(layer, this.mid, scroll.mid);
             this.drawLandmark(layer);
         }, 0.38, light);
         this.drawGraded((layer) => {
-            this.drawLayer(layer, 'bg_near', scroll.near);
+            this.drawLayer(layer, this.near, scroll.near);
             this.drawCaravan(layer, frame);
         }, 0, light, flicker);
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
+
+        if (this.framing.length) this.drawGraded((layer) => this.drawFraming(layer), 0, light, flicker, 0.6);
 
         if (this.camp) this.drawFire(context, frame, flicker);
 
@@ -475,6 +506,20 @@ export class Scene {
 
         layer.globalCompositeOperation = 'source-over';
         this.context.drawImage(this.layer, 0, 0);
+    }
+
+    drawFraming(context) {
+        const image = images.framing;
+
+        if (!image || !image.complete) return;
+
+        for (const shape of this.framing) {
+            const width = FRAMING_WIDTH * FRAMING_SCALE;
+            const height = FRAMING_HEIGHT * FRAMING_SCALE;
+            const y = HEIGHT + FRAMING_SINK[shape.frame] - height;
+            context.drawImage(image, 0, shape.frame * FRAMING_HEIGHT, FRAMING_WIDTH, FRAMING_HEIGHT,
+                Math.round(shape.x), y, width, height);
+        }
     }
 
     // Darkened edges, like an old lens, which also help the HUD text stand out
