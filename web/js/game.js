@@ -681,6 +681,11 @@ export async function run() {
         const choice = await title();
         let state = choice === true ? await save.load() : null;
 
+        // A journey saved before a stop was added might already be past it
+        while (state && state.nextLandmark < landmarks.length - 1 && landmarks[state.nextLandmark].mile < state.miles) {
+            ++state.nextLandmark;
+        }
+
         if (choice === 'shortcut') {
             const shortcut = shortcutCaravan();
             state = shortcut.state;

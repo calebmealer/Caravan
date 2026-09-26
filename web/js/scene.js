@@ -74,6 +74,7 @@ const LANDMARK_HD = {
     4: { name: 'landmark_outpost', width: 240, height: 256, arrival: 0.7 },
     6: { name: 'landmark_sloan', width: 240, height: 256, arrival: 0.7, lights: 'landmark_sloan_lights' },
     8: { name: 'landmark_goodsprings', width: 240, height: 256, arrival: 0.7, lights: 'landmark_goodsprings_lights' },
+    9: { name: 'landmark_novac', width: 240, height: 256, arrival: 0.74, lights: 'landmark_novac_lights' },
     5: { name: 'landmark_primm', width: 240, height: 256, arrival: 0.7, lights: 'landmark_primm_lights' },
 };
 

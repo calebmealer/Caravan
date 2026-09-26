@@ -5,6 +5,8 @@ web/assets/img/. These replace the older landmark art for their stops:
     landmark_outpost.png   240x256: the two statues at the Mojave Outpost, an NCR
                            Ranger and a cowboy shaking hands, built from rusted
                            scrap-metal plates
+    landmark_novac.png     240x256: Dinky the Dinosaur leaning on the MOTEL sign,
+                           the motel, the water tower, and the NO VAC sign
 
 The game draws them at half size when you arrive, smaller farther away. Run it
 from the project folder:
@@ -337,17 +339,18 @@ LETTERS = {
     'H': ['101', '101', '111', '101', '101'], 'L': ['100', '100', '100', '100', '111'],
     'U': ['101', '101', '101', '101', '111'], 'W': ['101', '101', '111', '111', '101'],
     'A': ['010', '101', '111', '101', '101'], 'R': ['110', '101', '110', '101', '101'],
+    'C': ['011', '100', '100', '100', '011'], 'M': ['101', '111', '111', '101', '101'],
     ' ': ['000'] * 5,
 }
 
 
-def letters(draw, x, y, words, color):
+def letters(draw, x, y, words, color, size=1):
     for letter in words:
         for row, line in enumerate(LETTERS[letter]):
             for col, bit in enumerate(line):
                 if bit == '1':
-                    draw.point((x + col, y + row), fill=color)
-        x += 4
+                    draw.rectangle((x + col * size, y + row * size, x + col * size + size - 1, y + row * size + size - 1), fill=color)
+        x += 4 * size
 
 
 def catmull_rom(points, steps=24):
@@ -1153,6 +1156,185 @@ def make_goodsprings():
     glow.save(os.path.join(IMG_OUT, 'landmark_goodsprings_lights.png'))
 
 
+# ---- Novac: Dinky the Dinosaur and the motel ------------------------------------------------------
+
+def shade_shape(image, mask, colors, rng, light=3, dark=6, speckle=None):
+    """Fills a shape with a lit left edge, a shaded right side, and a few specks."""
+    lit, mid, shade, deep = colors
+    px, mk = image.load(), mask.load()
+    width, height = mask.size
+    for y in range(height):
+        for x in range(width):
+            if not mk[x, y]:
+                continue
+            color = mid
+            if x + dark >= width or not mk[x + dark, y]:
+                color = shade
+            if x + 2 >= width or not mk[x + 2, y]:
+                color = deep
+            if x - light < 0 or not mk[x - light, y] or y - 2 < 0 or not mk[x, y - 2]:
+                color = lit
+            if speckle and rng.random() < speckle[1]:
+                color = speckle[0]
+            px[x, y] = color
+
+
+def make_novac():
+    width, height = 240, 256
+    base = 250
+    rng = random.Random(322)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    wall, wall_lit, wall_shade = (206, 186, 150, 255), (226, 208, 172, 255), (164, 146, 118, 255)
+    roof, roof_dark = (132, 72, 52, 255), (98, 52, 40, 255)
+    door = (70, 108, 104, 255)
+    window, window_lit = (60, 50, 46, 255), (255, 206, 130, 255)
+
+    # The water tower behind the motel
+    tx = 44
+    for x0, x1 in ((tx - 9, tx - 12), (tx + 9, tx + 12)):
+        draw.line([(x0, 150), (x1, 204)], fill=(90, 86, 84, 255), width=2)
+    draw.line([(tx - 10, 176), (tx + 10, 176)], fill=(90, 86, 84, 255))
+    draw.ellipse((tx - 16, 122, tx + 16, 136), fill=(150, 156, 150, 255))
+    draw.rectangle((tx - 16, 128, tx + 16, 152), fill=(150, 156, 150, 255))
+    draw.rectangle((tx + 6, 128, tx + 16, 152), fill=(116, 120, 116, 255))
+    draw.rectangle((tx - 16, 128, tx - 13, 152), fill=(184, 190, 184, 255))
+    draw.ellipse((tx - 16, 146, tx + 16, 158), fill=(116, 120, 116, 255))
+    draw.polygon([(tx - 17, 128), (tx, 116), (tx + 17, 128)], fill=(126, 130, 126, 255))
+
+    # The motel: two floors of rooms with a walkway, left and right of Dinky
+    for left, right, top in ((6, 118, 196), (178, 236, 206)):
+        draw.polygon([(left - 3, top), (right + 3, top), (right, top - 7), (left, top - 7)], fill=roof)
+        draw.rectangle((left, top, right, base), fill=wall)
+        draw.rectangle((left, top, left + 1, base), fill=wall_lit)
+        draw.rectangle((left - 2, top + 22, right + 2, top + 24), fill=roof_dark)
+        draw.line([(left - 2, top + 21), (right + 2, top + 21)], fill=(110, 104, 98, 255))
+        for x in range(left + 6, right - 6, 14):
+            for floor in (0, 1):
+                y = top + 6 + floor * 24
+                draw.rectangle((x, y, x + 4, y + 12), fill=door)
+                draw.rectangle((x + 6, y + 3, x + 10, y + 8), fill=window)
+                if rng.random() < 0.45:
+                    lights.rectangle((x + 6, y + 3, x + 10, y + 8), fill=window_lit)
+        draw.rectangle((right - 8, top, right, base), fill=wall_shade)
+
+    # Dinky: a big green concrete T. rex standing upright, mouth open
+    mask = Image.new('1', (width, height), 0)
+    shape = ImageDraw.Draw(mask)
+    shape.polygon([(122, 176), (98, 214), (70, 238), (46, 249), (74, 248), (110, 234), (140, 214)], fill=1)       # tail
+    shape.polygon([(150, 62), (134, 104), (122, 160), (124, 204), (176, 206), (186, 150), (182, 100), (186, 80)], fill=1)  # body
+    shape.polygon([(146, 46), (164, 30), (196, 30), (216, 38), (222, 48), (214, 56), (186, 60), (212, 66), (214, 74),
+                   (204, 82), (178, 84), (164, 94), (148, 72)], fill=1)                                            # head
+    shape.ellipse((116, 168, 156, 222), fill=1)            # far thigh
+    shape.polygon([(122, 208), (146, 208), (148, 244), (126, 244)], fill=1)
+    shape.ellipse((150, 172, 190, 226), fill=1)            # near thigh
+    shape.polygon([(160, 210), (184, 210), (186, 244), (162, 244)], fill=1)
+    shape.polygon([(120, 242), (152, 242), (156, 250), (116, 250)], fill=1)  # feet
+    shape.polygon([(156, 242), (190, 242), (196, 250), (152, 250)], fill=1)
+    arm = [(178, 118), (194, 124), (204, 120)]
+    for i in range(len(arm) - 1):
+        shape.line([arm[i], arm[i + 1]], fill=1, width=6)
+    green = ((164, 206, 86, 255), (118, 170, 62, 255), (80, 124, 48, 255), (52, 86, 38, 255))
+    dino = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    shade_shape(dino, mask, green, rng, light=3, dark=12, speckle=((104, 90, 52, 255), 0.02))
+    ddraw = ImageDraw.Draw(dino)
+
+    # The pale belly and throat
+    belly = Image.new('1', (width, height), 0)
+    ImageDraw.Draw(belly).polygon([(164, 90), (182, 98), (184, 150), (180, 180), (166, 184), (160, 150), (166, 110)], fill=1)
+    belly_px = belly.load()
+    dpx = dino.load()
+    for y in range(height):
+        for x in range(width):
+            if belly_px[x, y]:
+                edge = not belly_px[min(x + 4, width - 1), y]
+                dpx[x, y] = (176, 168, 138, 255) if edge else (214, 206, 172, 255) if (x + y) % 9 else (190, 182, 150, 255)
+    for y in range(106, 180, 8):
+        ddraw.line([(162, y), (182, y + 1)], fill=(186, 178, 146, 255))
+
+    # Separate the legs and thighs with darker lines
+    # Round thighs: shaded underneath and behind, a highlight on top
+    ddraw.chord((150, 172, 190, 226), 20, 200, fill=green[2])
+    ddraw.chord((154, 176, 186, 222), 30, 180, fill=green[1])
+    ddraw.arc((150, 172, 190, 226), 110, 250, fill=green[3])
+    ddraw.arc((153, 176, 184, 200), 200, 300, fill=green[0])
+    ddraw.chord((116, 168, 156, 222), 20, 200, fill=green[3])
+    ddraw.arc((119, 172, 150, 196), 200, 300, fill=green[1])
+    # Weathered concrete: rusty stains and chipped paint
+    for _ in range(34):
+        x, y = rng.randint(120, 214), rng.randint(34, 246)
+        if mask.getpixel((x, y)) and not belly.getpixel((x, y)):
+            w, h = rng.randint(1, 4), rng.randint(2, 6)
+            ddraw.ellipse((x, y, x + w, y + h), fill=rng.choice(((124, 98, 54, 255), (96, 80, 46, 255), (140, 120, 70, 255))))
+    # The lower jaw and the neck folds
+    ddraw.line([(186, 64), (204, 82)], fill=green[3])
+    for y in (90, 96):
+        ddraw.arc((150, y - 8, 180, y + 4), 20, 120, fill=green[2])
+    for cx in (124, 132, 140, 160, 168, 176, 188):
+        ddraw.polygon([(cx, 250), (cx + 3, 246), (cx + 6, 250)], fill=(226, 220, 196, 255))   # claws
+
+    # The open mouth: dark red inside, a row of teeth top and bottom
+    ddraw.polygon([(186, 58), (214, 54), (222, 50), (214, 66), (186, 62)], fill=(120, 36, 36, 255))
+    ddraw.polygon([(188, 60), (212, 64), (208, 70), (190, 64)], fill=(170, 70, 64, 255))
+    for x in range(190, 218, 4):
+        ddraw.polygon([(x, 55 - (x - 190) // 7), (x + 2, 59 - (x - 190) // 7), (x + 3, 55 - (x - 190) // 7)], fill=(240, 236, 216, 255))
+    for x in range(192, 212, 4):
+        ddraw.polygon([(x, 66), (x + 2, 62), (x + 3, 66)], fill=(240, 236, 216, 255))
+    # Eye with a heavy brow, nostril, and scaly ridges
+    ddraw.line([(172, 38), (184, 36)], fill=green[3], width=2)
+    ddraw.rectangle((176, 40, 180, 43), fill=(250, 226, 120, 255))
+    ddraw.rectangle((178, 41, 179, 43), fill=(30, 24, 22, 255))
+    ddraw.rectangle((212, 42, 214, 43), fill=green[3])
+    for y in range(64, 160, 10):
+        x = 150 - (y - 64) * 0.2
+        ddraw.point((x, y), fill=green[0])
+        ddraw.point((x + 1, y + 1), fill=green[0])
+    image.alpha_composite(dino)
+
+    # The MOTEL sign Dinky leans on: tall, green, with an orange border
+    sx, top = 204, 96
+    draw.rectangle((sx - 1, top, sx + 13, base), fill=(64, 58, 56, 255))
+    draw.rectangle((sx + 1, top + 4, sx + 11, 232), fill=(210, 106, 50, 255))
+    draw.rectangle((sx + 3, top + 6, sx + 9, 230), fill=(70, 128, 70, 255))
+    draw.rectangle((sx + 1, top - 10, sx + 11, top + 4), fill=(210, 106, 50, 255))
+    for i, letter in enumerate('MOTEL'):
+        letters(draw, sx + 3, top + 14 + i * 16, letter, (240, 220, 150, 255), 2)
+        letters(lights, sx + 3, top + 14 + i * 16, letter, (255, 150, 70, 255), 2)
+    for y in range(top + 8, 230, 6):
+        lights.point((sx + 2, y), fill=(255, 210, 120, 255))
+        lights.point((sx + 10, y), fill=(255, 210, 120, 255))
+    # Dinky's hand wrapped round the sign
+    draw.ellipse((sx - 4, 116, sx + 4, 126), fill=green[1])
+    draw.point((sx + 3, 119), fill=green[3])
+
+    # The NOVAC sign out front: a bent arrow full of bulbs, over the name
+    ax, ay = 14, 180
+    draw.rectangle((ax + 20, ay + 26, ax + 22, base), fill=(64, 58, 56, 255))
+    draw.rectangle((ax + 40, ay + 26, ax + 42, base), fill=(64, 58, 56, 255))
+    arrow = [(ax, ay + 6), (ax + 50, ay + 6), (ax + 50, ay), (ax + 64, ay + 10), (ax + 50, ay + 20), (ax + 50, ay + 14), (ax + 8, ay + 14)]
+    draw.polygon(arrow, fill=(196, 62, 46, 255))
+    draw.line(arrow[:2], fill=(232, 110, 84, 255))
+    for x in range(ax + 4, ax + 50, 5):
+        lights.point((x, ay + 10), fill=(255, 226, 150, 255))
+        draw.point((x, ay + 10), fill=(250, 214, 150, 255))
+    draw.rectangle((ax + 6, ay + 16, ax + 56, ay + 28), fill=(236, 196, 70, 255))
+    draw.rectangle((ax + 6, ay + 26, ax + 56, ay + 28), fill=(190, 150, 50, 255))
+    letters(draw, ax + 10, ay + 18, 'NO VAC', (110, 50, 40, 255))
+    letters(lights, ax + 10, ay + 18, 'NO VAC', (255, 120, 80, 255))
+    draw.rectangle((ax + 56, ay + 20, ax + 66, ay + 28), fill=(234, 234, 226, 255))
+    letters(draw, ax + 57, ay + 22, 'TV', (60, 60, 150, 255))
+
+    ground_patch(draw, rng, 120, 112, base - 2, height - 1, ((190, 180, 160, 255), (160, 150, 134, 255)))
+
+    outline(image, (0, 0, width, height))
+    feather([image, glow], 196)
+    image.save(os.path.join(IMG_OUT, 'landmark_novac.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_novac_lights.png'))
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_outpost_statues()
@@ -1163,4 +1345,5 @@ if __name__ == '__main__':
     make_hub()
     make_sloan()
     make_goodsprings()
+    make_novac()
     print('Landmark art written to web/assets/img/')

@@ -9,7 +9,7 @@ const IMAGES = [
     'landmark_outpost', 'landmark_baker', 'landmark_baker_lights', 'landmark_primm', 'landmark_primm_lights',
     'landmark_necropolis', 'landmark_necropolis_lights',
     'landmark_shady_sands', 'landmark_shady_sands_lights', 'landmark_hub', 'landmark_hub_lights',
-    'landmark_sloan', 'landmark_sloan_lights', 'landmark_goodsprings', 'landmark_goodsprings_lights',
+    'landmark_sloan', 'landmark_sloan_lights', 'landmark_goodsprings', 'landmark_goodsprings_lights', 'landmark_novac', 'landmark_novac_lights',
 ];
 
 export const images = {};

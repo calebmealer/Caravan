@@ -488,8 +488,9 @@ BRAHMIN_FRAMES = 6        # 0-3 walking, 4 grazing, 5 standing
 
 def draw_brahmin(image, oy, pose, step=0):
     draw = ImageDraw.Draw(image)
-    hide, hide_lit, hide_shade = (184, 144, 106), (208, 170, 128), (138, 102, 76)
-    spot = (150, 104, 88)
+    # Mojave red, like the brahmin in New Vegas
+    hide, hide_lit, hide_shade = (176, 66, 46), (204, 96, 64), (124, 44, 36)
+    spot = (140, 50, 38)
     hoof = (58, 46, 40)
     horn, horn_shade = (232, 218, 188), (180, 164, 136)
     ground = oy + 62
@@ -508,15 +509,17 @@ def draw_brahmin(image, oy, pose, step=0):
     # Tail with a tuft
     swish = (0, 1, 0, -1)[step] if pose == 'walk' else 0
     thick_line(draw, [(10, oy + 26), (6 + swish, oy + 36), (7 + swish, oy + 44)], hide_shade, 2)
-    draw.ellipse((4 + swish, oy + 43, 10 + swish, oy + 49), fill=rgba((96, 70, 54)))
+    draw.ellipse((4 + swish, oy + 43, 10 + swish, oy + 49), fill=rgba((52, 34, 32)))
 
     # Body: a heavy barrel with a hump over the shoulders
     draw.ellipse((8, oy + 20, 64, oy + 48), fill=rgba(hide))
     draw.ellipse((42, oy + 16, 66, oy + 42), fill=rgba(hide))
     draw.ellipse((12, oy + 21, 58, oy + 32), fill=rgba(hide_lit))
     draw.chord((8, oy + 30, 64, oy + 50), 0, 180, fill=rgba(hide_shade))
-    for x, y, w, h in ((20, 26, 9, 6), (36, 36, 8, 5), (50, 24, 6, 5), (14, 36, 6, 4)):
-        draw.ellipse((x, oy + y, x + w, oy + y + h), fill=rgba(spot))
+    # Ribs showing through the hide
+    for x in (40, 45, 50):
+        draw.line([(x, oy + 30), (x - 2, oy + 42)], fill=rgba(spot))
+    draw.ellipse((12, oy + 24, 20, oy + 29), fill=rgba(spot))
 
     # Pack saddle: canvas bags over the back, held by a strap
     draw.rectangle((24, oy + 16, 42, oy + 20), fill=rgba((110, 84, 60)))
@@ -536,7 +539,7 @@ def draw_brahmin(image, oy, pose, step=0):
         bob = (0, -1, 0, 1)[step] if pose == 'walk' else 0
         hy += bob * (1 if far else -1)
         color = hide_shade if far else hide
-        muzzle = (150, 112, 98) if far else (200, 156, 134)
+        muzzle = (170, 98, 96) if far else (222, 138, 128)
         thick_line(draw, [(nx, ny), (hx - 2, hy + 1)], color, 8)
         # Head, with a long muzzle pointing forward and down
         draw.ellipse((hx - 6, hy - 6, hx + 5, hy + 5), fill=rgba(color))
@@ -549,6 +552,9 @@ def draw_brahmin(image, oy, pose, step=0):
         horn_color = horn_shade if far else horn
         draw.line([(hx - 2, hy - 5), (hx - 3, hy - 9), (hx, hy - 12)], fill=rgba(horn_color), width=2)
         draw.point((hx + 1, hy - 12), fill=rgba(horn_color))
+        # A dark tuft of hair on top of the head
+        tuft = (46, 30, 30) if far else (66, 42, 40)
+        draw.ellipse((hx - 6, hy - 8, hx - 1, hy - 4), fill=rgba(tuft))
 
     # The yoke across the necks
     draw.rectangle((54, oy + 18, 58, oy + 34), fill=rgba((96, 66, 44)))

@@ -196,9 +196,17 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   Mr. Handy now shows up for the Mr. Handy event and the deathclaw for Big Trouble; the
   Securitron scene is ready for a Vegas event.
 
+## Red brahmin and Novac
+
+- The brahmin are now Mojave red, like New Vegas's: rusty hide, ribs showing, pink muzzles, and a
+  dark tuft between the horns.
+- **Novac** is a new town at mile 322, between the Mojave Outpost and Primm. Dinky the Dinosaur
+  stands over the motel, leaning on the MOTEL sign, with the water tower behind and the NO VAC
+  arrow out front. At night the sign, the arrow's bulbs, and a few motel windows light up.
+- Saved games already past mile 322 skip straight on to Primm.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
-- **From the new references:** a red two-headed brahmin, and Novac's dinosaur as a landmark.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
   shadow would help.

@@ -65,6 +65,15 @@ export const landmarks = [
         goods: [14, 60, 15, 26, 20],
     },
     {
+        name: "Novac",
+        mile: 322,
+        town: true,
+        art: 9,
+        arrival: "You smell Novac before you see it: hot tar and motel bleach. Then Dinky the Dinosaur rises over the rooftops, green and grinning, leaning on the MOTEL sign like he owns the place.\n\nThe sign out front used to say NO VACANCY. Now it just says NO VAC, and the town took the name. There's a gift shop in Dinky's belly, and a sniper in his mouth.",
+        supplies: 130,
+        goods: [16, 58, 18, 30, 22],
+    },
+    {
         name: "Primm",
         mile: 345,
         town: true,
