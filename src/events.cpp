@@ -5,6 +5,7 @@
 
 #include "caravan.h"
 #include "crew.h"
+#include "sound.h"
 #include "game_text.h"
 #include "trail_data.h"
 #include "ui.h"
@@ -437,6 +438,7 @@ void run_event(ui::screen& screen, caravan& state, bn::random& random, int index
 
     state.event_seen[index] = true;
     state.event_gap[index] = rules::event_repeat_gap;
+    sound::alert();
 
     // The crew member this event happens to, if it names anyone with {name}
     int victim = crew::pick_victim(state, random);
@@ -483,6 +485,22 @@ void run_event(ui::screen& screen, caravan& state, bn::random& random, int index
 
     summary_text summary;
     apply_effects(state, random, outcome.effects, victim, summary);
+
+    // Gunfire if bullets were spent, the Geiger counter if anyone took rads
+    for(const events::amount& effect : outcome.effects)
+    {
+        if(effect.which == events::stat::ammo && effect.value < 0)
+        {
+            sound::gunshot();
+            break;
+        }
+
+        if(effect.which == events::stat::rads && effect.value > 0)
+        {
+            sound::geiger();
+            break;
+        }
+    }
 
     if(! summary.empty())
     {

@@ -166,7 +166,7 @@ int travel_scene::card_x(int member)
     return -96 + (member * 48);
 }
 
-travel_scene::travel_scene(const caravan& state) :
+travel_scene::travel_scene(const caravan& state, bool title) :
     _sky(bn::regular_bg_items::bg_sky.create_bg(sky_x, bg_y)),
     _mid(bn::regular_bg_items::bg_mid.create_bg(mid_x, bg_y)),
     _near(bn::regular_bg_items::bg_near.create_bg(near_x, bg_y)),
@@ -176,6 +176,8 @@ travel_scene::travel_scene(const caravan& state) :
     _sun(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3)),
     _moon(make_sprite(bn::sprite_items::sun_moon, 0, -60, 10, 3))
 {
+    _title = title;
+    _sky_icon.set_visible(! title);
     _moon.set_tiles(bn::sprite_items::sun_moon.tiles_item(), 1);
 
     for(const auto& position : star_positions)
@@ -215,7 +217,11 @@ void travel_scene::new_day(const caravan& state, bn::random& random)
     bool mojave = state.miles >= rules::mojave_mile;
     int roll = random.get_int(100);
 
-    if(roll < (mojave ? rules::dust_chance_mojave : rules::dust_chance_california))
+    if(_title)
+    {
+        _weather = weather::clear;
+    }
+    else if(roll < (mojave ? rules::dust_chance_mojave : rules::dust_chance_california))
     {
         _weather = weather::dust;
     }
@@ -268,7 +274,13 @@ void travel_scene::_build_caravan(const caravan& state)
         const crew_member& person = state.crew[member];
         bn::sprite_ptr& bar = _health_bars[member];
 
-        if(person.alive)
+        if(person.alive && _title)
+        {
+            _crew.push_back(make_sprite(bn::sprite_items::crew, crew_x[member], crew_y, crew_z));
+            _crew_members.push_back(member);
+            bar.set_visible(false);
+        }
+        else if(person.alive)
         {
             _crew.push_back(make_sprite(bn::sprite_items::crew, crew_x[member], crew_y, crew_z));
             _crew.back().set_tiles(bn::sprite_items::crew.tiles_item(), member * crew_frames);

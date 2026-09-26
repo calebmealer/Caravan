@@ -5,6 +5,7 @@
 
 #include "game_text.h"
 #include "ui.h"
+#include "sound.h"
 
 namespace crew
 {
@@ -442,6 +443,7 @@ void announce_deaths(ui::screen& screen, caravan& state, bn::random& random)
         append_with_name(body, death_text(member.cause), members[index].name);
         body.append("\n\n");
         append_with_name(body, burials[random.get_int(burial_count)], members[index].name);
+        sound::toll();
         screen.show_pages(death_heading, body);
     }
 }

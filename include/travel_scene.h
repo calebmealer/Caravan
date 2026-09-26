@@ -24,7 +24,8 @@ class travel_scene
 {
 
 public:
-    explicit travel_scene(const caravan& state);
+    // `title` is for the title screen: no HUD pieces and always clear weather.
+    explicit travel_scene(const caravan& state, bool title = false);
 
     // Where each crew member's card sits along the bottom of the screen.
     static int card_x(int member);
@@ -65,6 +66,7 @@ private:
     int _miles_left = 0;            // to the next stop, at the start of the day
     int _daily_miles = 0;           // roughly how far the caravan goes in a day
     weather _weather = weather::clear;
+    bool _title = false;
     int _frame = 0;
 
     void _build_caravan(const caravan& state);

@@ -13,7 +13,8 @@
 namespace scenes
 {
 
-void title(ui::screen& screen, bn::random& random);
+// The title screen. Returns true if the player chose to continue a saved journey.
+bool title(ui::screen& screen, bn::random& random, bool can_continue);
 
 void intro(ui::screen& screen);
 

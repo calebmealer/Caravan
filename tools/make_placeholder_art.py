@@ -831,6 +831,83 @@ def make_dust():
     canvas.save('dust', '{\n    "type": "sprite",\n    "height": 8\n}\n')
 
 
+# ---- Title logo -------------------------------------------------------------
+# Drawn in our own chunky lettering (not the official Fallout logo), cut into
+# 32x32 sprites: 6 across and 2 down, stored top to bottom.
+
+LOGO_PALETTE = [
+    (24, 16, 16),       # 1 outline
+    (248, 240, 208),    # 2 metal highlight
+    (216, 200, 160),    # 3 metal
+    (168, 144, 104),    # 4 metal shade
+    (112, 88, 64),      # 5 metal dark
+    (70, 255, 110),     # 6 Pip-Boy green
+    (40, 150, 70),      # 7 green dark
+]
+
+LOGO_GLYPHS = {
+    'F': ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+    'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+    'L': ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+    'O': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    'U': ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+    'T': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+    'C': ['.####', '#....', '#....', '#....', '#....', '#....', '.####'],
+    'R': ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+    'V': ['#...#', '#...#', '#...#', '#...#', '.#.#.', '.#.#.', '..#..'],
+    'N': ['#...#', '##..#', '#.#.#', '#.#.#', '#..##', '#...#', '#...#'],
+    'I': ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+    ' ': ['...', '...', '...', '...', '...', '...', '...'],
+}
+
+
+def draw_logo_text(canvas, text, x, y, scale, spacing, colors):
+    for letter in text:
+        glyph = LOGO_GLYPHS[letter]
+
+        for row, pattern in enumerate(glyph):
+            for column, pixel in enumerate(pattern):
+                if pixel == '#':
+                    for dy in range(scale):
+                        # Metal shading: bright on top, darker toward the bottom
+                        shade = colors[min((row * scale + dy) * len(colors) // (7 * scale), len(colors) - 1)]
+                        canvas.rect(x + column * scale, y + row * scale + dy,
+                                    x + column * scale + scale - 1, y + row * scale + dy, shade)
+
+        x += len(glyph[0]) * scale + spacing
+
+    return x
+
+
+def make_logo():
+    width, height = 192, 64
+    logo = Canvas(width, height, LOGO_PALETTE)
+
+    # "FALLOUT": 7 letters, 5 wide at scale 4 with 3 pixels between = 158 pixels
+    draw_logo_text(logo, 'FALLOUT', (width - 158) // 2, 2, 4, 3, [2, 3, 3, 4, 4, 5])
+
+    # "CARAVAN TRAIL" at scale 2
+    text_width = sum(len(LOGO_GLYPHS[letter][0]) * 2 + 2 for letter in 'CARAVAN TRAIL') - 2
+    draw_logo_text(logo, 'CARAVAN TRAIL', (width - text_width) // 2, 40, 2, 2, [6, 6, 7])
+    logo.rect(8, 36, width - 9, 36, 7)
+    logo.rect(8, 57, width - 9, 57, 7)
+    logo.outline(1)
+
+    # Cut into 32x32 sprites, left to right, then the second row
+    columns, rows = width // 32, height // 32
+    sheet = Canvas(32, 32 * columns * rows, LOGO_PALETTE)
+
+    for row in range(rows):
+        for column in range(columns):
+            index = row * columns + column
+
+            for y in range(32):
+                for x in range(32):
+                    sheet.set(x, index * 32 + y, logo.get(column * 32 + x, row * 32 + y))
+
+    sheet.save('logo', '{\n    "type": "sprite",\n    "height": 32\n}\n')
+
+
 if __name__ == '__main__':
     make_sky()
     make_mid()
@@ -846,4 +923,5 @@ if __name__ == '__main__':
     make_sun_moon()
     make_star()
     make_clouds()
+    make_logo()
     print('Placeholder art written to graphics/')

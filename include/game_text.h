@@ -17,10 +17,9 @@ namespace text
 
 // ---- Title screen ---------------------------------------------------------
 
-constexpr const char* title_line_1 = "FALLOUT";
-constexpr const char* title_line_2 = "CARAVAN TRAIL";
-constexpr const char* title_tagline = "Buy low. Sell high. Don't die.";
-constexpr const char* title_prompt = "PRESS START";
+// The logo itself is a picture: graphics/logo.bmp
+constexpr const char* title_continue = "Continue journey";
+constexpr const char* title_new = "New journey";
 constexpr const char* title_footer = "Fan project - not for sale";
 
 // ---- Intro (one entry per screen: a heading, then the body) ---------------

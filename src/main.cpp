@@ -10,6 +10,7 @@
 #include "bn_bg_palettes.h"
 
 #include "scenes.h"
+#include "save.h"
 
 int main()
 {
@@ -23,14 +24,20 @@ int main()
 
     while(true)
     {
-        scenes::title(screen, random);
-        scenes::intro(screen);
-
         caravan state;
-        scenes::traits(screen, state);
-        scenes::town(screen, state, 0, true);
+        bool resume = scenes::title(screen, random, save::exists()) && save::load(state);
+
+        if(! resume)
+        {
+            scenes::intro(screen);
+            scenes::traits(screen, state);
+            scenes::town(screen, state, 0, true);
+        }
 
         outcome result = scenes::trail(screen, state, random);
+
+        // The journey is over, one way or another: no continuing from here
+        save::erase();
         scenes::ending(screen, state, result);
     }
 }

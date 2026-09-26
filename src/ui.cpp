@@ -6,6 +6,7 @@
 #include "pipboy_fonts.h"
 #include "pipboy_small_fonts.h"
 #include "game_text.h"
+#include "sound.h"
 
 namespace ui
 {
@@ -261,6 +262,8 @@ void screen::show_pages(const bn::string_view& heading, const bn::string_view& b
         {
             bn::core::update();
         }
+
+        sound::blip();
     }
 
     clear();
@@ -317,6 +320,7 @@ int screen::choose(const bn::string_view& heading, bn::span<const char* const> o
 
         if(bn::keypad::a_pressed())
         {
+            sound::select();
             clear();
             return selected;
         }
@@ -348,6 +352,7 @@ int move_selection(int selected, int count)
         return selected;
     }
 
+    sound::blip();
     return (selected + direction + count) % count;
 }
 

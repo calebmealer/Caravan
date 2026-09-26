@@ -8,6 +8,7 @@
 #include "bn_keypad.h"
 
 #include "crew.h"
+#include "sound.h"
 #include "game_text.h"
 #include "store_data.h"
 #include "trail_data.h"
@@ -132,6 +133,7 @@ namespace
                     amount += item.bundle;
                     bought[selected] += item.bundle;
                     state.caps -= price;
+                    sound::caps();
                     redraw = true;
                 }
                 else if(direction < 0 && bought[selected] >= item.bundle)
@@ -140,6 +142,7 @@ namespace
                     amount -= item.bundle;
                     bought[selected] -= item.bundle;
                     state.caps += price;
+                    sound::caps();
                     redraw = true;
                 }
             }
@@ -261,6 +264,7 @@ namespace
                     {
                         ++state.goods[selected];
                         state.caps -= cost;
+                        sound::caps();
                         warning = nullptr;
                     }
 
@@ -270,6 +274,7 @@ namespace
                 {
                     --state.goods[selected];
                     state.caps += crew::barter_sell_price(price);
+                    sound::caps();
                     warning = nullptr;
                     redraw = true;
                 }
@@ -307,6 +312,7 @@ namespace
 
         state.wagon += points;
         state.caps -= points * rules::repair_cost;
+        sound::caps();
         return text::town_repair_done;
     }
 
@@ -335,6 +341,7 @@ namespace
         }
 
         state.caps -= cost;
+        sound::caps();
 
         for(crew_member& member : state.crew)
         {
@@ -369,6 +376,7 @@ void town(ui::screen& screen, caravan& state, int landmark, bool starting)
 
     const trail::landmark& place = trail::landmarks[landmark];
     int selected = 0;
+    sound::title_music();
 
     while(true)
     {

@@ -11,6 +11,8 @@
 #include "trail_data.h"
 #include "events.h"
 #include "crew.h"
+#include "save.h"
+#include "sound.h"
 #include "travel_scene.h"
 
 namespace scenes
@@ -269,6 +271,7 @@ namespace
             {
                 frames = 0;
                 result = advance_day(state, random, false);
+                save::store(state);
                 redraw = true;
 
                 if(result.stop)
@@ -288,11 +291,15 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
     int selected = menu_continue;
     message_text message;
     bool redraw = true;
+    sound::trail_music();
 
     while(true)
     {
         if(redraw)
         {
+            // Autosave whenever the caravan is stopped at the menu
+            save::store(state);
+
             screen.clear();
             draw_status(screen, state, message);
             draw_menu(screen, selected);
@@ -314,6 +321,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
             continue;
         }
 
+        sound::select();
         day_result result;
         redraw = true;
         message.clear();
@@ -351,11 +359,23 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
         if(result.reached_landmark)
         {
             const trail::landmark& landmark = trail::landmarks[result.landmark];
+
+            if(result.result == outcome::arrived)
+            {
+                sound::stop_music();
+                sound::victory();
+            }
+            else
+            {
+                sound::arrive();
+            }
+
             screen.show_pages(landmark.name, landmark.arrival);
 
             if(landmark.settlement && result.result != outcome::arrived)
             {
                 town(screen, state, result.landmark, false);
+                sound::trail_music();
             }
         }
 
@@ -432,6 +452,8 @@ void ending(ui::screen& screen, const caravan& state, outcome result)
     }
     else
     {
+        sound::stop_music();
+        sound::toll();
         const text::page* page_pointer = &text::died;
 
         if(result == outcome::stranded)

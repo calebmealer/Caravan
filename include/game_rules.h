@@ -138,6 +138,12 @@ constexpr int rads_critical = 600;
 constexpr int rads_critical_cost = 6;
 constexpr int rads_fatal = 1000;            // ...and dead at this many
 
+// ---- Sound ----------------------------------------------------------------
+// Volumes in percent. The music and sounds are in audio/.
+
+constexpr int music_volume = 60;
+constexpr int sound_volume = 80;
+
 // ---- Towns and trading ----------------------------------------------------
 
 // Selling a trade good gets you this percent of the town's price.

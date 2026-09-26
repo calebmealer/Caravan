@@ -3,11 +3,12 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 6 (travel scene).** Outfit your caravan in Shady Sands, then travel the
-Long 15 to New Vegas. On the road, an animated scene shows your wagon, brahmin, and crew
-crossing the wasteland, with four scrolling layers, a sun and moon crossing the sky, stars, weather, landmarks rising
-on the horizon as you approach, and crew cards with health bars. Five named crew members with S.P.E.C.I.A.L. stats, towns with trading,
-and 53 random events with stat checks and follow-ups.
+**Current phase: 8 (polish).** A title screen, music and sound effects, and saving. Outfit
+your caravan in Shady Sands, then travel the Long 15 to New Vegas through an animated scene
+with landmarks rising on the horizon. Five named crew members with S.P.E.C.I.A.L. stats,
+towns with trading, and 53 random events with stat checks and follow-ups. The game saves
+itself on the trail; choose "Continue journey" on the title screen to pick up where you
+left off. The save is erased when the journey ends, win or lose.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
 
@@ -90,6 +91,15 @@ images.
 
 The backgrounds repeat every 256 pixels, so make their left and right edges match. Once
 you've replaced an image, don't run the placeholder script again, or it will draw over yours.
+
+## Sound
+
+The music and sound effects in `audio/` are placeholders, made by `tools/make_audio.py`:
+two original songs in the MOD tracker format ("Campfire" for the title and towns, "The Long
+15" for the trail) and short WAV sound effects. Replace any of them with your own and
+rebuild. Music can be `.mod`, `.xm`, `.s3m`, or `.it` (made in a tracker like
+[OpenMPT](https://openmpt.org)); sound effects are mono `.wav` files. Keep the same file
+names, or update `src/sound.cpp`. Volumes are in `include/game_rules.h`.
 
 ## Credits
 
