@@ -7,7 +7,7 @@ import * as audio from './audio.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { applyEffects } from './events.js';
-import { drawFrame } from './assets.js';
+import { drawFrame, drawFrameHD } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
 import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { pick, rand, randRange } from './util.js';
@@ -174,6 +174,12 @@ class Enemy {
         }
     }
 
+    // People and mutants have finer art; creatures still use the older sheet
+    drawSprite(context, frame, x, y) {
+        if (this.people) drawFrameHD(context, 'enemies_hd', 48, 64, frame, x, y, this.flip);
+        else drawFrame(context, this.info.sheet, this.width, this.height, frame, x, y, this.flip);
+    }
+
     draw(context, blink) {
         const frames = this.people ? 5 : 4;
         const base = this.info.art * frames;
@@ -186,7 +192,7 @@ class Enemy {
             context.beginPath();
             context.rect(0, 0, WIDTH, this.spot.y + 12);
             context.clip();
-            drawFrame(context, 'enemies', 24, 32, base + (this.dead ? 2 : this.frame), this.x, y, this.flip);
+            drawFrameHD(context, 'enemies_hd', 48, 64, base + (this.dead ? 2 : this.frame), this.x, y, this.flip);
             context.restore();
 
             if (this.phase === 'aiming' && !this.dead && blink) {
@@ -200,7 +206,7 @@ class Enemy {
             context.globalAlpha = Math.max(1 - this.time / DOWN_TIME, 0) * 0.5 + 0.5;
             const deadFrame = this.people ? 4 : 3;
             const y = this.info.moves === 'fly' ? this.ground : this.y;
-            drawFrame(context, this.info.sheet, this.width, this.height, base + deadFrame, this.x, y, this.flip);
+            this.drawSprite(context, base + deadFrame, this.x, y);
             context.globalAlpha = 1;
             return;
         }
@@ -209,7 +215,7 @@ class Enemy {
         const flying = this.info.moves === 'fly';
         groundShadow(context, this.x + this.width / 2, (flying ? this.ground : this.y) + this.height - 2,
             this.width * (flying ? 0.22 : 0.34), flying ? 0.22 : 0.38);
-        drawFrame(context, this.info.sheet, this.width, this.height, base + this.frame, this.x, this.y, this.flip);
+        this.drawSprite(context, base + this.frame, this.x, this.y);
     }
 }
 

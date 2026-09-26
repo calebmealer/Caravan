@@ -128,6 +128,8 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
             legs.append((math.radians(26) * swing, flex))
     elif pose == 'stand':
         legs = [(math.radians(6), math.radians(2)), (math.radians(-5), math.radians(2))]
+    elif pose in ('aim', 'fire'):
+        legs = [(math.radians(14), math.radians(6)), (math.radians(-12), math.radians(3))]
     else:
         legs = [(math.radians(80), math.radians(80)), (math.radians(74), math.radians(76))]
 
@@ -181,6 +183,9 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
 
     if look['carry'] == 'rifle' and pose == 'walk':
         pass
+    elif pose in ('aim', 'fire'):
+        # Far arm reaching forward to steady the weapon
+        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 5, hip_y - 12), (cx + 10, hip_y - 14)], top_shade, 3)
     elif pose == 'sit':
         # Far arm reaching forward to the reins
         thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 5, hip_y - 8), (cx + 10, hip_y - 9)], top_shade, 3)
@@ -268,6 +273,30 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         else:
             draw.ellipse((hx - 8, hy - 6, hx - 3, hy - 1), fill=rgba(hair))
         draw.point((hx - 1, hy - 5), fill=rgba(lighter(hair, 1.6)))
+    elif head == 'mohawk':
+        draw.rectangle((hx - 2, hy - 9, hx + 1, hy - 4), fill=rgba(hair))
+        draw.point((hx - 3, hy - 7), fill=rgba(hair))
+        draw.point((hx, hy - 10), fill=rgba(lighter(hair, 1.3)))
+    elif head == 'hood':
+        draw.pieslice((hx - 6, hy - 7, hx + 5, hy + 4), 150, 390, fill=rgba(hair))
+        draw.rectangle((hx - 6, hy - 2, hx - 3, hy + 6), fill=rgba(hair))
+        draw.rectangle((hx + 1, hy + 2, hx + 5, hy + 4), fill=rgba(hair))      # a wrap over the mouth
+    elif head == 'bandana':
+        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 2), 180, 360, fill=rgba(hair))
+        draw.rectangle((hx, hy + 2, hx + 5, hy + 4), fill=rgba(look['bandana']))
+    elif head == 'spikes':
+        draw.pieslice((hx - 5, hy - 6, hx + 5, hy + 2), 180, 360, fill=rgba((110, 110, 110)))
+        for dx in (-3, 0, 3):
+            draw.line([(hx + dx, hy - 6), (hx + dx, hy - 9)], fill=rgba(hair))
+    elif head == 'cap':
+        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 1), 180, 360, fill=rgba(look['hat']))
+        draw.line([(hx + 1, hy - 3), (hx + 7, hy - 3)], fill=rgba(darker(look['hat'])))
+    elif head == 'ghoul':
+        # Patchy scalp, a sunken eye, peeling skin
+        draw.point((hx - 2, hy - 3), fill=rgba(darker(skin, 0.7)))
+        draw.point((hx + 1, hy - 4), fill=rgba(darker(skin, 0.7)))
+        draw.point((hx + 3, hy - 1), fill=rgba((200, 60, 40)))
+        draw.point((hx - 3, hy + 1), fill=rgba(darker(skin, 0.7)))
     elif head == 'bald':
         draw.point((hx - 1, hy - 4), fill=rgba(lighter(skin, 1.15)))
         draw.point((hx, hy - 4), fill=rgba(lighter(skin, 1.15)))
@@ -290,6 +319,30 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         thick_line(draw, [shoulder, (cx - 1, hip_y - 9 + bob), (cx - 3, hip_y - 8 + bob)], top, 3)
         draw.rectangle((cx + 5, hip_y - 6 + bob, cx + 7, hip_y - 4 + bob), fill=rgba(skin))
         draw.rectangle((cx - 4, hip_y - 9 + bob, cx - 2, hip_y - 7 + bob), fill=rgba(skin))
+    elif pose in ('aim', 'fire'):
+        weapon = look.get('weapon', 'rifle')
+        gy = hip_y - 15
+        if weapon == 'rifle':
+            thick_line(draw, [(cx - 3, gy + 2), (cx + 12, gy)], (70, 56, 44), 2)
+            draw.line([(cx + 8, gy - 1), (cx + 17, gy - 1)], fill=rgba((110, 110, 116)), width=1)
+            muzzle = (cx + 18, gy - 1)
+        elif weapon == 'pistol':
+            draw.rectangle((cx + 9, gy - 1, cx + 14, gy), fill=rgba((110, 110, 116)))
+            draw.rectangle((cx + 9, gy + 1, cx + 10, gy + 2), fill=rgba((60, 50, 44)))
+            muzzle = (cx + 15, gy - 1)
+        elif weapon == 'dynamite':
+            gy -= 8
+            draw.rectangle((cx + 9, gy - 4, cx + 10, gy + 1), fill=rgba((196, 50, 40)))
+            draw.point((cx + 10, gy - 5), fill=rgba((230, 200, 90)))
+            muzzle = (cx + 11, gy - 6)
+        else:
+            muzzle = None                                   # bare hands, reaching
+        thick_line(draw, [shoulder, (cx + 4, gy + 2), (cx + 9, gy + 1)], top, 3)
+        draw.rectangle((cx + 8, gy, cx + 10, gy + 2), fill=rgba(skin))
+        if pose == 'fire' and muzzle:
+            mx, my = muzzle
+            draw.polygon([(mx, my - 3), (mx + 5, my), (mx, my + 3), (mx + 2, my)], fill=rgba((255, 230, 150)))
+            draw.point((mx + 1, my), fill=rgba((255, 255, 230)))
     elif pose == 'sit':
         thick_line(draw, [shoulder, (cx + 6, hip_y - 7), (cx + 11, hip_y - 8)], top, 3)
         draw.rectangle((cx + 10, hip_y - 9, cx + 12, hip_y - 7), fill=rgba(skin))
@@ -507,6 +560,102 @@ def make_brahmin():
     image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
 
 
+# ---- Attackers ----------------------------------------------------------------------------
+
+ENEMY_W, ENEMY_H = 48, 64
+ENEMY_FRAMES = 5          # run, run, aim, fire, down
+
+# In the order data/fights.js numbers them (art: 0-6)
+ENEMIES = [
+    # Raider: leather, a red mohawk, a pistol
+    dict(skin=(222, 172, 130), hair=(196, 56, 44), head='mohawk', hat=None, top=(120, 84, 56),
+         pants=(80, 62, 52), boots=(56, 42, 34), coat=None, pack=None, carry='swing', weapon='pistol'),
+    # Viper: green hood and wraps, a rifle
+    dict(skin=(160, 108, 76), hair=(96, 124, 68), head='hood', hat=None, top=(112, 136, 72),
+         pants=(90, 76, 60), boots=(60, 46, 36), coat=None, pack=None, carry='swing', weapon='rifle'),
+    # Jackal: dusty rags, a red bandana, a pistol
+    dict(skin=(214, 164, 120), hair=(90, 64, 48), head='bandana', bandana=(176, 56, 44), hat=None,
+         top=(176, 152, 112), pants=(118, 96, 72), boots=(70, 52, 40), coat=None, pack=None, carry='swing', weapon='pistol'),
+    # Fiend: dark scrap armor, a spiked helmet, a rifle
+    dict(skin=(206, 156, 116), hair=(190, 50, 40), head='spikes', hat=None, top=(76, 60, 52),
+         pants=(64, 52, 46), boots=(46, 36, 32), coat=None, pack=None, carry='swing', weapon='rifle'),
+    # Powder Ganger: prison denim, a yellow cap, dynamite
+    dict(skin=(170, 116, 80), hair=(40, 30, 28), head='cap', hat=(214, 180, 70), top=(76, 100, 140),
+         pants=(64, 84, 120), boots=(56, 44, 38), coat=None, pack=None, carry='swing', weapon='dynamite'),
+    None,                                       # super mutant: drawn by draw_mutant
+    # Feral ghoul: peeling skin, rags, reaching with bare hands
+    dict(skin=(150, 126, 88), hair=(96, 78, 60), head='ghoul', hat=None, top=(120, 108, 90),
+         pants=(96, 86, 72), boots=(82, 70, 58), coat=None, pack=None, carry='swing', weapon=None),
+]
+
+
+def draw_mutant(image, ox, oy, pose, phase=0.0):
+    """A super mutant: huge, green, with a big rifle. It fills the whole 48x64 frame."""
+    draw = ImageDraw.Draw(image)
+    skin, skin_shade, skin_lit = (118, 150, 86), (82, 108, 64), (146, 178, 106)
+    leather, metal = (96, 70, 50), (120, 118, 112)
+    cx, base = ox + 22, oy + 62
+    a = phase * math.pi * 2
+    stride = int(round(math.sin(a) * 4)) if pose == 'walk' else 0
+
+    # Legs: short and thick
+    for dx, s, color in ((-6, stride, skin_shade), (5, -stride, leather)):
+        thick_line(draw, [(cx + dx, base - 22), (cx + dx + s, base - 4)], color, 7)
+        draw.rectangle((cx + dx + s - 4, base - 5, cx + dx + s + 5, base), fill=rgba((60, 50, 44)))
+    # Body: a massive chest and shoulders, leather harness, a shoulder plate
+    draw.ellipse((cx - 16, base - 52, cx + 14, base - 18), fill=rgba(skin))
+    draw.ellipse((cx - 15, base - 51, cx + 4, base - 30), fill=rgba(skin_lit))
+    draw.rectangle((cx - 14, base - 26, cx + 12, base - 18), fill=rgba(leather))
+    draw.line([(cx - 12, base - 50), (cx + 8, base - 24)], fill=rgba(leather), width=3)
+    draw.ellipse((cx - 18, base - 54, cx - 6, base - 44), fill=rgba(metal))
+    # A small head sunk into the shoulders
+    draw.ellipse((cx - 2, base - 60, cx + 10, base - 48), fill=rgba(skin))
+    draw.point((cx + 7, base - 55), fill=rgba((30, 24, 22)))
+    draw.line([(cx + 5, base - 50), (cx + 9, base - 50)], fill=rgba(skin_shade))
+
+    if pose in ('aim', 'fire'):
+        draw.rectangle((cx - 2, base - 40, cx + 24, base - 36), fill=rgba((70, 60, 54)))
+        draw.rectangle((cx + 4, base - 43, cx + 20, base - 41), fill=rgba(metal))
+        thick_line(draw, [(cx + 4, base - 44), (cx + 12, base - 38)], skin, 6)
+        if pose == 'fire':
+            draw.polygon([(cx + 25, base - 43), (cx + 25 + 6, base - 38), (cx + 25, base - 33), (cx + 27, base - 38)],
+                         fill=rgba((255, 230, 150)))
+    else:
+        thick_line(draw, [(cx + 8, base - 44), (cx + 12, base - 28 + stride // 2)], skin, 6)
+        draw.line([(cx - 10, base - 20), (cx + 16, base - 44)], fill=rgba((70, 60, 54)), width=3)
+
+    outline(image, (ox, oy, ox + ENEMY_W, oy + ENEMY_H))
+
+
+def lying_down(frame):
+    """Turns a standing figure onto its side, fallen."""
+    body = frame.rotate(90, resample=Image.NEAREST, expand=False)
+    box = body.getbbox()
+    fallen = Image.new('RGBA', frame.size, (0, 0, 0, 0))
+    if box:
+        piece = body.crop(box)
+        fallen.alpha_composite(piece, (max(0, (frame.width - piece.width) // 2), frame.height - piece.height - 1))
+    return fallen
+
+
+def make_enemies():
+    image = Image.new('RGBA', (ENEMY_W, ENEMY_H * ENEMY_FRAMES * len(ENEMIES)), (0, 0, 0, 0))
+
+    for kind, look in enumerate(ENEMIES):
+        base = kind * ENEMY_FRAMES * ENEMY_H
+        for frame, (pose, phase) in enumerate((('walk', 0.0), ('walk', 0.5), ('aim', 0), ('fire', 0), ('stand', 0))):
+            cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
+            if look is None:
+                draw_mutant(cell, 0, 0, pose if pose != 'stand' else 'walk', phase)
+            else:
+                draw_person(cell, 8, 0, look, pose, phase)
+            if frame == 4:
+                cell = lying_down(cell)
+            image.alpha_composite(cell, (0, base + frame * ENEMY_H))
+
+    image.save(os.path.join(IMG_OUT, 'enemies_hd.png'))
+
+
 # ---- The campfire ------------------------------------------------------------------------
 
 FIRE_SIZE = 64
@@ -562,4 +711,5 @@ if __name__ == '__main__':
     make_wagon()
     make_brahmin()
     make_fire()
+    make_enemies()
     print('Caravan art written to web/assets/img/')
