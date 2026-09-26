@@ -1,0 +1,4 @@
+build/
+*.elf
+*.sav
+*.ss[0-9]
