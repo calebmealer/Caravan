@@ -2,7 +2,7 @@
 
 const IMAGES = [
     'bg_mid_california', 'bg_mid_mojave', 'bg_near_california', 'bg_near_mojave', 'bg_front', 'framing', 'wagon', 'brahmin', 'crew', 'dust', 'landmarks', 'sun_moon',
-    'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'calendar', 'calendar_digits', 'banner_icons', 'sky_icon', 'logo',
+    'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'portraits_large', 'hud_icons', 'vault_gear', 'banner_icons', 'logo',
     'enemies', 'creatures', 'cover', 'marks',
 ];
 

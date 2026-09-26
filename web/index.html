@@ -83,104 +83,135 @@
 
     #fader.dark { opacity: 1; }
 
-    /* ---- The HUD over the scene ---------------------------------------- */
+    /* ---- The HUD over the scene ----------------------------------------
+       Framed dark panels with brass edges and cream text, over the travel
+       scene. Menus and event screens keep the green Pip-Boy look. */
+
+    #stage {
+        --cream: #efdfbd;
+        --cream-dim: #bba886;
+        --brass: #c9a86a;
+        --brass-dark: #6e5536;
+        --hud-bg: rgba(24, 19, 16, 0.9);
+        --hud-health: #7ccf4e;
+        --hud-rads: #a57be0;
+    }
 
     #hud {
         position: absolute;
         inset: 0;
         pointer-events: none;
-        text-shadow: 0 calc(var(--u) * 0.5) 0 #000, 0 0 calc(var(--u) * 2) var(--glow);
+        color: var(--cream);
+        text-shadow: 0 calc(var(--u) * 0.5) 0 #000;
     }
 
     #hud > * { position: absolute; }
 
-    .hud-strong { color: var(--green); }
-    .hud-dim { color: #9fe8b0; opacity: 0.85; }
-
-    .hud-top-left {
-        left: calc(var(--u) * 58);
-        top: calc(var(--u) * 5);
-        display: grid;
-        gap: calc(var(--u) * 2);
-        font-size: calc(var(--u) * 10);
-    }
-
-    .hud-top-right {
-        right: calc(var(--u) * 6);
-        top: calc(var(--u) * 5);
+    .hud-box {
         display: flex;
-        gap: calc(var(--u) * 12);
-        font-size: calc(var(--u) * 10);
-        font-variant-numeric: tabular-nums;
+        align-items: stretch;
+        background: var(--hud-bg);
+        border: calc(var(--u) * 0.75) solid var(--brass);
+        box-shadow: inset 0 0 0 calc(var(--u) * 0.75) #0e0b09,
+            inset 0 0 0 calc(var(--u) * 1.25) rgba(201, 168, 106, 0.3),
+            0 0 0 calc(var(--u) * 0.5) #000, 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.45);
     }
 
-    .game-title .hud-strong { font-size: calc(var(--u) * 14); letter-spacing: 0.02em; }
-
-    .hud-button {
-        all: unset;
-        position: absolute;
-        right: calc(var(--u) * 6);
-        top: calc(var(--u) * 22);
-        padding: calc(var(--u) * 2) calc(var(--u) * 7);
-        background: rgba(6, 18, 10, 0.86);
-        border: calc(var(--u) * 0.75) solid var(--amber);
-        color: var(--amber);
-        font-size: calc(var(--u) * 10);
-        text-shadow: none;
-        pointer-events: auto;
-        cursor: pointer;
+    .hud-cell {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 3);
+        padding: calc(var(--u) * 2) calc(var(--u) * 5);
     }
+
+    .hud-cell + .hud-cell { border-left: calc(var(--u) * 0.5) solid rgba(201, 168, 106, 0.45); }
+
+    .hud-icon {
+        width: calc(var(--u) * 12);
+        height: calc(var(--u) * 12);
+        image-rendering: pixelated;
+        flex: none;
+    }
+
+    .hud-lines {
+        display: grid;
+        gap: calc(var(--u) * 1.5);
+        white-space: nowrap;
+    }
+
+    .hud-big { font-size: calc(var(--u) * 10); color: var(--cream); }
+    .hud-small { font-size: calc(var(--u) * 8); color: var(--cream-dim); }
+    .hud-value { font-size: calc(var(--u) * 10); color: var(--cream); font-variant-numeric: tabular-nums; }
+
+    .hud-when { left: calc(var(--u) * 4); top: calc(var(--u) * 4); }
+    .hud-when .hud-icon.gear { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+    .hud-weather { flex-direction: column; gap: calc(var(--u) * 1); padding-inline: calc(var(--u) * 6); }
+    .hud-weather .hud-small { color: var(--cream); }
+
+    .hud-sub {
+        left: calc(var(--u) * 4);
+        top: calc(var(--u) * 31);
+        padding: calc(var(--u) * 1.5) calc(var(--u) * 5);
+        font-size: calc(var(--u) * 8);
+        color: var(--cream-dim);
+        white-space: nowrap;
+    }
+
+    .hud-supplies { right: calc(var(--u) * 4); top: calc(var(--u) * 4); }
+    .hud-supplies .hud-cell { padding-inline: calc(var(--u) * 4); gap: calc(var(--u) * 2.5); }
 
     .hud-next {
-        right: calc(var(--u) * 6);
-        top: calc(var(--u) * 34);
-        display: grid;
-        gap: calc(var(--u) * 1);
+        right: calc(var(--u) * 4);
+        top: calc(var(--u) * 31);
         text-align: right;
-        font-size: calc(var(--u) * 9);
+        white-space: nowrap;
     }
 
-    .next-name {
-        font-size: calc(var(--u) * 14);
-        letter-spacing: 0.02em;
-    }
+    .hud-next .hud-cell { gap: calc(var(--u) * 5); padding-block: calc(var(--u) * 1.5); }
 
     .hud-hint {
         right: calc(var(--u) * 6);
-        top: calc(var(--u) * 160);
+        top: calc(var(--u) * 157);
         font-size: calc(var(--u) * 8);
-        color: #c9f5d3;
-        opacity: 0.8;
+        color: var(--cream-dim);
     }
 
+    /* The crew cards along the bottom */
     .cards {
         left: calc(var(--u) * 3);
         right: calc(var(--u) * 3);
-        top: calc(var(--u) * 171);
-        height: calc(var(--u) * 27);
+        top: calc(var(--u) * 166);
+        height: calc(var(--u) * 32);
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: calc(var(--u) * 32) repeat(5, 1fr);
         gap: calc(var(--u) * 3);
-        text-shadow: none;
     }
 
     .card {
         display: flex;
         align-items: center;
-        gap: calc(var(--u) * 3);
-        padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 2);
-        background: rgba(6, 18, 10, 0.86);
-        border: calc(var(--u) * 0.75) solid var(--frame);
-        box-shadow: inset 0 0 0 calc(var(--u) * 0.75) #000;
+        gap: calc(var(--u) * 2.5);
+        padding: calc(var(--u) * 1.5) calc(var(--u) * 3) calc(var(--u) * 1.5) calc(var(--u) * 1.5);
+        min-width: 0;
     }
 
-    .card.dead { filter: grayscale(1); opacity: 0.6; }
+    .card-badge { justify-content: center; padding: 0; }
+    .card-badge canvas { width: calc(var(--u) * 24); height: calc(var(--u) * 24); image-rendering: pixelated; }
+
+    .card.dead { filter: grayscale(0.6); opacity: 0.7; }
 
     .portrait {
         width: calc(var(--u) * 20);
         height: calc(var(--u) * 20);
         image-rendering: pixelated;
         flex: none;
+    }
+
+    .card .portrait {
+        width: calc(var(--u) * 26);
+        height: calc(var(--u) * 26);
+        background: linear-gradient(#3a2e26, #1c1613);
+        box-shadow: inset 0 0 0 calc(var(--u) * 0.5) rgba(201, 168, 106, 0.4);
     }
 
     .card-info {
@@ -191,45 +222,63 @@
     }
 
     .card-name {
-        font-size: calc(var(--u) * 9);
+        font-size: calc(var(--u) * 8.5);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
     .card-condition {
-        font-size: calc(var(--u) * 8);
-        color: var(--dim);
+        font-size: calc(var(--u) * 7);
+        color: var(--cream-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .card-condition.warn { color: #f0b060; }
+
+    .bar-row {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.5);
+    }
+
+    .bar-row canvas {
+        width: calc(var(--u) * 5);
+        height: calc(var(--u) * 5);
+        image-rendering: pixelated;
+        flex: none;
     }
 
     .bar {
+        flex: 1;
         height: calc(var(--u) * 3);
-        background: #12301b;
-        box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #000;
+        background: #15110e;
+        box-shadow: inset 0 0 0 calc(var(--u) * 0.5) #000, 0 0 0 calc(var(--u) * 0.5) rgba(201, 168, 106, 0.35);
     }
 
     .bar-fill {
         height: 100%;
-        background: var(--green);
+        background: var(--hud-health);
+        box-shadow: inset 0 calc(var(--u) * 0.75) 0 rgba(255, 255, 255, 0.25);
         transition: width 0.4s;
     }
 
     .bar-fill.low { background: var(--red); }
+    .bar-fill.rads { background: var(--hud-rads); }
 
+    /* News over the scene, and what the crew say */
     .banner {
         left: 50%;
-        top: calc(var(--u) * 60);
+        top: calc(var(--u) * 58);
         transform: translateX(-50%);
         display: flex;
         align-items: center;
         gap: calc(var(--u) * 5);
         padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 3) calc(var(--u) * 5);
-        background: rgba(6, 18, 10, 0.92);
-        border: calc(var(--u) * 1) solid var(--green);
-        box-shadow: 0 0 0 calc(var(--u) * 1) #000, 0 0 calc(var(--u) * 6) var(--glow);
         font-size: calc(var(--u) * 11);
         white-space: nowrap;
-        text-shadow: 0 0 calc(var(--u) * 2) var(--glow);
     }
 
     .banner.show { animation: banner-in 0.25s ease-out; }
@@ -248,12 +297,11 @@
         top: calc(var(--u) * 112);
         transform: translateX(-50%);
         padding: calc(var(--u) * 2) calc(var(--u) * 5);
-        background: rgba(6, 18, 10, 0.94);
-        border: calc(var(--u) * 0.75) solid var(--green);
+        background: rgba(24, 19, 16, 0.94);
+        border: calc(var(--u) * 0.75) solid var(--brass);
         border-radius: calc(var(--u) * 3);
         font-size: calc(var(--u) * 9);
         white-space: nowrap;
-        text-shadow: none;
     }
 
     .bubble::after {
@@ -267,6 +315,26 @@
         border-right: inherit;
         border-bottom: inherit;
         transform: translateX(-50%) rotate(45deg);
+    }
+
+    /* Hunting and fights: the title, counters, and a button, in the same frames */
+    .game-title { left: calc(var(--u) * 4); top: calc(var(--u) * 4); }
+    .game-title .hud-big { font-size: calc(var(--u) * 13); }
+    .game-counters { right: calc(var(--u) * 4); top: calc(var(--u) * 4); }
+
+    .hud-button {
+        all: unset;
+        position: absolute;
+        right: calc(var(--u) * 4);
+        top: calc(var(--u) * 30);
+        padding: calc(var(--u) * 2.5) calc(var(--u) * 8);
+        background: var(--hud-bg);
+        border: calc(var(--u) * 0.75) solid var(--brass);
+        box-shadow: 0 0 0 calc(var(--u) * 0.5) #000;
+        color: #f0b060;
+        font-size: calc(var(--u) * 10);
+        pointer-events: auto;
+        cursor: pointer;
     }
 
     /* ---- Title ------------------------------------------------------------ */
@@ -562,7 +630,7 @@
 
 <div id="app">
     <div id="stage">
-        <canvas id="scene" width="432" height="200"></canvas>
+        <canvas id="scene" width="864" height="400"></canvas>
         <div id="hud"></div>
         <div id="panel" class="panel" hidden></div>
         <div id="fader" class="dark"></div>

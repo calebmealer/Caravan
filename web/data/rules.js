@@ -41,6 +41,14 @@ export const dustChanceMojave = 25;
 export const heatChanceMojave = 30;
 export const mojaveMile = 300;
 
+// ---- Temperature (shown on the HUD, in °F) --------------------------------
+// Coolest before dawn and hottest in the afternoon: [night, day] for each region.
+
+export const temperatureCalifornia = [58, 86];
+export const temperatureMojave = [64, 99];
+export const temperatureHeatWave = 9;     // added during a heat haze
+export const temperatureDust = -4;        // added during a dust storm
+
 // ---- Pace -----------------------------------------------------------------
 // miles:       miles per day with 3 or more brahmin
 // healthCost:  crew health lost per day

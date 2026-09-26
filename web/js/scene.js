@@ -7,14 +7,18 @@ import * as text from '../data/text.js';
 import * as crewData from '../data/crew.js';
 import { landmarks } from '../data/trail.js';
 import { images, drawFrame } from './assets.js';
-import { dateOn } from './calendar.js';
+import { dateText } from './calendar.js';
 import * as crew from './crew.js';
 import { milesToNextLandmark, dailyMiles } from './caravan.js';
-import { escapeHtml, pick, rand, randRange } from './util.js';
+import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 
 export const WIDTH = 432;
 export const HEIGHT = 200;
+
+// The canvas has twice as many pixels as the game's 432x200 layout, so finer
+// art can be drawn at half size. Everything is positioned in layout pixels.
+export const SCALE = 2;
 const BG_WIDTH = 512;
 
 // How fast each layer scrolls, in pixels per second. Farther layers move slower.
@@ -56,6 +60,27 @@ const CLOUD_HEIGHT = 56;
 
 const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak: 5 };
 
+// Frames in hud_icons.png
+const HUD_ICONS = ['gear', 'food', 'water', 'ammo', 'meds', 'caps', 'sun', 'moon', 'dust', 'heat', 'health', 'rads'];
+
+// A small canvas showing one HUD icon
+function hudIcon(name, className = 'hud-icon') {
+    const icon = document.createElement('canvas');
+    icon.width = 16;
+    icon.height = 16;
+    icon.className = className;
+    drawFrame(icon.getContext('2d'), 'hud_icons', 16, 16, HUD_ICONS.indexOf(name), 0, 0);
+    return icon;
+}
+
+// The temperature, going by region, time of day, and weather
+function temperature(region, dayProgress, weather) {
+    const [night, day] = region === 'mojave' ? rules.temperatureMojave : rules.temperatureCalifornia;
+    const warmth = Math.max(0, Math.sin(Math.PI * (dayProgress - 0.1) / 0.85));
+    const extra = weather === 'heat' ? rules.temperatureHeatWave : weather === 'dust' ? rules.temperatureDust : 0;
+    return Math.round(night + (day - night) * warmth + extra * warmth);
+}
+
 // Where the fire's light comes from at camp
 const FIRE_LIGHT = { x: CAMP_FIRE.x + 16, y: CAMP_FIRE.y + 20 };
 const NIGHT_SHADE = [6, 8, 26];
@@ -86,6 +111,7 @@ export class Scene {
     constructor(canvas, hud, state, options = {}) {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
+        this.context.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         this.context.imageSmoothingEnabled = false;
         this.hud = hud;
         this.camp = Boolean(options.camp);
@@ -102,9 +128,10 @@ export class Scene {
         this.framingWait = randRange(20, 60) / 10;
         this.smokeWait = 0;
         this.layer = document.createElement('canvas');
-        this.layer.width = WIDTH;
-        this.layer.height = HEIGHT;
+        this.layer.width = WIDTH * SCALE;
+        this.layer.height = HEIGHT * SCALE;
         this.layerContext = this.layer.getContext('2d');
+        this.layerContext.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         this.layerContext.imageSmoothingEnabled = false;
         this.bannerTime = 0;
         this.bubbleTime = 0;
@@ -129,43 +156,84 @@ export class Scene {
             return element;
         };
 
-        this.banner = make('banner');
+        this.banner = make('banner hud-box');
         this.banner.hidden = true;
         this.bubble = make('bubble');
         this.bubble.hidden = true;
 
         if (this.camp) return;
 
-        if (this.stopped) {
-            this.cards = make('cards');
-            this.buildCards(make);
-            return;
-        }
-
-        this.topLeft = make('hud-top-left');
-        this.topRight = make('hud-top-right');
-        this.nextStop = make('hud-next');
-        this.hint = make('hud-hint');
-        this.hint.textContent = text.travelingHint;
         this.cards = make('cards');
         this.buildCards(make);
+
+        if (this.stopped) return;
+
+        // Top left: the date and region, and the weather
+        const when = make('hud-box hud-when');
+        const dateCell = make('hud-cell', when);
+        dateCell.appendChild(hudIcon('gear', 'hud-icon gear'));
+        const dateLines = make('hud-lines', dateCell);
+        this.date = make('hud-big', dateLines);
+        this.regionName = make('hud-small', dateLines);
+        this.weatherCell = make('hud-cell hud-weather', when);
+        this.temperature = make('hud-small', this.weatherCell);
+        this.weatherIcon = null;
+        this.sub = make('hud-box hud-sub');
+
+        // Top right: supplies
+        const supplies = make('hud-box hud-supplies');
+        this.supplyValues = {};
+
+        for (const [key, icon, label] of [['food', 'food', text.hudFood], ['water', 'water', text.hudWater],
+            ['ammo', 'ammo', text.hudAmmo], ['stimpaks', 'meds', text.hudMeds], ['caps', 'caps', text.hudCaps]]) {
+            const cell = make('hud-cell', supplies);
+            cell.appendChild(hudIcon(icon));
+            const lines = make('hud-lines', cell);
+            make('hud-small', lines).textContent = label;
+            this.supplyValues[key] = make('hud-value', lines);
+        }
+
+        // Under it: the next stop
+        const next = make('hud-box hud-next');
+        const nextCell = make('hud-cell', next);
+        const nextLines = make('hud-lines', nextCell);
+        make('hud-small', nextLines).textContent = text.hudNext;
+        this.nextName = make('hud-big', nextLines);
+        this.nextMiles = make('hud-value', nextCell);
+
+        this.hint = make('hud-hint');
+        this.hint.textContent = text.travelingHint;
     }
 
     buildCards(make) {
+        const badge = make('card card-badge hud-box', this.cards);
+        const gear = document.createElement('canvas');
+        gear.width = 32;
+        gear.height = 32;
+        drawFrame(gear.getContext('2d'), 'vault_gear', 32, 32, 0, 0, 0);
+        badge.appendChild(gear);
+
         this.cardElements = crew.members.map((member, index) => {
-            const card = make('card', this.cards);
+            const card = make('card hud-box', this.cards);
             const portrait = document.createElement('canvas');
-            portrait.width = 16;
-            portrait.height = 16;
+            portrait.width = 40;
+            portrait.height = 40;
             portrait.className = 'portrait';
             card.appendChild(portrait);
             const info = make('card-info', card);
             const name = make('card-name', info);
             name.textContent = member.name;
-            const bar = make('bar', info);
-            const fill = make('bar-fill', bar);
+            const bars = {};
+
+            for (const kind of ['health', 'rads']) {
+                const row = make('bar-row', info);
+                row.title = kind === 'health' ? text.hudHealth : text.hudRads;
+                row.appendChild(hudIcon(kind, ''));
+                bars[kind] = make('bar-fill' + (kind === 'rads' ? ' rads' : ''), make('bar', row));
+            }
+
             const condition = make('card-condition', info);
-            return { card, portrait, name, fill, condition, index };
+            return { card, portrait, name, bars, condition, index, drawn: null };
         });
     }
 
@@ -178,25 +246,56 @@ export class Scene {
 
         const pace = rules.paces[state.pace].name;
         const ration = rules.rations[state.rations].name;
-        this.topLeft.innerHTML = `<div class="hud-strong">${escapeHtml(pace)} · ${escapeHtml(ration)}</div>` +
-            `<div class="hud-dim">Day ${state.day}</div>`;
-        this.topRight.innerHTML = [['Food', `${state.food} lb`], ['Water', state.water], ['Caps', state.caps]]
-            .map(([label, value]) => `<div class="stat"><span class="hud-dim">${label}</span> <span class="hud-strong">${value}</span></div>`)
-            .join('');
-        this.nextStop.innerHTML = `<div class="next-name">${escapeHtml(landmarks[state.nextLandmark].name)} ›</div>` +
-            `<div class="hud-dim">${milesToNextLandmark(state)} miles</div>`;
+        this.date.textContent = dateText(state.day);
+        this.regionName.textContent = this.region === 'mojave' ? text.regionMojave : text.regionCalifornia;
+        this.sub.textContent = `${pace} pace · ${ration} rations · ${fill(text.hudDay, { n: state.day })}`;
+
+        for (const [key, element] of Object.entries(this.supplyValues)) {
+            element.textContent = key === 'caps' ? `${state.caps}` : state[key];
+        }
+
+        this.nextName.textContent = landmarks[state.nextLandmark].name;
+        this.nextMiles.textContent = fill(text.hudMiles, { n: milesToNextLandmark(state) });
+        this.updateWeather();
+    }
+
+    // The weather icon and temperature, which change through the day
+    updateWeather() {
+        if (!this.weatherCell) return;
+
+        const up = this.dayProgress >= 0.08 && this.dayProgress < 0.76;
+        const icon = this.weather || (up ? 'sun' : 'moon');
+        const degrees = `${temperature(this.region, this.dayProgress, this.weather)}°F`;
+
+        if (icon !== this.weatherIconName) {
+            this.weatherIcon?.remove();
+            this.weatherIcon = hudIcon(icon);
+            this.weatherCell.prepend(this.weatherIcon);
+            this.weatherIconName = icon;
+        }
+
+        if (degrees !== this.temperature.textContent) this.temperature.textContent = degrees;
     }
 
     updateCards(state) {
         for (const card of this.cardElements) {
             const member = state.crew[card.index];
-            const context = card.portrait.getContext('2d');
-            context.clearRect(0, 0, 16, 16);
-            drawFrame(context, 'portraits', 16, 16, member.alive ? card.index : card.index + crew.count, 0, 0);
+            const frame = member.alive ? card.index : card.index + crew.count;
+
+            if (card.drawn !== frame) {
+                const context = card.portrait.getContext('2d');
+                context.clearRect(0, 0, 40, 40);
+                drawFrame(context, 'portraits_large', 40, 40, frame, 0, 0);
+                card.drawn = frame;
+            }
+
+            const conditions = member.alive ? crew.conditions(member) : [];
             card.card.classList.toggle('dead', !member.alive);
-            card.fill.style.width = member.alive ? `${member.health}%` : '0%';
-            card.fill.classList.toggle('low', member.health < rules.healthPoor);
-            card.condition.textContent = member.alive ? (crew.conditions(member)[0] || text.cardOk) : text.crewDead;
+            card.bars.health.style.width = member.alive ? `${member.health}%` : '0%';
+            card.bars.health.classList.toggle('low', member.health < rules.healthPoor);
+            card.bars.rads.style.width = `${Math.min(member.rads / rules.radsFatal * 100, 100)}%`;
+            card.condition.textContent = member.alive ? (conditions[0] || text.cardOk) : text.crewDead;
+            card.condition.classList.toggle('warn', conditions.length > 0);
         }
     }
 
@@ -284,6 +383,8 @@ export class Scene {
     update(seconds, dayProgress) {
         this.time += seconds;
         this.dayProgress = dayProgress;
+
+        if (!this.camp && !this.stopped) this.updateWeather();
 
         if (!this.camp && !this.stopped) {
             for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
@@ -435,22 +536,6 @@ export class Scene {
 
         this.drawVignette(context);
 
-        if (!this.camp) {
-            // The calendar and time-of-day icon in the corner
-            const date = dateOn(this.state.day);
-            drawFrame(context, 'calendar', 32, 32, date.month - 1, 3, 2);
-
-            if (date.day >= 10) {
-                drawFrame(context, 'calendar_digits', 8, 16, Math.floor(date.day / 10), 11, 15);
-                drawFrame(context, 'calendar_digits', 8, 16, date.day % 10, 19, 15);
-            } else {
-                drawFrame(context, 'calendar_digits', 8, 16, date.day, 15, 15);
-            }
-
-            const icon = percent < 6 || percent >= 80 ? 2 : (percent < 18 || percent >= 66 ? 1 : 0);
-            drawFrame(context, 'sky_icon', 16, 16, icon, 38, 6);
-        }
-
         if (this.logo && images.logo.complete) {
             context.drawImage(images.logo, Math.round((WIDTH - 192) / 2), 6);
         }
@@ -505,7 +590,7 @@ export class Scene {
         }
 
         layer.globalCompositeOperation = 'source-over';
-        this.context.drawImage(this.layer, 0, 0);
+        this.context.drawImage(this.layer, 0, 0, WIDTH, HEIGHT);
     }
 
     drawFraming(context) {
@@ -583,7 +668,7 @@ export class Scene {
         layer.globalCompositeOperation = 'source-over';
 
         this.context.globalAlpha = this.weather === 'dust' ? 0.5 : 0.95;
-        this.context.drawImage(this.layer, 0, 0);
+        this.context.drawImage(this.layer, 0, 0, WIDTH, HEIGHT);
         this.context.globalAlpha = 1;
     }
 

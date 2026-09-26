@@ -30,8 +30,9 @@ Files you can edit for the phone version, no programming needed:
 | `web/data/hunting.js` | Animals to hunt, how much meat they give, and how long a hunt lasts |
 
 Each file has instructions at the top. The art and sound in `web/assets/` are made by
-`tools/make_web_assets.py` from the GBA art and music, and the minigame art and sounds by
-`tools/make_minigame_art.py`.
+`tools/make_web_assets.py` from the GBA art and music, the minigame art and sounds by
+`tools/make_minigame_art.py`, the nearer scenery by `tools/make_scenery.py`, and the HUD's
+portraits and icons by `tools/make_hud_art.py`.
 
 To try it on a computer: run `python3 -m http.server` inside `web/` and open
 http://localhost:8000 (the page is published without its own `<html>` wrapper, but

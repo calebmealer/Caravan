@@ -59,10 +59,31 @@ Drawn by `tools/make_scenery.py`.
   tree, a dead tree, a wrecked car, a leaning sign), drawn at double size. At camp, boulders
   and a dead tree frame the edges of the scene.
 
+## The travel HUD (visual development, pass 3)
+
+From the mockups (`mockup_*.png`). Drawn by `tools/make_hud_art.py`.
+
+- **Look:** dark panels framed in brass with cream text on the travel screen, hunts, and fights.
+  Menus and event screens keep the green Pip-Boy look.
+- **Top left:** a gear badge, the date and region (New California Republic, then Mojave Wasteland
+  from the Mojave Outpost), and the weather with the temperature, which rises and falls through
+  the day (numbers in `web/data/rules.js`). Below it: pace, rations, and the day.
+- **Top right:** Food, Water, Ammo, Meds (stimpaks), and Caps with icons, and the next stop below.
+- **Crew cards:** a gear badge, then a larger portrait for each crew member with a health bar,
+  a radiation bar, and their main condition.
+- **Resolution:** the canvas is now 864x400, twice the layout size, so later art can be finer.
+  Older art is drawn at double size until it's redrawn.
+
+The mockups show four bars per person. The game tracks health and radiation for each
+person, so the cards show those two.
+
 ## Ideas for the next passes
 
-- **Characters and wagon.** Bigger, more detailed sprites, rim light on the side facing the sun,
+- **Characters and wagon.** Redraw at the finer resolution, crew walking in a line with packs
+  and rifles, a wagon cover with the Vault-Tec gear, harnessed brahmin (from the mockups).
+  Earlier idea: Bigger, more detailed sprites, rim light on the side facing the sun,
   long shadows at sunset.
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
+- **New Vegas approach.** The Welcome sign, the Lucky 38 skyline, a broken overpass.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
   shadow would help.

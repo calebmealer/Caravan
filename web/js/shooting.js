@@ -85,12 +85,12 @@ export class Flash {
 // The title and counters along the top, and an optional button
 export function buildHud(hud, title, buttonLabel, onButton) {
     const left = document.createElement('div');
-    left.className = 'hud-top-left game-title';
-    left.innerHTML = `<div class="hud-strong">${escapeHtml(title)}</div>`;
+    left.className = 'hud-box game-title';
+    left.innerHTML = `<div class="hud-cell"><div class="hud-big">${escapeHtml(title)}</div></div>`;
     hud.appendChild(left);
 
     const right = document.createElement('div');
-    right.className = 'hud-top-right';
+    right.className = 'hud-box game-counters';
     hud.appendChild(right);
 
     if (buttonLabel) {
@@ -107,7 +107,8 @@ export function buildHud(hud, title, buttonLabel, onButton) {
 
     return (counters) => {
         right.innerHTML = counters.map(([label, value]) =>
-            `<div class="stat"><span class="hud-dim">${escapeHtml(label)}</span> <span class="hud-strong">${escapeHtml(String(value))}</span></div>`).join('');
+            `<div class="hud-cell"><div class="hud-lines"><div class="hud-small">${escapeHtml(label)}</div>` +
+            `<div class="hud-value">${escapeHtml(String(value))}</div></div></div>`).join('');
     };
 }
 

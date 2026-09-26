@@ -91,6 +91,21 @@ export const menuRations = "Change rations";
 export const menuRest = "Rest for a day";
 export const currently = "Currently: ";
 export const travelingHint = "Tap to stop";
+
+// The travel HUD: region names (the Mojave starts at the Mojave Outpost),
+// the supply bar, and the line under the date
+export const regionCalifornia = "New California Republic";
+export const regionMojave = "Mojave Wasteland";
+export const hudFood = "Food";
+export const hudWater = "Water";
+export const hudAmmo = "Ammo";
+export const hudMeds = "Meds";
+export const hudCaps = "Caps";
+export const hudDay = "Day {n}";
+export const hudNext = "Next stop";
+export const hudMiles = "{n} mi";
+export const hudHealth = "Health";
+export const hudRads = "Rads";
 export const cardOk = "OK";
 
 export const healthWords = ["Good", "Fair", "Poor", "Very poor"];
