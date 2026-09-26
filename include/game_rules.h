@@ -15,7 +15,6 @@ namespace rules
 // ---- Starting out --------------------------------------------------------
 
 constexpr int starting_caps = 800;
-constexpr int crew_size = 5;                // you plus four hired hands
 
 // ---- Time -----------------------------------------------------------------
 
@@ -84,23 +83,80 @@ constexpr int default_rations = 1;
 constexpr int brahmin_speed_percent[] = { 0, 60, 80, 100 };
 
 // ---- Health ---------------------------------------------------------------
-// Crew health runs from 0 (everyone dead) to 100.
+// Each crew member's health runs from 0 (dead) to 100.
 
 constexpr int max_health = 100;
 constexpr int daily_recovery = 3;           // health gained each day, before costs
 constexpr int rest_recovery = 8;            // health gained on a rest day instead
 constexpr int starving_cost = 12;           // lost each day with no food
 constexpr int dehydration_cost = 18;        // lost each day with no water
-constexpr int stimpak_heal = 25;
 
-// Words for crew health, from best to worst, and the lowest health for each.
+// Words for health, from best to worst, and the lowest health for each.
 constexpr int health_good = 80;
 constexpr int health_fair = 55;
 constexpr int health_poor = 30;
 
+// ---- Conditions -----------------------------------------------------------
+// cost:     health lost per day while someone has the condition
+// recover:  chance in percent each day of getting over it (travel / resting)
+
+constexpr int injury_cost = 3;
+constexpr int injury_recover = 8;
+constexpr int injury_recover_resting = 25;
+
+constexpr int sickness_cost = 4;
+constexpr int sickness_recover = 12;
+constexpr int sickness_recover_resting = 30;
+
+constexpr int addiction_cost = 2;
+constexpr int addiction_recover = 4;
+constexpr int addiction_recover_resting = 6;
+
+// Chance each person falls sick on a given day, in tenths of a percent
+// (10 = 1%). Added together when several apply.
+constexpr int sickness_chance = 6;
+constexpr int sickness_chance_bare_bones = 10;
+constexpr int sickness_chance_grueling = 10;
+constexpr int sickness_chance_dehydrated = 25;
+
+// ---- Radiation ------------------------------------------------------------
+// Rads build up from events and never wear off on their own; RadAway
+// removes them. Health lost per day at each level of rad sickness:
+
+constexpr int rads_mild = 200;              // rad sick from here...
+constexpr int rads_mild_cost = 1;
+constexpr int rads_severe = 400;
+constexpr int rads_severe_cost = 3;
+constexpr int rads_critical = 600;
+constexpr int rads_critical_cost = 6;
+constexpr int rads_fatal = 1000;            // ...and dead at this many
+
+// ---- S.P.E.C.I.A.L. -------------------------------------------------------
+// Stats above or below this count for or against you.
+
+constexpr int special_average = 5;
+
+// Each point of your Charisma above average takes this percent off store prices
+// (and each point below adds it).
+constexpr int charisma_discount = 4;
+
+// Each point of the crew's best Intelligence above average adds this much to
+// a Stimpak's healing.
+constexpr int intelligence_heal_bonus = 3;
+
+// Each point of someone's Endurance above average lowers their daily chance
+// of falling sick by this much (in tenths of a percent, like sickness_chance).
+constexpr int endurance_sickness_bonus = 1;
+
+// ---- Medicine -------------------------------------------------------------
+
+constexpr int stimpak_heal = 25;            // also cures injuries
+constexpr int radaway_rads = 250;           // rads removed per dose
+
 // ---- Score ----------------------------------------------------------------
 
-constexpr int score_per_health = 3;
+constexpr int score_per_survivor = 100;
+constexpr int score_per_health = 1;         // per point of health, per survivor
 constexpr int score_per_brahmin = 50;
 constexpr int score_per_spare_part = 20;
 constexpr int score_per_stimpak = 25;

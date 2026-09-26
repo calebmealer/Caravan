@@ -25,6 +25,18 @@ enum class stat
     health,
     days,
     miles,
+    hurt,           // one crew member's health
+    rads,           // everyone's radiation
+    injured,        // one crew member gets injured
+    sick,           // one crew member falls sick
+    addicted,       // one crew member gets hooked on chems
+    strength,       // S.P.E.C.I.A.L., only for "needs:"
+    perception,
+    endurance,
+    charisma,
+    intelligence,
+    agility,
+    luck,
 };
 
 // A supply and a number: an effect ("ammo -20") or a need ("ammo 20").

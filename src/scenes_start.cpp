@@ -9,6 +9,7 @@
 
 #include "game_text.h"
 #include "store_data.h"
+#include "crew.h"
 
 namespace scenes
 {
@@ -96,7 +97,7 @@ void store(ui::screen& screen, caravan& state)
                 const store::item& item = store::items[index];
                 int row = first_item_row + index;
                 int amount = state.*item.stock;
-                int spent = amount / item.bundle * item.price;
+                int spent = amount / item.bundle * crew::barter_price(item.price);
 
                 screen.print(row, item.name);
 
@@ -153,16 +154,18 @@ void store(ui::screen& screen, caravan& state)
             int& amount = state.*item.stock;
             int direction = ui::horizontal_input();
 
-            if(direction > 0 && state.caps >= item.price)
+            int price = crew::barter_price(item.price);
+
+            if(direction > 0 && state.caps >= price)
             {
                 amount += item.bundle;
-                state.caps -= item.price;
+                state.caps -= price;
                 redraw = true;
             }
             else if(direction < 0 && amount >= item.bundle)
             {
                 amount -= item.bundle;
-                state.caps += item.price;
+                state.caps += price;
                 redraw = true;
             }
         }

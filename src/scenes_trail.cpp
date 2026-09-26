@@ -10,6 +10,7 @@
 #include "game_text.h"
 #include "trail_data.h"
 #include "events.h"
+#include "crew.h"
 
 namespace scenes
 {
@@ -20,8 +21,8 @@ namespace
     {
         menu_continue,
         menu_supplies,
-        menu_pace,
-        menu_rations,
+        menu_crew,
+        menu_pace_rations,
         menu_rest,
         menu_count,
     };
@@ -38,7 +39,7 @@ namespace
         return result;
     }
 
-    void draw_status(ui::screen& screen, const caravan& state, const char* message)
+    void draw_status(ui::screen& screen, const caravan& state, const bn::string_view& message)
     {
         screen.print(0, label("Day ", state.day));
 
@@ -57,7 +58,7 @@ namespace
         screen.print(2, label("Water ", state.water), ui::align::right);
 
         ui::line health("Health: ");
-        health.append(health_word(state.health));
+        health.append(health_word(crew::average_health(state)));
         screen.print(3, health);
         screen.print(3, label("Wagon ", state.wagon, "%"), ui::align::right);
 
@@ -69,16 +70,13 @@ namespace
         rations.append(rules::rations[state.rations].name);
         screen.print(4, rations, ui::align::right);
 
-        if(message)
-        {
-            screen.print(message_row, message, ui::align::center, true);
-        }
+        screen.print(message_row, message, ui::align::center, true);
     }
 
     void draw_menu(ui::screen& screen, int selected)
     {
         const char* options[] = {
-            text::menu_continue, text::menu_supplies, text::menu_pace, text::menu_rations, text::menu_rest
+            text::menu_continue, text::menu_supplies, text::menu_crew, text::menu_pace_rations, text::menu_rest
         };
 
         for(int index = 0; index < menu_count; ++index)
@@ -89,66 +87,38 @@ namespace
         screen.cursor(first_menu_row + selected);
     }
 
-    void supplies(ui::screen& screen, caravan& state)
+    void supplies(ui::screen& screen, const caravan& state)
     {
-        const char* message = nullptr;
-        bool redraw = true;
+        screen.clear();
+        screen.print(0, text::supplies_heading, ui::align::center);
 
-        while(true)
+        ui::line crew_count = label("Crew ", crew::living(state));
+        crew_count.append(" of ");
+        crew_count.append(bn::to_string<4>(crew::count));
+        screen.print(1, crew_count);
+        screen.print(1, label("Caps ", state.caps), ui::align::right);
+        screen.print(2, label("Food ", state.food, " lb"));
+        screen.print(2, label("Water ", state.water, " btl"), ui::align::right);
+        screen.print(3, label("Brahmin ", state.brahmin));
+        screen.print(3, label("Wagon ", state.wagon, "%"), ui::align::right);
+        screen.print(4, label("Spare parts ", state.spare_parts));
+        screen.print(4, label("Ammo ", state.ammo), ui::align::right);
+        screen.print(5, label("Stimpaks ", state.stimpaks));
+        screen.print(5, label("RadAway ", state.radaway), ui::align::right);
+
+        ui::line health("Crew health: ");
+        health.append(health_word(crew::average_health(state)));
+        screen.print(7, health, ui::align::center);
+
+        screen.print(10, text::supplies_hint, ui::align::right, true);
+        bn::core::update();
+
+        while(! bn::keypad::b_pressed())
         {
-            if(redraw)
-            {
-                screen.clear();
-                screen.print(0, text::supplies_heading, ui::align::center);
-
-                screen.print(1, label("Crew ", state.crew));
-                screen.print(1, label("Caps ", state.caps), ui::align::right);
-                screen.print(2, label("Food ", state.food, " lb"));
-                screen.print(2, label("Water ", state.water, " btl"), ui::align::right);
-                screen.print(3, label("Brahmin ", state.brahmin));
-                screen.print(3, label("Wagon ", state.wagon, "%"), ui::align::right);
-                screen.print(4, label("Spare parts ", state.spare_parts));
-                screen.print(4, label("Ammo ", state.ammo), ui::align::right);
-                screen.print(5, label("Stimpaks ", state.stimpaks));
-                screen.print(5, label("RadAway ", state.radaway), ui::align::right);
-
-                ui::line health("Crew health: ");
-                health.append(health_word(state.health));
-                screen.print(7, health, ui::align::center);
-
-                if(message)
-                {
-                    screen.print(8, message, ui::align::center, true);
-                }
-
-                screen.print(10, text::supplies_hint, ui::align::right, true);
-                redraw = false;
-            }
-
             bn::core::update();
-
-            if(bn::keypad::a_pressed())
-            {
-                if(state.stimpaks > 0)
-                {
-                    --state.stimpaks;
-                    state.health = bn::min(state.health + rules::stimpak_heal, rules::max_health);
-                    message = text::msg_stimpak_used;
-                }
-                else
-                {
-                    message = text::msg_no_stimpaks;
-                }
-
-                redraw = true;
-            }
-
-            if(bn::keypad::b_pressed())
-            {
-                screen.clear();
-                return;
-            }
         }
+
+        screen.clear();
     }
 
     void change_pace(ui::screen& screen, caravan& state)
@@ -189,11 +159,33 @@ namespace
         }
     }
 
+    void change_pace_or_rations(ui::screen& screen, caravan& state)
+    {
+        ui::line pace_description(text::currently);
+        pace_description.append(rules::paces[state.pace].name);
+
+        ui::line rations_description(text::currently);
+        rations_description.append(rules::rations[state.rations].name);
+
+        const char* options[] = { text::menu_pace, text::menu_rations };
+        const char* descriptions[] = { pace_description.c_str(), rations_description.c_str() };
+        int choice = screen.choose(text::menu_pace_rations, options, descriptions, 0);
+
+        if(choice == 0)
+        {
+            change_pace(screen, state);
+        }
+        else if(choice == 1)
+        {
+            change_rations(screen, state);
+        }
+    }
+
     // Travels day after day until something needs the player's attention.
     day_result travel(ui::screen& screen, caravan& state, bn::random& random)
     {
         day_result result;
-        const char* message = nullptr;
+        message_text message;
         int frames = 0;
         bool redraw = true;
 
@@ -235,7 +227,7 @@ namespace
 outcome trail(ui::screen& screen, caravan& state, bn::random& random)
 {
     int selected = menu_continue;
-    const char* message = nullptr;
+    message_text message;
     bool redraw = true;
 
     while(true)
@@ -265,7 +257,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
 
         day_result result;
         redraw = true;
-        message = nullptr;
+        message.clear();
 
         switch(selected)
         {
@@ -278,12 +270,12 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
             supplies(screen, state);
             break;
 
-        case menu_pace:
-            change_pace(screen, state);
+        case menu_crew:
+            crew::crew_screen(screen, state);
             break;
 
-        case menu_rations:
-            change_rations(screen, state);
+        case menu_pace_rations:
+            change_pace_or_rations(screen, state);
             break;
 
         case menu_rest:
@@ -295,6 +287,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
         }
 
         message = result.message;
+        crew::announce_deaths(screen, state, random);
 
         if(result.reached_landmark)
         {
@@ -305,6 +298,7 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
         if(result.event >= 0)
         {
             run_event(screen, state, random, result.event);
+            crew::announce_deaths(screen, state, random);
         }
 
         outcome status = result.result == outcome::arrived ? outcome::arrived : check_status(state);
@@ -321,28 +315,39 @@ void ending(ui::screen& screen, const caravan& state, outcome result)
 {
     if(result == outcome::arrived)
     {
-        int health_points = state.health * rules::score_per_health;
+        int survivor_points = 0;
+        int health_points = 0;
+
+        for(const crew_member& member : state.crew)
+        {
+            if(member.alive)
+            {
+                survivor_points += rules::score_per_survivor;
+                health_points += member.health * rules::score_per_health;
+            }
+        }
+
         int brahmin_points = state.brahmin * rules::score_per_brahmin;
         int supply_points = state.spare_parts * rules::score_per_spare_part +
                 state.stimpaks * rules::score_per_stimpak;
         int speed_points = bn::max(rules::score_target_days - state.day, 0) * rules::score_per_day_saved;
-        int total = state.caps + health_points + brahmin_points + supply_points + speed_points;
+        int total = state.caps + survivor_points + health_points + brahmin_points + supply_points + speed_points;
 
         screen.clear();
         screen.print(0, text::score_heading, ui::align::center);
         screen.print(2, label("Days on the trail: ", state.day - 1), ui::align::center, true);
 
-        const char* names[] = { "Caps", "Crew health", "Brahmin", "Supplies left", "Speed bonus" };
-        int points[] = { state.caps, health_points, brahmin_points, supply_points, speed_points };
+        const char* names[] = { "Caps", "Crew alive", "Crew health", "Brahmin", "Supplies left", "Speed bonus" };
+        int points[] = { state.caps, survivor_points, health_points, brahmin_points, supply_points, speed_points };
 
-        for(int index = 0; index < 5; ++index)
+        for(int index = 0; index < 6; ++index)
         {
             screen.print(3 + index, names[index]);
             screen.print(3 + index, bn::to_string<8>(points[index]), ui::align::right);
         }
 
-        screen.print(8, "Final score");
-        screen.print(8, bn::to_string<8>(total), ui::align::right);
+        screen.print(9, "Final score");
+        screen.print(9, bn::to_string<8>(total), ui::align::right);
     }
     else
     {

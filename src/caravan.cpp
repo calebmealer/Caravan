@@ -5,6 +5,7 @@
 #include "game_text.h"
 #include "trail_data.h"
 #include "events.h"
+#include "crew.h"
 
 namespace
 {
@@ -63,7 +64,7 @@ bool fix_wagon(caravan& state)
 
 outcome check_status(const caravan& state)
 {
-    if(state.health <= 0)
+    if(! state.crew[0].alive || crew::living(state) == 0)
     {
         return outcome::died;
     }
@@ -96,11 +97,12 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     day_result result;
     const rules::pace_option& pace = rules::paces[state.pace];
     const rules::ration_option& rations = rules::rations[state.rations];
-    int old_health_level = health_level(state.health);
+    int old_health_level = health_level(crew::average_health(state));
 
     // Eating and drinking
-    int food_needed = state.crew * rations.food;
-    int water_needed = state.crew * (resting ? 1 : pace.water);
+    int mouths = crew::living(state);
+    int food_needed = mouths * rations.food;
+    int water_needed = mouths * (resting ? 1 : pace.water);
     bool starving = state.food < food_needed;
     bool parched = state.water < water_needed;
     bool food_just_ran_out = starving && state.food > 0;
@@ -108,32 +110,15 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     state.food = bn::max(state.food - food_needed, 0);
     state.water = bn::max(state.water - water_needed, 0);
 
-    // Health
-    int health_change = -rations.health_cost;
-
     if(resting)
     {
-        health_change += rules::rest_recovery;
         result.message = text::msg_rested;
     }
-    else
-    {
-        health_change += rules::daily_recovery - pace.health_cost;
-    }
 
-    if(starving)
-    {
-        health_change -= rules::starving_cost;
-    }
+    // Everyone's health, one by one
+    message_text health_message = crew::daily_health(state, random, resting, starving, parched);
 
-    if(parched)
-    {
-        health_change -= rules::dehydration_cost;
-    }
-
-    state.health = bn::clamp(state.health + health_change, 0, rules::max_health);
-
-    if(health_level(state.health) > old_health_level)
+    if(health_level(crew::average_health(state)) > old_health_level)
     {
         result.message = text::msg_weaker;
         result.stop = true;
@@ -149,6 +134,20 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     {
         result.message = text::msg_no_water;
         result.stop = result.stop || water_just_ran_out;
+    }
+
+    if(! health_message.empty())
+    {
+        result.message = health_message;
+        result.stop = true;
+    }
+
+    for(const crew_member& member : state.crew)
+    {
+        if(member.just_died)
+        {
+            result.stop = true;
+        }
     }
 
     // Moving and wagon wear
@@ -185,13 +184,19 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
         }
     }
 
-    // Reaching New Vegas on your last legs still counts
-    if(state.health == 0 && result.result == outcome::arrived)
+    if(result.result == outcome::arrived)
     {
-        state.health = 1;
-    }
+        // Reaching New Vegas on your last legs still counts
+        crew_member& you = state.crew[0];
 
-    if(result.result != outcome::arrived)
+        if(you.just_died)
+        {
+            you.alive = true;
+            you.just_died = false;
+            you.health = 1;
+        }
+    }
+    else
     {
         result.result = check_status(state);
     }

@@ -66,8 +66,11 @@ constexpr const char* store_need_brahmin = "You need at least one brahmin to pul
 
 constexpr const char* menu_continue = "Continue on the trail";
 constexpr const char* menu_supplies = "Check supplies";
+constexpr const char* menu_crew = "Check on crew";
+constexpr const char* menu_pace_rations = "Pace and rations";
 constexpr const char* menu_pace = "Change pace";
 constexpr const char* menu_rations = "Change rations";
+constexpr const char* currently = "Currently: ";
 constexpr const char* menu_rest = "Rest for a day";
 
 constexpr const char* traveling = "On the trail...";
@@ -81,8 +84,27 @@ constexpr const char* msg_no_food = "Out of food. The crew is starving.";
 constexpr const char* msg_no_water = "Out of water. The crew is parched.";
 constexpr const char* msg_wagon_fixed = "A wheel cracked. You fit a spare.";
 constexpr const char* msg_weaker = "Your crew is getting weaker.";
-constexpr const char* msg_stimpak_used = "Stimpak used. Your crew feels better.";
+
+// ---- Crew screen ----------------------------------------------------------
+// Names, descriptions, and death messages are in crew_data.h.
+
+constexpr const char* crew_heading = "CREW";
+constexpr const char* crew_dead = "Dead";
+constexpr const char* crew_hint = "A: treat   B: back";
+constexpr const char* crew_hint_dead = "B: back";
+
+constexpr const char* treat_stimpak = "Use a Stimpak";
+constexpr const char* treat_radaway = "Use RadAway";
+constexpr const char* treat_you_have = "You have ";
+constexpr const char* treat_stimpak_description = ". Heals health and treats injuries.";
+constexpr const char* treat_radaway_description = ". Flushes radiation out of the body.";
+
+constexpr const char* msg_stimpak_used = "{name} feels better.";
+constexpr const char* msg_radaway_used = "{name}'s rads are down.";
 constexpr const char* msg_no_stimpaks = "You don't have any Stimpaks.";
+constexpr const char* msg_no_radaway = "You don't have any RadAway.";
+constexpr const char* msg_stimpak_not_needed = "{name} doesn't need one.";
+constexpr const char* msg_radaway_not_needed = "{name} has no rads to flush.";
 
 constexpr const char* choose_hint = "A: choose   B: back";
 
@@ -92,6 +114,7 @@ constexpr const char* choose_hint = "A: choose   B: back";
 constexpr const char* event_prompt = "What do you do?";
 constexpr const char* event_needs = "You need ";
 constexpr const char* event_needs_and = " and ";
+constexpr const char* event_needs_special = "Nobody has ";
 constexpr const char* event_days_lost = " days lost";
 constexpr const char* event_day_lost = "1 day lost";
 
@@ -99,32 +122,32 @@ constexpr const char* event_day_lost = "1 day lost";
 // Same order as the list of supplies in events.txt.
 constexpr const char* effect_names[] = {
     "Caps", "Food", "Water", "Ammo", "Stimpaks", "RadAway", "Brahmin", "Spare parts", "Wagon",
-    "Crew health", "Days", "Miles"
+    "Crew health", "Days", "Miles", "Health", "Rads", "", "", "", "", "", "", "", "", "", ""
 };
 
 // How each supply is named when a choice needs it, e.g. "You need 20 ammo".
 // The first list is for one ("You need 1 Stimpak"), the second for more.
 constexpr const char* need_names_one[] = {
     "cap", "lb of food", "bottle of water", "ammo", "Stimpak", "RadAway", "brahmin", "spare part",
-    "wagon condition", "crew health", "day", "mile"
+    "wagon condition", "crew health", "day", "mile", "", "", "", "", "", "", "", "", "", "", "", ""
 };
 
 constexpr const char* need_names[] = {
     "caps", "lb of food", "bottles of water", "ammo", "Stimpaks", "RadAway", "brahmin", "spare parts",
-    "wagon condition", "crew health", "days", "miles"
+    "wagon condition", "crew health", "days", "miles", "", "", "", "", "", "", "", "", "", "", "", ""
 };
 
 // ---- Supplies screen ------------------------------------------------------
 
 constexpr const char* supplies_heading = "SUPPLIES";
-constexpr const char* supplies_hint = "A: use Stimpak   B: back";
+constexpr const char* supplies_hint = "B: back";
 
 // ---- Endings --------------------------------------------------------------
 
 constexpr page died = {
     "HERE LIES THE CARAVAN",
-    "The desert took the last of your crew. Scavengers will strip the wagon by sundown, "
-    "and the traffic on the Long 15 will roll right past."
+    "The wasteland finally caught up with you. Whoever's left of your crew splits the cargo and "
+    "scatters, and the traffic on the Long 15 rolls right past your grave."
 };
 
 constexpr page stranded = {

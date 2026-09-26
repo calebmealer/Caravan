@@ -27,9 +27,30 @@ STATS = {
     'day': 'days',
     'miles': 'miles',
     'mile': 'miles',
+    'hurt': 'hurt',
+    'rads': 'rads',
+    'rad': 'rads',
+    'injured': 'injured',
+    'sick': 'sick',
+    'addicted': 'addicted',
 }
 
-NOT_NEEDABLE = {'days', 'miles'}
+# S.P.E.C.I.A.L. stats, usable only in "needs:", with their tags on screen
+SPECIAL = {
+    'strength': 'STR', 'perception': 'PER', 'endurance': 'END', 'charisma': 'CHA',
+    'intelligence': 'INT', 'agility': 'AGI', 'luck': 'LCK',
+}
+
+for special_name, special_tag in list(SPECIAL.items()):
+    STATS[special_name] = special_name
+    STATS[special_tag.lower()] = special_name
+
+STATS['luk'] = 'luck'
+
+# Effects that happen to one crew member and take no number
+CONDITIONS = {'injured', 'sick', 'addicted'}
+
+NOT_NEEDABLE = {'health', 'days', 'miles', 'hurt', 'rads', 'injured', 'sick', 'addicted'}
 
 WHERE_PRESETS = {
     'anywhere': (0, 100000),
@@ -101,6 +122,10 @@ def parse_amounts(value, line_number, signed):
         if not part:
             continue
 
+        if signed and part.lower() in STATS and STATS[part.lower()] in CONDITIONS:
+            amounts.append((STATS[part.lower()], 1))
+            continue
+
         match = re.match(r'^([a-zA-Z ]+?)\s*([+-]?\d+)$', part)
 
         if not match:
@@ -115,6 +140,15 @@ def parse_amounts(value, line_number, signed):
                  ', '.join(sorted(set(STATS.values()))) + '.')
 
         stat = STATS[name]
+
+        if stat in CONDITIONS:
+            fail(line_number, 'Write "' + name + '" on its own, without a number.')
+
+        if signed and stat in SPECIAL:
+            fail(line_number, '"' + name + '" can only be used in "needs:", not in "effects:".')
+
+        if not signed and stat in SPECIAL and not 1 <= int(number) <= 10:
+            fail(line_number, 'S.P.E.C.I.A.L. stats go from 1 to 10.')
 
         if signed and stat == 'days':
             if number[0] == '-' or int(number) <= 0:
@@ -313,6 +347,21 @@ def validate(events):
                  'anyone can pick, so the player is never stuck.')
 
         for choice in event.choices:
+            # Stat checks show on screen like Fallout: "[CHA 7] Talk them down"
+            specials = [(stat, value) for stat, value in choice.needs if stat in SPECIAL]
+
+            if len(specials) > 1:
+                fail(choice.line, 'A choice can check only one S.P.E.C.I.A.L. stat.')
+
+            if specials:
+                stat, value = specials[0]
+                choice.label = '[' + SPECIAL[stat] + ' ' + str(value) + '] ' + choice.label
+
+                if len(choice.label) > MAX_LABEL:
+                    fail(choice.line, 'With its [' + SPECIAL[stat] + ' ' + str(value) + '] tag, the choice "' +
+                         choice.label + '" is too long to fit on screen. Keep the words under ' +
+                         str(MAX_LABEL - 8) + ' characters.')
+
             if not choice.outcomes:
                 fail(choice.line, 'The choice "' + choice.label + '" needs at least one outcome, like '
                      '"100% What happens."')

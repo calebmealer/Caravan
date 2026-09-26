@@ -7,7 +7,7 @@
  *   name    - shown in the list (keep it short)
  *   unit    - shown after the amount, like "lb" (can be "")
  *   bundle  - how many you get per purchase
- *   price   - caps per bundle
+ *   price   - caps per bundle, before your Charisma discount
  *   tip     - shown under the list while the item is picked (up to 2 lines)
  *   stock   - which supply it adds to (leave these as they are)
  */

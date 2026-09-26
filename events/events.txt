@@ -56,6 +56,16 @@
 #                  A "needs:" line right under a choice means the player
 #                  can only pick it if they have enough. Every event needs at
 #                  least one choice anyone can pick.
+#
+#                  S.P.E.C.I.A.L. checks work the same way:
+#                    needs: charisma 7
+#                  The choice shows up as "[CHA 7] Talk them down" and unlocks
+#                  if anyone in the crew has Charisma 7 or more. Whoever has
+#                  the highest becomes {name} in the outcome. With the tag,
+#                  keep the choice's words under 18 characters.
+#                  Stats: strength, perception, endurance, charisma,
+#                  intelligence, agility, luck (or STR, PER, END, CHA, INT,
+#                  AGI, LCK).
 #                  Events with no choices at all just happen: write the scene,
 #                  then the outcomes.
 #
@@ -64,14 +74,28 @@
 #                  next lines.
 #
 #  effects:        What an outcome changes, separated by commas. Use + or -.
+#                  Supplies:
 #                    caps, food, water, ammo, stimpaks, radaway, brahmin,
-#                    parts (spare parts), wagon (condition, out of 100),
-#                    health (crew health, out of 100),
+#                    parts (spare parts), wagon (condition, out of 100)
+#                  The crew:
+#                    health    everyone's health (out of 100)
+#                    hurt      one crew member's health, e.g. "hurt -20"
+#                    rads      everyone's radiation, e.g. "rads +150"
+#                              (rad sickness starts at 200, death at 1000)
+#                    injured   one crew member is injured (no number)
+#                    sick      one crew member falls sick (no number)
+#                    addicted  one crew member is hooked on chems (no number)
+#                  The journey:
 #                    days (days lost waiting; the crew eats, drinks and rests),
 #                    miles (miles gained or lost on the road)
 #                  Days take a plain number ("days 2"); everything else
 #                  needs + or -.
-#                  Supplies never drop below zero. The game adds a summary
+#                  Supplies never drop below zero.
+#
+#  {name}          Anywhere in an event's text, {name} becomes the name of
+#                  one of your hired hands, picked at random for each event.
+#                  "hurt", "injured", "sick" and "addicted" happen to that
+#                  same person, so you can write: {name} takes a bullet. The game adds a summary
 #                  of the changes under the outcome text, so you don't need to
 #                  write the numbers into the story.
 #
@@ -90,13 +114,19 @@ needs: ammo 20
 70% Your crew returns fire, and the raiders break and run. One of them leaves
 his helmet behind.
 effects: ammo -20
-30% You drive them off, but one of your hands takes a bullet in the shoulder.
-effects: ammo -20, health -15
+30% You drive them off, but {name} takes a bullet in the shoulder.
+effects: ammo -20, hurt -20, injured
 
 > Pay them 60 caps
 needs: caps 60
 100% The leader bites each cap to check it's real, then waves you through.
 effects: caps -60
+
+> Talk them down
+needs: charisma 7
+100% {name} walks right up to the rocks and explains, very reasonably, that
+the NCR pays a bounty on raider helmets and your crew has plenty of bullets.
+The raiders decide to wait for an easier mark.
 
 > Make a run for it
 50% The brahmin find a gallop you didn't know they had. The raiders' shots go
@@ -137,8 +167,9 @@ effects: food -40
 > Try to sneak around
 50% You swing wide through the scrub. The convicts never notice.
 effects: days 1
-50% They notice. A bundle of dynamite lands in the brahmin's path.
-effects: wagon -25, health -15, brahmin -1
+50% They notice. A bundle of dynamite lands in the brahmin's path, and the
+blast throws {name} clear off the wagon.
+effects: wagon -25, brahmin -1, hurt -20, injured
 
 
 === Radscorpions
@@ -152,8 +183,14 @@ needs: ammo 25
 75% It takes a lot of bullets, but the radscorpions go down. Your crew cuts the
 meat out of the tails.
 effects: ammo -25, food +20
-25% You kill them, but not before a stinger finds one of your crew.
-effects: ammo -25, health -20
+25% You kill them, but not before a stinger finds {name}. The poison takes
+hold fast.
+effects: ammo -25, hurt -15, sick
+
+> Lure them away
+needs: agility 7
+100% {name} darts out into the sand, draws the radscorpions off in a wide
+circle, and doubles back to the wagon before they figure it out.
 
 > Get the wagon moving
 60% The radscorpions chase you for a mile, then lose interest.
@@ -173,10 +210,16 @@ A radstorm is rolling in.
 blow over.
 effects: days 2
 
+> Find a cave
+needs: perception 7
+100% {name} spots a cave mouth in the hills just as the storm hits. You wait
+it out in there, safe and dry, and lose only a day.
+effects: days 1
+
 > Push through
-100% You push through the storm. Everyone comes out the other side coughing
-and sick.
-effects: health -20
+100% You push through the storm. Everyone comes out the other side coughing,
+and the Geiger counter won't stop clicking.
+effects: rads +250
 
 
 === Tainted Spring
@@ -188,8 +231,15 @@ Mostly.
 > Fill the barrels
 50% The water tastes fine. Nobody grows a second head.
 effects: water +30
-50% The water is tainted. By nightfall, half the crew is sick.
-effects: water +30, health -15
+50% The water is irradiated. {name} drank the most, and by nightfall is
+throwing up.
+effects: water +30, rads +100, sick
+
+> Test the water
+needs: intelligence 7
+100% {name} rigs a test with a Geiger counter and a strip of old litmus
+paper. Clean as a whistle. You fill every barrel you have.
+effects: water +35
 
 > Boil it first
 100% Boiling it takes all day, but the water is safe.
@@ -210,6 +260,12 @@ needs: parts 1
 100% Your crew swaps in the new axle in an hour. Good as new, or close enough.
 effects: parts -1, wagon +20
 
+> Lift and brace it
+needs: strength 8
+100% {name} gets a shoulder under the wagon bed and holds it up while the
+rest of the crew lashes the axle back together. Not pretty, but it holds.
+effects: wagon -5
+
 > Patch it with scrap
 60% A length of rebar and a lot of wire hold it together. For now.
 effects: wagon -20, days 1
@@ -227,6 +283,11 @@ coughing up something green.
 needs: stimpaks 1
 100% Stimpaks work on brahmin too, it turns out. By morning it's eating again.
 effects: stimpaks -1
+
+> Treat it here
+needs: intelligence 7
+100% {name} diagnoses brahmin lung and mixes up a poultice of broc flower
+and xander root. By morning it's eating again.
 
 > Hope it gets better
 50% It pulls through on its own. Tough animals, brahmin.
@@ -277,6 +338,12 @@ needs: caps 60
 100% "Don't use it all in one place," she says.
 effects: caps -60, stimpaks +1
 
+> Haggle
+needs: charisma 7
+100% {name} talks her down to half price, and she throws in a Stimpak
+because she likes the cut of your caravan.
+effects: caps -20, water +30, stimpaks +1
+
 > Wave and move on
 100% You wish each other luck and keep moving.
 
@@ -308,11 +375,16 @@ scouts.
 100% You spend a day hiding in a dry wash until the scouts move on.
 effects: days 1
 
+> Slip past unseen
+needs: agility 8
+100% {name} guides the wagon through a dry riverbed below the ridge line.
+The scouts never see you.
+
 > Keep moving
 50% The scouts watch you pass and do nothing. Somehow that's worse.
 50% Javelins rain down on the wagon before the scouts melt back into the
-hills.
-effects: health -20, wagon -15
+hills. One of them pins {name} to the wagon bed.
+effects: wagon -15, hurt -30, injured
 
 
 === Mole Rats
@@ -336,8 +408,15 @@ Stimpaks.
 effects: caps +60, stimpaks +2
 30% Most of it is ash, but you salvage a good wheel.
 effects: parts +1
-20% The wreck was bait. A booby trap goes off when you open the first box.
-effects: health -15
+20% The wreck was bait. A booby trap goes off in {name}'s face when the first
+box opens.
+effects: hurt -25, injured
+
+> Check for traps
+needs: perception 7
+100% {name} finds the tripwire before anyone touches the boxes, and disarms
+it. Inside: caps, Stimpaks, and a spare wheel.
+effects: caps +60, stimpaks +2, parts +1
 
 > Leave it alone
 100% Whoever did this might still be around. You keep moving.
@@ -354,5 +433,336 @@ stagger.
 effects: days 1
 
 > Keep going
-100% You push on through the heat. Everyone drinks twice what they should.
-effects: water -15, health -10
+100% You push on through the heat. Everyone drinks twice what they should,
+and {name} collapses before sundown.
+effects: water -15, health -5, hurt -10
+
+
+=== Chem Peddler
+where: california
+
+A twitchy man in a patched leather duster steps out from behind a billboard.
+He's selling Jet, cheap. Your crew is exhausted, and a few of them are
+listening.
+
+> Buy Jet (25 caps)
+needs: caps 25
+60% Everyone perks up and the miles fly by. For a day, anyway.
+effects: caps -25, health +15, miles +10
+40% Everyone perks up, but {name} keeps going back for more after the rest
+have stopped.
+effects: caps -25, health +15, addicted
+
+> Run him off
+100% He calls you a square and disappears back behind the billboard.
+
+
+# =============================================================================
+#  MORE EVENTS
+# =============================================================================
+
+
+=== Cazadors
+where: mojave
+weight: 2
+
+A high buzzing drifts over the rocks, and a swarm of cazadors rises out of a
+gully. Giant orange wasps, fast and venomous.
+
+> Open fire
+needs: ammo 30
+60% Cazadors are hard to hit, but your crew is harder to kill today. The swarm
+breaks apart.
+effects: ammo -30
+40% You drive them off, but one gets through and stings {name}.
+effects: ammo -30, hurt -25, sick
+
+> Outrun them
+needs: agility 8
+100% {name} drives the brahmin down a washboard trail at full gallop. The
+cazadors lose you in the dust.
+effects: wagon -10
+
+> Hide under the tarps
+50% You lie still under the tarps and listen to them buzz past.
+50% They find you anyway. {name} takes two stings before the swarm moves on.
+effects: hurt -35, sick
+
+
+=== Feral Ghouls
+where: miles 60-170
+
+Shapes lurch out of a collapsed gas station near the ruins of Necropolis.
+Feral ghouls, dozens of them, and they've smelled you.
+
+> Fight them off
+needs: ammo 25
+70% Ferals die easily. There are just a lot of them. When it's over, the
+road is quiet again.
+effects: ammo -25
+30% You win, but a feral gets its teeth into {name} before it goes down.
+effects: ammo -25, hurt -20, injured
+
+> Spot a way around
+needs: perception 6
+100% {name} picks out a gap between two ruined buildings, and you ease the
+wagon through while the ferals stumble around the gas station.
+
+> Whip the brahmin
+60% The wagon rattles past before the ferals can catch up.
+effects: wagon -10
+40% A feral grabs hold of the wagon and drags {name} off the back.
+effects: wagon -10, hurt -25, injured
+
+
+=== Dust Storm
+weight: 2
+
+A brown wall rises on the horizon and rolls toward you. Within minutes you
+can't see the brahmin in front of the wagon.
+
+> Stop and wait
+100% You wait it out with rags over your faces. It takes all day to pass.
+effects: days 1
+
+> Keep to the road
+needs: perception 7
+100% {name} follows the old highway's guardrail by feel, and the caravan
+keeps rolling right through it.
+
+> Push on blind
+50% You stumble through the storm and somehow stay on the road.
+50% You wander off the road in the dust and lose miles finding it again.
+effects: miles -15, wagon -10
+
+
+=== Stranded Caravan
+weight: 2
+
+A small caravan sits beside the road with a snapped wheel. The driver waves
+you down, looking desperate.
+
+> Give them a spare part
+needs: parts 1
+100% The driver swears you're a saint and pays you well for the part.
+effects: parts -1, caps +80
+
+> Fix it with scrap
+needs: intelligence 6
+100% {name} patches the wheel together with scrap and a lot of confidence.
+It takes the afternoon, but the driver pays for the trouble.
+effects: caps +50, days 1
+
+> Keep moving
+100% The driver's curses follow you down the road for a long way.
+
+
+=== Deathclaw Tracks
+where: miles 345-420
+
+The tracks in the sand are as wide as a wagon wheel, with three long claws on
+each foot. They're fresh. Sloan is close, and so is whatever made these.
+
+> Take the long way around
+100% You swing wide into the hills. It costs two days, and nobody minds.
+effects: days 2
+
+> Push on quietly
+needs: luck 7
+100% You roll on in silence. Somewhere in the rocks, something huge watches
+you pass, and decides you aren't worth the effort.
+
+> Push on
+50% The tracks lead off into the hills. You never see what made them.
+50% The deathclaw comes out of nowhere. It's gone as fast as it came, and it
+takes a brahmin with it. {name} is lucky to be alive.
+effects: brahmin -1, hurt -40, injured
+
+
+=== Old Prospector
+once: yes
+
+A sunburned old prospector with a mining helmet and one good eye shuffles up
+to the wagon. He's got a map to a supply cache, he says, and he'll sell it
+cheap.
+
+> Buy the map (30 caps)
+needs: caps 30
+60% The map is real. Buried under a billboard, you dig up a crate of food,
+water, and ammunition.
+effects: caps -30, food +40, water +25, ammo +30
+40% The map leads to an empty hole. The old man is long gone.
+effects: caps -30
+
+> Swap stories
+needs: charisma 6
+100% {name} trades him a tall tale about the Divide for the map. It's real,
+and the cache is full.
+effects: food +40, water +25, ammo +30
+
+> No thanks
+100% He shrugs and wanders off, talking to himself.
+
+
+=== Followers Clinic
+where: california
+once: yes
+
+A tent with a faded red cross flies a Followers of the Apocalypse banner.
+The doctors inside offer to look over your crew.
+
+> Donate 40 caps
+needs: caps 40
+100% The Followers patch up everyone, and send you off with a lecture about
+boiling your water.
+effects: caps -40, health +30
+
+> Just take a checkup
+100% They check everyone over for free. Nobody gets much treatment, but
+nobody gets turned away either.
+effects: health +10
+
+
+=== Mr. Handy
+once: yes
+
+A Mr. Handy robot is spinning in circles in the middle of the road, one of
+its three eyes cracked. "Welcome, sir!" it announces to a cactus.
+
+> Reprogram it
+needs: intelligence 7
+100% {name} opens its maintenance panel and tinkers until it's back to its
+old job: purifying water. It follows the caravan for a day, filling barrels,
+before it wanders off after a gecko.
+effects: water +40
+
+> Scrap it for parts
+100% It protests politely the whole time. You salvage enough to count as a
+spare part.
+effects: parts +1
+
+> Leave it be
+100% "Have a pleasant day!" it tells the cactus.
+
+
+=== Gecko Pack
+weight: 2
+
+A pack of geckos scurries out of the brush and starts sizing up the brahmin.
+
+> Hunt them
+needs: ammo 15
+80% Gecko steaks tonight. The crew is thrilled, the geckos less so.
+effects: ammo -15, food +30
+20% You bag a few, but one takes a chunk out of {name}'s leg.
+effects: ammo -15, food +20, hurt -15, injured
+
+> Scare them off
+70% A few rocks and a lot of shouting do the job.
+30% The geckos don't scare easily. {name} gets bitten driving them off.
+effects: hurt -15
+
+
+=== Collapsed Overpass
+where: miles 170-300
+
+An overpass has come down across the Long 15. A slab of concrete the size of
+a house blocks the road.
+
+> Lever it aside
+needs: strength 8
+100% {name} and a length of rebar do the impossible. With the whole crew
+pushing, the slab grinds aside just far enough.
+
+> Go around
+100% The detour through the desert takes two days.
+effects: days 2
+
+> Dig a path under it
+100% It takes a day of back-breaking work, and everyone is sore by the end.
+effects: days 1, health -5
+
+
+=== Nuka-Cola Machine
+
+A Nuka-Cola vending machine stands alone by the road, somehow still humming.
+
+100% Someone gives it a good kick and it coughs up a pile of bottles. The
+crew drinks them all. They glow a little.
+effects: water +15, rads +50
+
+
+=== Great Khans
+where: mojave
+
+A group of Great Khans on the ridge wave you down. Their leader wears a
+leather vest and a grin. "Toll for the road," he says. "Or trade. We like
+trade."
+
+> Pay the toll (50 caps)
+needs: caps 50
+100% He counts the caps, laughs, and lets you through.
+effects: caps -50
+
+> Talk trade
+needs: charisma 7
+100% {name} spends an hour haggling and comes away with a deal: some of
+your food for a couple of doses of their best medicine.
+effects: food -20, stimpaks +2
+
+> Refuse
+50% The Khans decide you aren't worth the fight.
+50% They decide you are. A bottle of something flammable breaks against the
+wagon, and {name} beats out the fire.
+effects: wagon -20, hurt -15
+
+
+=== Hot Zone
+weight: 2
+
+The Geiger counter starts to crackle. The ground ahead is scattered with
+old barrels leaking something green.
+
+> Go around
+100% You take the long way. It costs a day, but everyone's hair stays on.
+effects: days 1
+
+> Push through fast
+100% You push through as fast as the brahmin will go. The Geiger counter
+screams the whole way.
+effects: rads +150
+
+
+=== Hand of Caravan
+weight: 2
+
+At a campfire by the road, a traveler with a deck of cards challenges you to
+a hand of Caravan. Fifty caps a hand.
+
+> Play a hand
+needs: caps 50
+50% You build three winning caravans and pocket fifty caps.
+effects: caps +50
+50% The traveler plays a Joker at exactly the wrong moment. There go fifty
+caps.
+effects: caps -50
+
+> Play it lucky
+needs: luck 7
+90% {name} wins three hands in a row. The traveler leaves grumbling.
+effects: caps +100
+10% Even luck runs out. The traveler takes fifty caps.
+effects: caps -50
+
+> Decline
+100% The traveler shrugs and deals a hand of solitaire instead.
+
+
+=== Brahmin Calf
+needs: brahmin 2
+once: yes
+
+You wake up to find a new brahmin in the herd, wobbling on its eight legs.
+
+100% A calf, born overnight! It'll be pulling its weight in no time.
+effects: brahmin +1

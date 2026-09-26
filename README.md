@@ -3,10 +3,11 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 3 (random events).** Buy supplies in Shady Sands, then travel the Long 15
-to New Vegas day by day. Set your pace and rations, watch food, water, crew health, and wagon
-condition, and deal with raiders, radstorms, Powder Gangers, and whatever else the wasteland
-throws at you. Individual crew members and trading come in later phases.
+**Current phase: 4 (crew).** Buy supplies in Shady Sands, then travel the Long 15 to New
+Vegas day by day. Five named crew members, each with S.P.E.C.I.A.L. stats, their own health,
+radiation, and conditions (injured, sick, dehydrated, addicted, rad sick). Treat them with
+Stimpaks and RadAway, pass stat checks in 31 random events, and try to get everyone to the
+Strip alive. Settlements and trading come next.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
 
@@ -56,9 +57,10 @@ Edit them, run `make`, and the new text is in the ROM.
 |---|---|
 | `events/events.txt` | Random events: scenes, choices, outcomes (plain text; format explained at the top) |
 | `include/game_text.h` | Title screen, intro, menus, messages, endings |
+| `include/crew_data.h` | The crew: names, descriptions, S.P.E.C.I.A.L., sickness and death messages |
 | `include/trail_data.h` | The route: every stop, its distance, and its arrival text |
 | `include/store_data.h` | What the starting store sells, prices, and tips |
-| `include/game_rules.h` | Balance: pace and ration choices, health costs, starting caps, scoring |
+| `include/game_rules.h` | Balance: pace and rations, health, conditions, radiation, stat bonuses, scoring |
 
 If the events file has a mistake, `make` stops and prints which line to fix, in plain English.
 
