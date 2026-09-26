@@ -9,7 +9,7 @@ import * as crew from './crew.js';
 import { applyEffects } from './events.js';
 import { drawFrame } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
-import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, lucky } from './shooting.js';
+import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { pick, rand, randRange } from './util.js';
 
 // Rocks (and a wrecked car) to hide behind: top-left corner, picture, and
@@ -205,6 +205,10 @@ class Enemy {
             return;
         }
 
+        // A shadow on the ground under chargers (smaller and fainter under fliers)
+        const flying = this.info.moves === 'fly';
+        groundShadow(context, this.x + this.width / 2, (flying ? this.ground : this.y) + this.height - 2,
+            this.width * (flying ? 0.22 : 0.34), flying ? 0.22 : 0.38);
         drawFrame(context, this.info.sheet, this.width, this.height, base + this.frame, this.x, this.y, this.flip);
     }
 }

@@ -797,7 +797,7 @@ export class Scene {
             context.fill();
         }
 
-        drawFrame(context, 'fire', 32, 32, Math.floor(frame / 5) % 4, CAMP_FIRE.x, CAMP_FIRE.y);
+        drawFrameHD(context, 'fire_hd', 64, 64, Math.floor(frame / 5) % 6, CAMP_FIRE.x, CAMP_FIRE.y);
 
         this.sparks.forEach((spark, index) => {
             const drift = ((Math.floor(frame / 8) + index * 3) % 7) - 3;

@@ -136,3 +136,11 @@ export function closestHit(targets, x, y, reach) {
 
     return found;
 }
+
+// A soft shadow under someone standing on the ground, so they stand out from it
+export function groundShadow(context, cx, y, halfWidth, strength = 0.38) {
+    context.fillStyle = `rgba(24, 16, 18, ${strength})`;
+    context.beginPath();
+    context.ellipse(cx, y, halfWidth, 1.8, 0, 0, Math.PI * 2);
+    context.fill();
+}

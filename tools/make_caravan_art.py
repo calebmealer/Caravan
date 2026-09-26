@@ -5,6 +5,7 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
+    fire_hd.png     64x64 frames: 6 of the campfire flickering
 
 The game draws these at half size (so a 32x64 frame fills 16x32 of the layout),
 which is what makes them look finer than the older art. Everyone faces right.
@@ -506,9 +507,59 @@ def make_brahmin():
     image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
 
 
+# ---- The campfire ------------------------------------------------------------------------
+
+FIRE_SIZE = 64
+FIRE_FRAMES = 6
+
+
+def draw_fire(image, oy, frame):
+    draw = ImageDraw.Draw(image)
+    cx, base = 32, oy + 56
+    phase = frame / FIRE_FRAMES * math.pi * 2
+
+    # Crossed logs, glowing where they burn
+    for x0, y0, x1, y1 in ((14, base + 2, 46, base - 6), (18, base - 6, 50, base + 2)):
+        draw.line([(x0, y0), (x1, y1)], fill=rgba((96, 62, 40)), width=4)
+        draw.line([(x0, y0 - 1), (x1, y1 - 1)], fill=rgba((128, 86, 54)), width=1)
+    for x in range(24, 42, 3):
+        draw.point((x, base - 2 + (x % 2)), fill=rgba((255, 150, 60) if (x + frame) % 2 else (220, 80, 40)))
+
+    # Flames: layered tongues, swaying and changing height every frame
+    layers = ((36, 13, (214, 70, 36)), (27, 10, (246, 136, 48)), (18, 6, (255, 206, 90)), (9, 3, (255, 244, 200)))
+    for height, half, color in layers:
+        for tongue in range(3):
+            offset = (tongue - 1) * half * 0.55
+            sway = math.sin(phase + tongue * 2.1) * 2.5
+            tall = height * (0.8 + 0.25 * math.sin(phase * 1 + tongue * 1.7 + height))
+            tip = (cx + offset + sway, base - 4 - tall)
+            left = (cx + offset - half * 0.55, base - 4)
+            right = (cx + offset + half * 0.55, base - 4)
+            mid_l = (cx + offset - half * 0.45 + sway * 0.5, base - 4 - tall * 0.5)
+            mid_r = (cx + offset + half * 0.45 + sway * 0.5, base - 4 - tall * 0.5)
+            draw.polygon([left, mid_l, tip, mid_r, right], fill=rgba(color))
+
+    # A ring of stones around it all
+    for x, dy in ((10, 0), (18, 3), (28, 4), (38, 4), (48, 3), (55, 0)):
+        draw.ellipse((x - 5, base + dy - 4, x + 4, base + dy + 3), fill=rgba((126, 118, 112)))
+        draw.ellipse((x - 4, base + dy - 4, x + 1, base + dy - 1), fill=rgba((166, 156, 146)))
+
+    outline(image, (0, oy, FIRE_SIZE, oy + FIRE_SIZE))
+
+
+def make_fire():
+    image = Image.new('RGBA', (FIRE_SIZE, FIRE_SIZE * FIRE_FRAMES), (0, 0, 0, 0))
+
+    for frame in range(FIRE_FRAMES):
+        draw_fire(image, frame * FIRE_SIZE, frame)
+
+    image.save(os.path.join(IMG_OUT, 'fire_hd.png'))
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_crew()
     make_wagon()
     make_brahmin()
+    make_fire()
     print('Caravan art written to web/assets/img/')

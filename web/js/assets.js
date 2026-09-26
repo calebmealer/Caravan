@@ -3,7 +3,7 @@
 const IMAGES = [
     'bg_mid_california', 'bg_mid_mojave', 'bg_near_california', 'bg_near_mojave', 'bg_front', 'framing', 'dust', 'landmarks', 'sun_moon',
     'star', 'clouds', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'fire', 'spark', 'portraits', 'portraits_large', 'hud_icons', 'vault_gear', 'banner_icons', 'logo',
-    'enemies', 'creatures', 'cover', 'marks', 'crew_hd', 'wagon_hd', 'brahmin_hd',
+    'enemies', 'creatures', 'cover', 'marks', 'crew_hd', 'wagon_hd', 'brahmin_hd', 'fire_hd',
     'bg_far_vegas', 'bg_mid_vegas', 'vegas_skyline', 'vegas_skyline_lights', 'welcome_sign', 'welcome_sign_lights',
     'landmark_outpost', 'landmark_baker', 'landmark_baker_lights', 'landmark_primm', 'landmark_primm_lights',
     'landmark_necropolis', 'landmark_necropolis_lights',

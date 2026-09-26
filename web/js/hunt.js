@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { drawFrame } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
-import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, lucky } from './shooting.js';
+import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { fill, pick, rand, randRange } from './util.js';
 
 const LEFT_STOP = 80;
@@ -100,6 +100,8 @@ class Animal {
             context.globalAlpha = Math.min((CORPSE_TIME - this.time) * 2, 1);
         }
 
+        const shadowY = (this.flying && !this.dead ? this.ground : this.y) + 22;
+        groundShadow(context, this.x + 16, shadowY, this.flying && !this.dead ? 7 : 11, this.flying ? 0.22 : 0.35);
         drawFrame(context, 'creatures', 32, 24, base + frame, this.x, this.y, facingLeft);
         context.globalAlpha = 1;
     }
