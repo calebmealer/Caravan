@@ -6,6 +6,7 @@ const IMAGES = [
     'enemies', 'creatures', 'cover', 'marks', 'crew_hd', 'wagon_hd', 'brahmin_hd',
     'bg_far_vegas', 'bg_mid_vegas', 'vegas_skyline', 'vegas_skyline_lights', 'welcome_sign', 'welcome_sign_lights',
     'landmark_outpost', 'landmark_baker', 'landmark_baker_lights', 'landmark_primm', 'landmark_primm_lights',
+    'landmark_necropolis', 'landmark_necropolis_lights',
 ];
 
 export const images = {};

@@ -468,6 +468,123 @@ def make_primm():
     glow.save(os.path.join(IMG_OUT, 'landmark_primm_lights.png'))
 
 
+# ---- Necropolis: the old ghoul city, half-buried in sand -------------------------------------
+
+def ruined_tower(width, height, rng, colors):
+    """A ruined tower on its own image, so it can be tilted: lit and shaded faces,
+    empty windows, a broken top with rebar."""
+    lit, mid, shade, window = colors
+    tower = Image.new('RGBA', (width + 4, height + 8), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(tower)
+    split = int(width * 0.62)
+    draw.rectangle((2, 8, 2 + width, 8 + height), fill=mid)
+    draw.rectangle((2, 8, 4, 8 + height), fill=lit)
+    draw.rectangle((2 + split, 8, 2 + width, 8 + height), fill=shade)
+    for y in range(16, height, 7):
+        for x in range(5, width - 1, 5):
+            if rng.random() < 0.85:
+                draw.rectangle((x, y, x + 2, y + 3), fill=window)
+    # A jagged, broken top with rebar poking out
+    for x in range(2, width + 3):
+        bite = rng.choice((0, 1, 2, 4, 6, 9)) if rng.random() < 0.7 else 0
+        draw.line([(x, 8), (x, 8 + bite)], fill=(0, 0, 0, 0))
+        if rng.random() < 0.12:
+            draw.line([(x, 8 + bite), (x + rng.choice((-1, 1)), 3 + bite)], fill=(110, 70, 56, 255))
+    return tower
+
+
+def make_necropolis():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(95)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    concrete = ((190, 176, 158, 255), (150, 138, 126, 255), (108, 98, 94, 255), (54, 48, 50, 255))
+    sand, sand_lit, sand_shade = (208, 178, 130, 255), (228, 204, 158, 255), (170, 138, 100, 255)
+    steel = (86, 80, 80, 255)
+    fire = (255, 150, 60, 255)
+
+    # A ruined tower leaning hard to the left, and two more standing on the right
+    lean = ruined_tower(40, 170, rng, concrete).rotate(-12, resample=Image.NEAREST, expand=True)
+    image.alpha_composite(lean, (4, 40))
+    for left, w, h in ((178, 30, 120), (206, 30, 84)):
+        tower = ruined_tower(w, h, rng, concrete)
+        image.alpha_composite(tower, (left, ground - h - 30))
+    # Fires burning in a few of their windows
+    for x, y in ((38, 150), (22, 176), (190, 170), (216, 196), (196, 150)):
+        lights.rectangle((x, y, x + 2, y + 3), fill=fire)
+        draw.rectangle((x, y, x + 2, y + 3), fill=(120, 70, 40, 255))
+
+    # The Watershed: a great dome, its right side caved in to show the ribs
+    cx, cy, rx, ry = 124, 214, 62, 82
+    draw.pieslice((cx - rx, cy - ry, cx + rx, cy + ry), 180, 360, fill=concrete[1])
+    draw.pieslice((cx - rx, cy - ry, cx + rx, cy + ry), 180, 250, fill=concrete[0])
+    draw.pieslice((cx - rx, cy - ry, cx + rx, cy + ry), 300, 360, fill=concrete[2])
+    # Panel lines around the dome
+    for r in (0.8, 0.6, 0.4):
+        draw.arc((cx - rx * r, cy - ry * r, cx + rx * r, cy + ry * r), 180, 360, fill=concrete[2])
+    # The hole: a jagged tear, dark inside, with bent ribs crossing it and a green glow deep within
+    hole = []
+    for i in range(22):
+        angle = i / 22 * math.pi * 2
+        r = rng.uniform(0.7, 1.0)
+        hole.append((152 + math.cos(angle) * 24 * r, 170 + math.sin(angle) * 30 * r))
+    draw.polygon(hole, fill=(34, 30, 34, 255))
+    draw.polygon([(152 + (x - 152) * 0.7, 170 + (y - 170) * 0.7) for x, y in hole], fill=(26, 24, 28, 255))
+    lights.polygon([(152 + (x - 152) * 0.55, 176 + (y - 170) * 0.5) for x, y in hole], fill=(90, 220, 110, 90))
+    # Ribs run from the top of the dome down its curve, some snapped off inside the hole
+    for offset, snapped in ((-14, False), (0, True), (14, False)):
+        points = []
+        for step in range(13):
+            t = step / 12
+            y = 138 + t * 66
+            x = 152 + offset * (0.6 + 0.4 * math.sin(t * math.pi))
+            if snapped and 0.35 < t < 0.7:
+                continue
+            points.append((x, y))
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            if abs(y1 - y0) < 8:
+                draw.line([(x0, y0), (x1, y1)], fill=steel, width=2)
+    draw.line([(130, 172), (174, 168)], fill=steel, width=2)
+    # Shards of panel hanging at the edge
+    for x, y in ((130, 156), (170, 190), (148, 142)):
+        draw.polygon([(x, y), (x + 5, y + 2), (x + 2, y + 8)], fill=concrete[2])
+
+    # A floor of drifted sand under it all, then dunes over it, shaded by their slopes
+    draw.rectangle((0, 210, width, ground), fill=sand)
+    for crest_x, crest_y, spread in ((30, 194, 90), (170, 204, 100), (100, 222, 110)):
+        tops = {}
+        for x in range(width):
+            d = abs(x - crest_x) / spread
+            if d < 1:
+                tops[x] = crest_y + (ground - crest_y) * d ** 1.4
+        for x, top in tops.items():
+            rising = tops.get(x + 2, ground) < top          # the dune climbs to the right: facing the light
+            for y in range(int(top), ground + 1):
+                depth = y - top
+                color = sand_lit if rising and depth < 4 else sand if rising or depth > 10 else sand_shade
+                draw.point((x, y), fill=color)
+
+    # Ripples in the sand
+    for _ in range(40):
+        x, y = rng.randint(0, width - 8), rng.randint(214, ground - 2)
+        if image.getpixel((x, y))[3]:
+            draw.line([(x, y), (x + rng.randint(3, 7), y)], fill=sand_shade)
+
+    # A highway sign knocked askew, half-buried
+    draw.line([(58, 236), (54, 204)], fill=steel, width=2)
+    draw.polygon([(36, 196), (70, 190), (72, 204), (38, 210)], fill=(52, 104, 70, 255))
+    draw.line([(40, 198), (68, 193)], fill=(210, 220, 210, 255))
+    draw.line([(40, 203), (62, 199)], fill=(210, 220, 210, 255))
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_necropolis.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_necropolis_lights.png'))
+
+
 def outline(image, box):
     px = image.load()
     x0, y0, x1, y1 = box
@@ -490,4 +607,5 @@ if __name__ == '__main__':
     make_outpost_statues()
     make_baker_thermometer()
     make_primm()
+    make_necropolis()
     print('Landmark art written to web/assets/img/')

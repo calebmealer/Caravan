@@ -118,6 +118,10 @@ rusted roller coaster: a tall lift hill on lattice supports with a car stuck at 
 a hump in front of the hotel, and a section of track broken away. The windows, sign, and marquee
 glow at night.
 
+**Necropolis:** the old ghoul city half-buried in sand: a skyscraper leaning hard, ruined towers,
+the Watershed dome caved in with its ribs showing, and a highway sign knocked askew. At night,
+fires burn in a few windows and a green glow comes from deep inside the dome.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
