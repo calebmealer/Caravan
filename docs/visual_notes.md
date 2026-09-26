@@ -1,8 +1,7 @@
 # Visual direction notes
 
-Ideas from reference screenshots of *The Oregon Trail* (2021 remake) for the next graphics
-pass. The screenshots themselves aren't stored in the repository (they're someone else's
-copyrighted art); these notes describe what to take from them.
+Ideas from reference screenshots of *The Oregon Trail* (2021 remake), saved in
+`docs/references/` for personal reference.
 
 ## Already in the game
 

@@ -4,4 +4,3 @@ build/
 *.ss[0-9]
 caravan-project.zip
 generated/
-docs/references/
