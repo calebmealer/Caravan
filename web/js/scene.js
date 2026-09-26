@@ -602,6 +602,7 @@ export class Scene {
         this.drawRays(context, sun, light);
 
         if (this.weather === 'dust') this.drawDust(context);
+        if (this.weather === 'heat') this.drawShimmer(context);
 
         this.drawVignette(context);
 
@@ -674,6 +675,22 @@ export class Scene {
             context.drawImage(image, 0, shape.frame * FRAMING_HEIGHT, FRAMING_WIDTH, FRAMING_HEIGHT,
                 Math.round(shape.x), y, width, height);
         }
+    }
+
+    // Heat haze: the air over the horizon wavers, strip by strip
+    drawShimmer(context) {
+        const top = 96;
+        const bottom = 150;
+
+        context.save();
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        for (let y = top; y < bottom; y += 2) {
+            const strength = 1 - Math.abs(y - 122) / 30;
+            const offset = Math.sin(this.time * 7 + y * 0.6) * strength * 1.2 * SCALE;
+            if (Math.abs(offset) < 0.5) continue;
+            context.drawImage(this.canvas, 0, y * SCALE, WIDTH * SCALE, 2 * SCALE, offset, y * SCALE, WIDTH * SCALE, 2 * SCALE);
+        }
+        context.restore();
     }
 
     // A dust storm: a bank of dust rolling over the ground, and streaks racing past
@@ -907,7 +924,8 @@ export class Scene {
         const art = landmark.art;
         const hd = LANDMARK_HD[art];
         const scale = 1 - miles / (LANDMARK_RANGE * 2);
-        const x = LANDMARK_ARRIVAL_X + side * miles * LANDMARK_PIXELS_PER_MILE;
+        // On the title screen, the town sits right of the fire, clear of the menu
+        const x = LANDMARK_ARRIVAL_X + side * miles * LANDMARK_PIXELS_PER_MILE + (this.logo ? 70 : 0);
 
         if (hd && images[hd.name]?.complete) {
             // Smoothed, since it's drawn smaller than the picture
