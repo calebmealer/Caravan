@@ -114,6 +114,23 @@
         font-variant-numeric: tabular-nums;
     }
 
+    .game-title .hud-strong { font-size: calc(var(--u) * 14); letter-spacing: 0.02em; }
+
+    .hud-button {
+        all: unset;
+        position: absolute;
+        right: calc(var(--u) * 6);
+        top: calc(var(--u) * 22);
+        padding: calc(var(--u) * 2) calc(var(--u) * 7);
+        background: rgba(6, 18, 10, 0.86);
+        border: calc(var(--u) * 0.75) solid var(--amber);
+        color: var(--amber);
+        font-size: calc(var(--u) * 10);
+        text-shadow: none;
+        pointer-events: auto;
+        cursor: pointer;
+    }
+
     .hud-next {
         right: calc(var(--u) * 6);
         top: calc(var(--u) * 34);

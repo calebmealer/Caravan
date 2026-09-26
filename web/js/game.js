@@ -15,6 +15,9 @@ import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
 import { advanceDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
 import { runEvent } from './events.js';
+import { fight } from './fight.js';
+import { hunt, canHunt } from './hunt.js';
+import * as hunting from '../data/hunting.js';
 import { escapeHtml, fill, withName } from './util.js';
 
 let canvas;
@@ -431,7 +434,7 @@ function statusHtml(state) {
 async function trailMenu(state, message) {
     const options = [
         ['continue', text.menuContinue], ['supplies', text.menuSupplies], ['crew', text.menuCrew],
-        ['pace', text.menuPaceRations], ['rest', text.menuRest],
+        ['pace', text.menuPaceRations], ['hunt', hunting.menuLabel], ['rest', text.menuRest],
     ];
     const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1></header>` +
         `<div class="panel-body split">${statusHtml(state)}<div class="options">` +
@@ -572,6 +575,15 @@ async function trail(state) {
             await paceAndRations(state);
         } else if (action === 'rest') {
             result = await rest(state);
+        } else if (action === 'hunt') {
+            if (canHunt(state)) {
+                await hunt(state, stage, canvas, hud);
+                result = advanceDay(state, true);
+
+                if (result.message === text.msgRested) result.message = '';
+            } else {
+                message = hunting.noAmmo;
+            }
         }
 
         if (!result) continue;
@@ -598,7 +610,7 @@ async function trail(state) {
         }
 
         if (result.event >= 0) {
-            await runEvent(ui, audio, state, result.event);
+            await runEvent(ui, audio, state, result.event, (name) => fight(state, stage, canvas, hud, name));
             await announceDeaths(state);
         }
 

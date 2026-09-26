@@ -10,6 +10,7 @@ import * as crew from './crew.js';
 import * as crewData from '../data/crew.js';
 import { advanceDay, checkStatus, fixWagon } from './caravan.js';
 import { clamp, fill, rand, withName } from './util.js';
+import { groups as fightGroups } from '../data/fights.js';
 
 // ---- Reading events.txt -------------------------------------------------------
 
@@ -164,7 +165,7 @@ export function parseEvents(source) {
         const started = Boolean(event.scene || event.choices.length);
         const choice = event.choices[event.choices.length - 1];
         const outcome = choice && choice.outcomes[choice.outcomes.length - 1];
-        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild)\s*:\s*(.*)$/i);
+        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight)\s*:\s*(.*)$/i);
 
         if (key) {
             const name = key[1].toLowerCase();
@@ -208,6 +209,14 @@ export function parseEvents(source) {
                 } else {
                     fail(lineNumber, 'Put "needs:" right under the event title or right under a choice.');
                 }
+            } else if (name === 'fight') {
+                if (!outcome) fail(lineNumber, '"fight:" must come after an outcome line (one starting with a chance like "100%").');
+
+                const group = Object.keys(fightGroups).find((key) => key.toLowerCase() === value.toLowerCase().replace(/[ _-]/g, ''));
+
+                if (!group) fail(lineNumber, `There's no fight called "${value}". Use one of: ${Object.keys(fightGroups).join(', ')} (they're in data/fights.js).`);
+
+                outcome.fight = group;
             } else if (name === 'effects') {
                 if (!outcome) fail(lineNumber, '"effects:" must come after an outcome line (one starting with a chance like "100%").');
                 if (outcome.effects.length) fail(lineNumber, 'This outcome already has an "effects:" line. Put them all on one line, separated by commas.');
@@ -413,7 +422,7 @@ function rollOutcome(state, choice) {
 const signed = (value) => (value > 0 ? `+${value}` : `−${Math.abs(value)}`);
 
 // Applies an outcome's effects and describes what changed, one line per change
-function applyEffects(state, effects, victim) {
+export function applyEffects(state, effects, victim) {
     const lines = [];
     const victimMember = state.crew[victim];
     const victimName = crew.members[victim].name;
@@ -471,8 +480,9 @@ function applyEffects(state, effects, victim) {
 }
 
 // Shows the event, lets the player choose, and applies the outcome.
-// ui supplies pages() and choose(); sound supplies the effects.
-export async function runEvent(ui, sound, state, index) {
+// ui supplies pages() and choose(); sound supplies the effects; fight(name)
+// plays out a fight when the outcome has one.
+export async function runEvent(ui, sound, state, index, fight) {
     const event = allEvents[index];
 
     // Keep this event from coming right back
@@ -534,4 +544,6 @@ export async function runEvent(ui, sound, state, index) {
     }
 
     await ui.pages(event.title, body, lines);
+
+    if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
 }

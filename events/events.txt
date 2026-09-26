@@ -113,6 +113,15 @@
 #                  needs + or -.
 #                  Supplies never drop below zero.
 #
+#  fight:          Optional, right after an outcome. Starts a fight after the
+#                  outcome text: the player taps attackers to shoot them,
+#                  spending ammo. Winning and losing are written in
+#                  web/data/fights.js. The fights are:
+#                    raiders, vipers, jackals, fiends, powderGangers,
+#                    mutants, ghouls, radscorpions, cazadors
+#                  Give a fight choice "needs: ammo 10" or so, since running
+#                  out of ammo loses the fight.
+#
 #  {name}          Anywhere in an event's text, {name} becomes the name of
 #                  one of your hired hands, picked at random for each event.
 #                  "hurt", "injured", "sick" and "addicted" happen to that
@@ -131,12 +140,9 @@ Gunfire cracks from the rocks above the road. A raider in a football helmet
 shouts down that your cargo belongs to them now.
 
 > Fight them off
-needs: ammo 20
-70% Your crew returns fire, and the raiders break and run. One of them leaves
-his helmet behind.
-effects: ammo -20
-30% You drive them off, but {name} takes a bullet in the shoulder.
-effects: ammo -20, hurt -20, injured
+needs: ammo 10
+100% Your crew dives behind the wagon and returns fire.
+fight: raiders
 
 > Pay them 60 caps
 needs: caps 60
@@ -175,14 +181,11 @@ just to make a point.
 effects: caps -80
 
 > Shoot first
-needs: ammo 30
-60% The first shot sends them scrambling. One drops his dynamite and runs
-faster than you've ever seen a man run.
-effects: ammo -30
+needs: ammo 10
+100% The first shot sends them scrambling for cover. Then the dynamite starts
+flying.
 sets: shot_powder_gangers
-40% They scatter, but a stick of dynamite goes off right under the wagon.
-effects: ammo -30, wagon -35, health -10
-sets: shot_powder_gangers
+fight: powderGangers
 
 > Offer them food
 needs: food 40
@@ -204,13 +207,9 @@ The sand beside the road heaves, and a giant radscorpion climbs out with its
 stinger raised. Two more follow.
 
 > Open fire
-needs: ammo 25
-75% It takes a lot of bullets, but the radscorpions go down. Your crew cuts the
-meat out of the tails.
-effects: ammo -25, food +20
-25% You kill them, but not before a stinger finds {name}. The poison takes
-hold fast.
-effects: ammo -25, hurt -15, sick
+needs: ammo 10
+100% The radscorpions skitter toward the wagon, claws clacking.
+fight: radscorpions
 
 > Lure them away
 needs: agility 7
@@ -506,12 +505,9 @@ A high buzzing drifts over the rocks, and a swarm of cazadors rises out of a
 gully. Giant orange wasps, fast and venomous.
 
 > Open fire
-needs: ammo 30
-60% Cazadors are hard to hit, but your crew is harder to kill today. The swarm
-breaks apart.
-effects: ammo -30
-40% You drive them off, but one gets through and stings {name}.
-effects: ammo -30, hurt -25, sick
+needs: ammo 10
+100% Cazadors are fast and hard to hit. Here they come.
+fight: cazadors
 
 > Outrun them
 needs: agility 8
@@ -532,12 +528,9 @@ Shapes lurch out of a collapsed gas station near the ruins of Necropolis.
 Feral ghouls, dozens of them, and they've smelled you.
 
 > Fight them off
-needs: ammo 25
-70% Ferals die easily. There are just a lot of them. When it's over, the
-road is quiet again.
-effects: ammo -25
-30% You win, but a feral gets its teeth into {name} before it goes down.
-effects: ammo -25, hurt -20, injured
+needs: ammo 10
+100% Ferals die easily. There are just a lot of them.
+fight: ghouls
 
 > Spot a way around
 needs: perception 6
@@ -838,11 +831,10 @@ beside the road, stripped of their gear. Up ahead, a gang of raiders is
 wearing it. They've seen you.
 
 > Fight
-needs: ammo 30
-60% The raiders don't know how to use army rifles. Your crew does.
-effects: ammo -30
-40% They know well enough. {name} goes down in the first volley.
-effects: ammo -30, hurt -35, injured
+needs: ammo 10
+100% The raiders open up with the patrol's own rifles. You return fire for
+the dead.
+fight: raiders
 
 > Lose them
 needs: agility 8
@@ -989,11 +981,9 @@ food." They let you pass.
 effects: food -30
 
 > Open fire
-needs: ammo 40
-50% It takes a lot of bullets, but they go down.
-effects: ammo -40
-50% They go down, but the minigun gets a burst off first. {name} is hit.
-effects: ammo -40, hurt -35, injured, wagon -15
+needs: ammo 15
+100% The mutants roar and take cover. It's going to take a lot of bullets.
+fight: mutants
 
 > Run
 60% Super mutants are strong, not fast. You get away.
@@ -1079,11 +1069,10 @@ needs: caps 70
 effects: caps -70, food -10
 
 > Fight
-needs: ammo 25
-60% The Vipers aren't used to people fighting back. They scatter.
-effects: ammo -25
-40% You drive them off, but {name} took a Viper's blade in the arm.
-effects: ammo -25, hurt -20, injured
+needs: ammo 10
+100% The Vipers aren't used to people fighting back. They scramble for the
+rocks.
+fight: vipers
 
 > Run for it
 50% You get away with a few bullet holes in the wagon.
@@ -1106,11 +1095,9 @@ actually says thanks.
 effects: water -30
 
 > Fight
-needs: ammo 20
-80% They were never going to win this, and now they know it.
-effects: ammo -20
-20% A lucky shot catches {name}.
-effects: ammo -20, hurt -20, injured
+needs: ammo 10
+100% They were never going to win this. They try anyway.
+fight: jackals
 
 > Drive through
 100% They scatter out of the way and throw rocks as you pass.
@@ -1126,11 +1113,9 @@ Jet-crazed raiders pour out of the ruins on the outskirts of New Vegas,
 screaming and firing wild. The Fiends.
 
 > Fight your way through
-needs: ammo 40
-60% They're high, not trained. Your crew cuts them down.
-effects: ammo -40
-40% You push through, but {name} is hit badly.
-effects: ammo -40, hurt -40, injured
+needs: ammo 15
+100% They're high, not trained. Your crew takes aim.
+fight: fiends
 
 > Outmaneuver them
 needs: agility 8

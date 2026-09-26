@@ -20,7 +20,7 @@ export const startDay = 15;
 
 // How long one day on the trail takes on screen, in seconds. The sky goes
 // through a full day and night in this time.
-export const daySeconds = 5;
+export const daySeconds = 10;
 
 // How long the campfire scene shows when the crew rests (a tap skips it).
 export const restSeconds = 3.5;

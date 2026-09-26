@@ -25,8 +25,8 @@ const scroll = { sky: 0, mid: 0, near: 0, front: 0 };
 // Where the caravan stands while traveling (top-left corners)
 const WAGON = { x: 150, y: 126 };
 const BRAHMIN = [{ x: 211, y: 127 }, { x: 233, y: 124 }, { x: 255, y: 127 }];
-const CREW_X = [102, 294, 246, 122, 142];      // centers, in crew.js order
-const CREW_Y = 136;
+export const CREW_X = [102, 294, 246, 122, 142];      // centers, in crew.js order
+export const CREW_Y = 136;
 const CREW_FRAMES = 4;
 
 // Where everything stands at camp
@@ -99,6 +99,8 @@ const u = (n) => `calc(var(--u) * ${n})`;
 export class Scene {
     // options.camp: the crew around a campfire at night, with no HUD
     // options.logo: draw the title logo at the top
+    // options.stopped: the caravan halted on the trail (for hunting and fights),
+    //   with only the crew cards on the HUD and no chatter
     constructor(canvas, hud, state, options = {}) {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
@@ -111,6 +113,7 @@ export class Scene {
         this.hud = hud;
         this.camp = Boolean(options.camp);
         this.logo = Boolean(options.logo);
+        this.stopped = Boolean(options.stopped);
         this.time = 0;
         this.dayProgress = 0;
         this.weather = null;
@@ -147,12 +150,22 @@ export class Scene {
 
         if (this.camp) return;
 
+        if (this.stopped) {
+            this.cards = make('cards');
+            this.buildCards(make);
+            return;
+        }
+
         this.topLeft = make('hud-top-left');
         this.topRight = make('hud-top-right');
         this.nextStop = make('hud-next');
         this.hint = make('hud-hint');
         this.hint.textContent = text.travelingHint;
         this.cards = make('cards');
+        this.buildCards(make);
+    }
+
+    buildCards(make) {
         this.cardElements = crew.members.map((member, index) => {
             const card = make('card', this.cards);
             const portrait = document.createElement('canvas');
@@ -173,6 +186,10 @@ export class Scene {
     updateHud(state) {
         if (this.camp) return;
 
+        this.updateCards(state);
+
+        if (this.stopped) return;
+
         const pace = rules.paces[state.pace].name;
         const ration = rules.rations[state.rations].name;
         this.topLeft.innerHTML = `<div class="hud-strong">${escapeHtml(pace)} · ${escapeHtml(ration)}</div>` +
@@ -182,7 +199,9 @@ export class Scene {
             .join('');
         this.nextStop.innerHTML = `<div class="next-name">${escapeHtml(landmarks[state.nextLandmark].name)} ›</div>` +
             `<div class="hud-dim">${milesToNextLandmark(state)} miles</div>`;
+    }
 
+    updateCards(state) {
         for (const card of this.cardElements) {
             const member = state.crew[card.index];
             const context = card.portrait.getContext('2d');
@@ -239,7 +258,7 @@ export class Scene {
         this.weather = null;
         this.motes = [];
 
-        if (!this.camp) {
+        if (!this.camp && !this.stopped) {
             const mojave = state.miles >= rules.mojaveMile;
 
             if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) {
@@ -276,7 +295,7 @@ export class Scene {
         this.time += seconds;
         this.dayProgress = dayProgress;
 
-        if (!this.camp) {
+        if (!this.camp && !this.stopped) {
             for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
         }
 
@@ -303,7 +322,7 @@ export class Scene {
         if (this.bubbleTime > 0) {
             this.bubbleTime -= seconds;
             if (this.bubbleTime <= 0) this.bubble.hidden = true;
-        } else {
+        } else if (!this.stopped) {
             this.bubbleWait -= seconds;
 
             if (this.bubbleWait <= 0) {
@@ -441,10 +460,11 @@ export class Scene {
     drawCaravan(context, frame) {
         const state = this.state;
         const wagon = this.camp ? CAMP_WAGON : WAGON;
-        const rock = !this.camp && Math.floor(frame / 12) % 3 === 0 ? -1 : 0;
-        drawFrame(context, 'wagon', 64, 32, this.camp ? 0 : Math.floor(frame / 6) % 2, wagon.x, wagon.y + rock);
+        const moving = !this.camp && !this.stopped;
+        const rock = moving && Math.floor(frame / 12) % 3 === 0 ? -1 : 0;
+        drawFrame(context, 'wagon', 64, 32, moving ? Math.floor(frame / 6) % 2 : 0, wagon.x, wagon.y + rock);
 
-        if (!this.camp) {
+        if (moving) {
             // Dust kicked up behind the wheels
             for (let index = 0; index < 3; ++index) {
                 const age = (frame + index * 8) % 24;
@@ -458,7 +478,7 @@ export class Scene {
         for (const index of order) {
             const spot = BRAHMIN[index];
             const x = this.camp ? CAMP_BRAHMIN_X[index] : spot.x;
-            const pose = this.camp ? ((Math.floor(frame / 45) + index) % 3 === 0 ? 1 : 0) : (Math.floor(frame / 8) + index) % 4;
+            const pose = moving ? (Math.floor(frame / 8) + index) % 4 : ((Math.floor(frame / 45) + index) % 3 === 0 ? 1 : 0);
             drawFrame(context, 'brahmin', 32, 32, pose, x, spot.y);
         }
 
@@ -468,6 +488,8 @@ export class Scene {
             if (this.camp) {
                 const x = CAMP_CREW_X[index];
                 drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + 1, x - 8, CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
+            } else if (this.stopped) {
+                drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + 1, CREW_X[index] - 8, CREW_Y);
             } else {
                 const step = (Math.floor(frame / 7) + index) % CREW_FRAMES;
                 drawFrame(context, 'crew', 16, 32, index * CREW_FRAMES + step, CREW_X[index] - 8, CREW_Y);

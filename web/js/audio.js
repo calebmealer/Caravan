@@ -4,7 +4,7 @@
 
 import * as rules from '../data/rules.js';
 
-const SOUNDS = ['blip', 'select', 'caps', 'gunshot', 'alert', 'geiger', 'toll', 'arrive', 'victory'];
+const SOUNDS = ['blip', 'select', 'caps', 'gunshot', 'alert', 'geiger', 'toll', 'arrive', 'victory', 'hit', 'hurt', 'click'];
 const SONGS = ['campfire', 'long15'];
 
 let context = null;

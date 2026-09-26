@@ -6,7 +6,8 @@ for distribution. Setting: 2281, just before the events of Fallout: New Vegas.
 Outfit your caravan in Shady Sands, then travel the Long 15 to New Vegas through an
 animated scene with landmarks rising on the horizon. Five named crew members with
 S.P.E.C.I.A.L. stats, towns with trading, and 53 random events with stat checks and
-follow-ups.
+follow-ups. Two minigames: hunting for food, and fights where you tap attackers to
+shoot them (started by events with a "fight:" line).
 
 ## The phone version (current)
 
@@ -25,9 +26,12 @@ Files you can edit for the phone version, no programming needed:
 | `web/data/store.js` | The Shady Sands store |
 | `web/data/market.js` | Trade goods |
 | `web/data/rules.js` | Balance numbers: prices, health, pace, rations, event chance |
+| `web/data/fights.js` | Who attacks in fights, how tough they are, and what you win or lose |
+| `web/data/hunting.js` | Animals to hunt, how much meat they give, and how long a hunt lasts |
 
 Each file has instructions at the top. The art and sound in `web/assets/` are made by
-`tools/make_web_assets.py` from the GBA art and music.
+`tools/make_web_assets.py` from the GBA art and music, and the minigame art and sounds by
+`tools/make_minigame_art.py`.
 
 To try it on a computer: run `python3 -m http.server` inside `web/` and open
 http://localhost:8000 (the page is published without its own `<html>` wrapper, but
