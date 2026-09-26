@@ -218,6 +218,21 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   head forward). Its eyes glow in night pictures.
 - Everyone in event pictures now has a soft shadow on the ground.
 
+## Mr. Handy, redrawn
+
+- Rebuilt at 80x80 around a real chrome ball: shaded as a sphere with a hard highlight, the sky
+  reflected in its top half, the desert in its bottom half, and a dark horizon line between.
+  Solid bands of color with dithering only at the edges, the way polished metal looks.
+- A riveted seam round the middle, a status light and a little maker's badge, a banded thruster
+  neck with a flared nozzle lit blue by its jet.
+- Three eyes on ridged stalks fanned out (tall in the middle), each a white ball in a dark lens
+  housing with a pupil and a glint. Three jointed arms: a pincer, a buzz saw, and a flamer
+  with a pilot light.
+- Four poses: hover; attack (saw spinning, flamer firing); broken (tilted, cracked eye, a bent
+  stalk, a dent, scratches, sparks, smoke, a sputtering jet); serve (a cocktail on a tray).
+  The jet, pilot light and fire glow in night pictures.
+- The Mr. Handy event shows the broken one, against open sky so it reads clearly.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
