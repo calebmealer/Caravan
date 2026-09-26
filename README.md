@@ -3,10 +3,10 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland, for the Game Boy Advance.
 Personal fan project, not for distribution.
 
-**Current phase: 2 (core loop).** Buy supplies in Shady Sands, then travel the Long 15 to
-New Vegas day by day. Set your pace and rations, watch food, water, crew health, and wagon
-condition, and reach the Strip (or don't). Random events, individual crew members, and
-trading come in later phases.
+**Current phase: 3 (random events).** Buy supplies in Shady Sands, then travel the Long 15
+to New Vegas day by day. Set your pace and rations, watch food, water, crew health, and wagon
+condition, and deal with raiders, radstorms, Powder Gangers, and whatever else the wasteland
+throws at you. Individual crew members and trading come in later phases.
 
 Setting: 2281, just before the events of Fallout: New Vegas.
 
@@ -44,7 +44,8 @@ If `make` says it can't find `python`, run `make PYTHON=python3` instead.
 | `graphics/` | Images (fonts now; sprites and backgrounds later) |
 | `audio/` | Music and sound effects (later) |
 | `butano/` | The Butano game engine (a pinned copy; don't edit) |
-| `tools/` | Setup scripts for cloud sessions |
+| `events/` | The random events file |
+| `tools/` | Build helpers: the events converter and cloud setup scripts |
 
 ## Files you can edit
 
@@ -53,10 +54,13 @@ Edit them, run `make`, and the new text is in the ROM.
 
 | File | What it controls |
 |---|---|
+| `events/events.txt` | Random events: scenes, choices, outcomes (plain text; format explained at the top) |
 | `include/game_text.h` | Title screen, intro, menus, messages, endings |
 | `include/trail_data.h` | The route: every stop, its distance, and its arrival text |
 | `include/store_data.h` | What the starting store sells, prices, and tips |
 | `include/game_rules.h` | Balance: pace and ration choices, health costs, starting caps, scoring |
+
+If the events file has a mistake, `make` stops and prints which line to fix, in plain English.
 
 Long text wraps and splits into pages by itself. Short labels must fit on one line
 (about 30 characters).

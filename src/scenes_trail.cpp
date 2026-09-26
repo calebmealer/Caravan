@@ -9,6 +9,7 @@
 
 #include "game_text.h"
 #include "trail_data.h"
+#include "events.h"
 
 namespace scenes
 {
@@ -301,10 +302,17 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
             screen.show_pages(landmark.name, landmark.arrival);
         }
 
-        if(result.result != outcome::traveling)
+        if(result.event >= 0)
+        {
+            run_event(screen, state, random, result.event);
+        }
+
+        outcome status = result.result == outcome::arrived ? outcome::arrived : check_status(state);
+
+        if(status != outcome::traveling)
         {
             screen.clear();
-            return result.result;
+            return status;
         }
     }
 }
@@ -338,7 +346,18 @@ void ending(ui::screen& screen, const caravan& state, outcome result)
     }
     else
     {
-        const text::page& page = result == outcome::died ? text::died : text::stranded;
+        const text::page* page_pointer = &text::died;
+
+        if(result == outcome::stranded)
+        {
+            page_pointer = &text::stranded;
+        }
+        else if(result == outcome::no_brahmin)
+        {
+            page_pointer = &text::no_brahmin;
+        }
+
+        const text::page& page = *page_pointer;
         screen.show_pages(page.heading, page.body);
 
         ui::line where = label("Day ", state.day - 1);

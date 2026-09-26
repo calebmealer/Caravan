@@ -4,6 +4,7 @@
 
 #include "game_text.h"
 #include "trail_data.h"
+#include "events.h"
 
 namespace
 {
@@ -39,6 +40,45 @@ namespace
 
         return bn::max(miles, 0);
     }
+}
+
+bool fix_wagon(caravan& state)
+{
+    if(state.wagon > 0)
+    {
+        return false;
+    }
+
+    state.wagon = 0;
+
+    if(state.spare_parts == 0)
+    {
+        return false;
+    }
+
+    --state.spare_parts;
+    state.wagon = 100;
+    return true;
+}
+
+outcome check_status(const caravan& state)
+{
+    if(state.health <= 0)
+    {
+        return outcome::died;
+    }
+
+    if(state.wagon <= 0)
+    {
+        return outcome::stranded;
+    }
+
+    if(state.brahmin <= 0)
+    {
+        return outcome::no_brahmin;
+    }
+
+    return outcome::traveling;
 }
 
 const char* health_word(int health)
@@ -116,24 +156,14 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
     {
         state.wagon -= pace.wagon_wear;
 
-        if(state.wagon <= 0)
+        if(fix_wagon(state))
         {
-            if(state.spare_parts > 0)
-            {
-                --state.spare_parts;
-                state.wagon = 100;
-                result.message = text::msg_wagon_fixed;
-                result.stop = true;
-            }
-            else
-            {
-                state.wagon = 0;
-                result.result = outcome::stranded;
-            }
+            result.message = text::msg_wagon_fixed;
+            result.stop = true;
         }
     }
 
-    if(! resting && result.result == outcome::traveling)
+    if(! resting && check_status(state) == outcome::traveling)
     {
         int miles = bn::min(daily_miles(state, random), miles_to_next_landmark(state));
         state.miles += miles;
@@ -161,14 +191,21 @@ day_result advance_day(caravan& state, bn::random& random, bool resting)
         state.health = 1;
     }
 
-    if(state.health == 0)
+    if(result.result != outcome::arrived)
     {
-        result.result = outcome::died;
+        result.result = check_status(state);
     }
 
-    if(result.result != outcome::traveling && result.result != outcome::arrived)
+    if(result.result != outcome::traveling)
     {
         result.stop = true;
+    }
+
+    // A chance of a random event on an ordinary travel day
+    if(! resting && ! result.stop && random.get_int(100) < rules::event_chance_percent)
+    {
+        result.event = pick_event(state, random);
+        result.stop = result.event >= 0;
     }
 
     ++state.day;

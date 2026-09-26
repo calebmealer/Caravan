@@ -86,6 +86,34 @@ constexpr const char* msg_no_stimpaks = "You don't have any Stimpaks.";
 
 constexpr const char* choose_hint = "A: choose   B: back";
 
+// ---- Random events --------------------------------------------------------
+// The events themselves are in events/events.txt.
+
+constexpr const char* event_prompt = "What do you do?";
+constexpr const char* event_needs = "You need ";
+constexpr const char* event_needs_and = " and ";
+constexpr const char* event_days_lost = " days lost";
+constexpr const char* event_day_lost = "1 day lost";
+
+// How each supply is named after an event, e.g. "Ammo -20".
+// Same order as the list of supplies in events.txt.
+constexpr const char* effect_names[] = {
+    "Caps", "Food", "Water", "Ammo", "Stimpaks", "RadAway", "Brahmin", "Spare parts", "Wagon",
+    "Crew health", "Days", "Miles"
+};
+
+// How each supply is named when a choice needs it, e.g. "You need 20 ammo".
+// The first list is for one ("You need 1 Stimpak"), the second for more.
+constexpr const char* need_names_one[] = {
+    "cap", "lb of food", "bottle of water", "ammo", "Stimpak", "RadAway", "brahmin", "spare part",
+    "wagon condition", "crew health", "day", "mile"
+};
+
+constexpr const char* need_names[] = {
+    "caps", "lb of food", "bottles of water", "ammo", "Stimpaks", "RadAway", "brahmin", "spare parts",
+    "wagon condition", "crew health", "days", "miles"
+};
+
 // ---- Supplies screen ------------------------------------------------------
 
 constexpr const char* supplies_heading = "SUPPLIES";
@@ -103,6 +131,12 @@ constexpr page stranded = {
     "THE WAGON IS DEAD",
     "The axle split and you had no parts to fix it. Your crew scattered on foot, and your "
     "cargo went to the first raider who found it."
+};
+
+constexpr page no_brahmin = {
+    "NOTHING TO PULL THE WAGON",
+    "Your last brahmin is gone, and a wagon doesn't pull itself. You sell what you can carry "
+    "to the next caravan that passes and walk the rest of the way with empty pockets."
 };
 
 constexpr const char* score_heading = "JOURNEY'S END";

@@ -36,7 +36,7 @@ BUILD       	:=  build
 LIBBUTANO   	:=  butano
 PYTHON      	:=  python
 SOURCES     	:=  src
-INCLUDES    	:=  include
+INCLUDES    	:=  include generated
 DATA        	:=
 GRAPHICS    	:=  graphics
 AUDIO       	:=  audio
@@ -55,7 +55,7 @@ USERLIBS    	:=
 DEFAULTLIBS 	:=  
 STACKTRACE		:=	
 USERBUILD   	:=  
-EXTTOOL     	:=  
+EXTTOOL     	:=  @$(PYTHON) -B tools/events_tool.py --input=events/events.txt --output=generated/events_data.h
 
 #---------------------------------------------------------------------------------------------------------------------
 # Export absolute butano path:

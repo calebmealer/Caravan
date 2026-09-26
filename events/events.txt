@@ -1,0 +1,358 @@
+# =============================================================================
+#  RANDOM EVENTS
+# =============================================================================
+#
+#  Every event the caravan can run into on the trail. Edit, add, or delete
+#  events here, then run `make`. If something is written wrong, the build stops
+#  and tells you which line to fix.
+#
+#  Lines starting with # are notes to yourself. The game ignores them.
+#
+#  ---- HOW AN EVENT IS WRITTEN ----------------------------------------------
+#
+#  === Title of the Event
+#  where: california
+#  weight: 2
+#  needs: brahmin 2
+#  once: yes
+#
+#  The scene. Write it as normal sentences, on as many lines as you like.
+#  Leave a blank line between paragraphs.
+#
+#  > The first choice
+#  needs: ammo 20
+#  70% What happens most of the time.
+#  effects: ammo -20
+#  30% What happens the rest of the time.
+#  effects: ammo -20, health -15
+#
+#  > The second choice
+#  100% What happens.
+#
+#  ---- THE PARTS ------------------------------------------------------------
+#
+#  === Title       Starts a new event. Keep titles under about 24 characters.
+#
+#  where:          Optional. Where on the trail the event can happen:
+#                    anywhere     the whole trail (this is the default)
+#                    california   before the Mojave Outpost (miles 0-299)
+#                    mojave       the Mojave Outpost and beyond (miles 300-420)
+#                    miles 170-300   any range of miles you like
+#                  For reference: Shady Sands 0, Necropolis 95, The Hub 170,
+#                  Baker 235, Mojave Outpost 300, Primm 345, Sloan 385,
+#                  New Vegas 420.
+#
+#  weight:         Optional. How often this event comes up compared to
+#                  others. 2 is twice as likely as 1. The default is 1.
+#
+#  needs:          Optional. The event only happens if the caravan has at
+#                  least this much, e.g. "needs: brahmin 2" or
+#                  "needs: food 30, caps 10".
+#
+#  once:           Optional. "once: yes" means it can happen only once per trip.
+#
+#  > Choice        A choice the player can pick (up to 4 per event). Keep it
+#                  under about 26 characters.
+#                  A "needs:" line right under a choice means the player
+#                  can only pick it if they have enough. Every event needs at
+#                  least one choice anyone can pick.
+#                  Events with no choices at all just happen: write the scene,
+#                  then the outcomes.
+#
+#  70% Text        A possible outcome and its chance. The chances under each
+#                  choice must add up to 100. The text can continue on the
+#                  next lines.
+#
+#  effects:        What an outcome changes, separated by commas. Use + or -.
+#                    caps, food, water, ammo, stimpaks, radaway, brahmin,
+#                    parts (spare parts), wagon (condition, out of 100),
+#                    health (crew health, out of 100),
+#                    days (days lost waiting; the crew eats, drinks and rests),
+#                    miles (miles gained or lost on the road)
+#                  Days take a plain number ("days 2"); everything else
+#                  needs + or -.
+#                  Supplies never drop below zero. The game adds a summary
+#                  of the changes under the outcome text, so you don't need to
+#                  write the numbers into the story.
+#
+# =============================================================================
+
+
+=== Raiders!
+where: california
+weight: 3
+
+Gunfire cracks from the rocks above the road. A raider in a football helmet
+shouts down that your cargo belongs to them now.
+
+> Fight them off
+needs: ammo 20
+70% Your crew returns fire, and the raiders break and run. One of them leaves
+his helmet behind.
+effects: ammo -20
+30% You drive them off, but one of your hands takes a bullet in the shoulder.
+effects: ammo -20, health -15
+
+> Pay them 60 caps
+needs: caps 60
+100% The leader bites each cap to check it's real, then waves you through.
+effects: caps -60
+
+> Make a run for it
+50% The brahmin find a gallop you didn't know they had. The raiders' shots go
+wide.
+50% You get away, but a sack of food bounces off the wagon. You can hear the
+raiders cheering behind you.
+effects: food -30, wagon -10
+
+
+=== Powder Gangers
+where: mojave
+weight: 3
+
+Escaped convicts in denim prison jackets block the highway. One of them is
+juggling sticks of dynamite.
+
+"Toll road," he says. "Toll's steep."
+
+> Pay the toll (80 caps)
+needs: caps 80
+100% He pockets the caps and tosses a lit stick into the ditch behind you,
+just to make a point.
+effects: caps -80
+
+> Shoot first
+needs: ammo 30
+60% The first shot sends them scrambling. One drops his dynamite and runs
+faster than you've ever seen a man run.
+effects: ammo -30
+40% They scatter, but a stick of dynamite goes off right under the wagon.
+effects: ammo -30, wagon -35, health -10
+
+> Offer them food
+needs: food 40
+100% Prison food was worse, apparently. They take the sacks and let you pass.
+effects: food -40
+
+> Try to sneak around
+50% You swing wide through the scrub. The convicts never notice.
+effects: days 1
+50% They notice. A bundle of dynamite lands in the brahmin's path.
+effects: wagon -25, health -15, brahmin -1
+
+
+=== Radscorpions
+weight: 2
+
+The sand beside the road heaves, and a giant radscorpion climbs out with its
+stinger raised. Two more follow.
+
+> Open fire
+needs: ammo 25
+75% It takes a lot of bullets, but the radscorpions go down. Your crew cuts the
+meat out of the tails.
+effects: ammo -25, food +20
+25% You kill them, but not before a stinger finds one of your crew.
+effects: ammo -25, health -20
+
+> Get the wagon moving
+60% The radscorpions chase you for a mile, then lose interest.
+effects: wagon -5
+40% You get clear, but one of the radscorpions drags down a brahmin.
+effects: brahmin -1
+
+
+=== Radstorm
+weight: 2
+
+The sky turns a sick shade of green and the Geiger counter starts to chatter.
+A radstorm is rolling in.
+
+> Wait it out
+100% You circle the wagon and huddle under tarps. The storm takes two days to
+blow over.
+effects: days 2
+
+> Push through
+100% You push through the storm. Everyone comes out the other side coughing
+and sick.
+effects: health -20
+
+
+=== Tainted Spring
+weight: 2
+
+You find a spring bubbling up beside a rusted billboard. The water looks clean.
+Mostly.
+
+> Fill the barrels
+50% The water tastes fine. Nobody grows a second head.
+effects: water +30
+50% The water is tainted. By nightfall, half the crew is sick.
+effects: water +30, health -15
+
+> Boil it first
+100% Boiling it takes all day, but the water is safe.
+effects: water +25, days 1
+
+> Leave it
+100% Better thirsty than glowing. You move on.
+
+
+=== Cracked Axle
+weight: 2
+
+With a crack like a gunshot, the wagon lurches sideways. The rear axle has
+split.
+
+> Fit a spare part
+needs: parts 1
+100% Your crew swaps in the new axle in an hour. Good as new, or close enough.
+effects: parts -1, wagon +20
+
+> Patch it with scrap
+60% A length of rebar and a lot of wire hold it together. For now.
+effects: wagon -20, days 1
+40% The patch fails a mile down the road, and you have to do it all again.
+effects: wagon -30, days 2
+
+
+=== Sick Brahmin
+needs: brahmin 1
+
+One of your brahmin won't eat. Both of its heads are drooping, and it's
+coughing up something green.
+
+> Give it a Stimpak
+needs: stimpaks 1
+100% Stimpaks work on brahmin too, it turns out. By morning it's eating again.
+effects: stimpaks -1
+
+> Hope it gets better
+50% It pulls through on its own. Tough animals, brahmin.
+50% It collapses beside the road and doesn't get up. At least there's meat.
+effects: brahmin -1, food +40
+
+
+=== Night Thieves
+needs: brahmin 2
+
+You wake to a quiet camp and a rope cut clean through.
+
+100% Someone crept in during the night and led off one of your brahmin. The
+tracks vanish into the rocks.
+effects: brahmin -1
+
+
+=== The Wanderer
+once: yes
+
+A lone wanderer with a dog walks up to your campfire at dusk. He asks if he
+can share your meal.
+
+> Share your food
+needs: food 15
+100% He eats like he hasn't in days. Before he leaves, he shows you an old
+service road that cuts miles off the trip.
+effects: food -15, miles +15
+
+> Send him away
+100% He shrugs and walks off into the dark. The dog looks back at you the whole
+way.
+
+
+=== Crimson Caravan Trader
+weight: 2
+
+A Crimson Caravan wagon passes going the other way. The trader has supplies to
+spare, and she's willing to sell.
+
+> Buy 30 water (40 caps)
+needs: caps 40
+100% She counts out the bottles and wishes you luck on the Long 15.
+effects: caps -40, water +30
+
+> Buy a Stimpak (60 caps)
+needs: caps 60
+100% "Don't use it all in one place," she says.
+effects: caps -60, stimpaks +1
+
+> Wave and move on
+100% You wish each other luck and keep moving.
+
+
+=== NCR Patrol
+where: miles 0-384
+
+An NCR patrol flags you down. One of the troopers is hurt, and their medic ran
+out of supplies two days ago.
+
+> Give them a Stimpak
+needs: stimpaks 1
+100% The sergeant thanks you and insists on paying. NCR dollars aren't worth
+much out here, so she pays in caps.
+effects: stimpaks -1, caps +75
+
+> Apologize and move on
+100% The troopers watch you go without a word.
+
+
+=== Legion Scouts
+where: mojave
+weight: 2
+
+You spot figures in red on a ridge to the east, watching the road. Legion
+scouts.
+
+> Leave the road and hide
+100% You spend a day hiding in a dry wash until the scouts move on.
+effects: days 1
+
+> Keep moving
+50% The scouts watch you pass and do nothing. Somehow that's worse.
+50% Javelins rain down on the wagon before the scouts melt back into the
+hills.
+effects: health -20, wagon -15
+
+
+=== Mole Rats
+needs: food 30
+
+Something has been chewing through the grain sacks at night.
+
+100% Mole rats burrowed right up under the wagon. By the time you catch them,
+they've eaten a good share of your food.
+effects: food -30
+
+
+=== Wrecked Caravan
+
+A burned-out caravan wagon sits off the road, its brahmin long gone. The cargo
+boxes are still strapped down.
+
+> Search the wreck
+50% Under a scorched tarp you find a lockbox full of caps and a couple of
+Stimpaks.
+effects: caps +60, stimpaks +2
+30% Most of it is ash, but you salvage a good wheel.
+effects: parts +1
+20% The wreck was bait. A booby trap goes off when you open the first box.
+effects: health -15
+
+> Leave it alone
+100% Whoever did this might still be around. You keep moving.
+
+
+=== Heat Wave
+where: miles 170-420
+
+The heat on the Long 15 turns brutal. The air shimmers, and the brahmin
+stagger.
+
+> Rest in the shade
+100% You rig tarps against the wagon and wait out the worst of it.
+effects: days 1
+
+> Keep going
+100% You push on through the heat. Everyone drinks twice what they should.
+effects: water -15, health -10

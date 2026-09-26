@@ -1,0 +1,439 @@
+"""
+Converts events/events.txt into a C++ header the game is built with.
+
+Runs automatically at the start of every `make`. If the events file has a
+mistake, this stops the build and says which line to fix.
+"""
+
+import argparse
+import os
+import re
+import sys
+
+STATS = {
+    'caps': 'caps',
+    'food': 'food',
+    'water': 'water',
+    'ammo': 'ammo',
+    'stimpaks': 'stimpaks',
+    'stimpak': 'stimpaks',
+    'radaway': 'radaway',
+    'brahmin': 'brahmin',
+    'parts': 'parts',
+    'spare parts': 'parts',
+    'wagon': 'wagon',
+    'health': 'health',
+    'days': 'days',
+    'day': 'days',
+    'miles': 'miles',
+    'mile': 'miles',
+}
+
+NOT_NEEDABLE = {'days', 'miles'}
+
+WHERE_PRESETS = {
+    'anywhere': (0, 100000),
+    'california': (0, 299),
+    'mojave': (300, 100000),
+}
+
+# Characters word processors like to swap in, and what the game font can show instead.
+REPLACEMENTS = {
+    '\u2018': "'", '\u2019': "'", '\u201c': '"', '\u201d': '"',
+    '\u2013': '-', '\u2014': ' - ', '\u2026': '...', '\u00a0': ' ',
+}
+
+MAX_EVENTS = 128
+MAX_CHOICES = 4
+MAX_TITLE = 24
+MAX_LABEL = 26
+
+
+class EventsError(Exception):
+    pass
+
+
+class Outcome:
+    def __init__(self, chance, line):
+        self.chance = chance
+        self.text = ''
+        self.effects = []
+        self.line = line
+
+
+class Choice:
+    def __init__(self, label, line):
+        self.label = label
+        self.needs = []
+        self.outcomes = []
+        self.line = line
+
+
+class Event:
+    def __init__(self, title, line):
+        self.title = title
+        self.line = line
+        self.min_mile, self.max_mile = WHERE_PRESETS['anywhere']
+        self.weight = 1
+        self.once = False
+        self.needs = []
+        self.scene = ''
+        self.choices = []
+
+
+def fail(line_number, message):
+    raise EventsError('events.txt line ' + str(line_number) + ': ' + message)
+
+
+def add_text(existing, new_text, new_paragraph):
+    if not existing:
+        return new_text
+
+    return existing + ('\n\n' if new_paragraph else ' ') + new_text
+
+
+def parse_amounts(value, line_number, signed):
+    amounts = []
+
+    for part in value.split(','):
+        part = part.strip()
+
+        if not part:
+            continue
+
+        match = re.match(r'^([a-zA-Z ]+?)\s*([+-]?\d+)$', part)
+
+        if not match:
+            example = '"ammo -20"' if signed else '"ammo 20"'
+            fail(line_number, 'I couldn\'t read "' + part + '". Write it like ' + example + '.')
+
+        name = match.group(1).strip().lower()
+        number = match.group(2)
+
+        if name not in STATS:
+            fail(line_number, '"' + name + '" isn\'t something the caravan has. Use one of: ' +
+                 ', '.join(sorted(set(STATS.values()))) + '.')
+
+        stat = STATS[name]
+
+        if signed and stat == 'days':
+            if number[0] == '-' or int(number) <= 0:
+                fail(line_number, 'Write days as a plain number of days lost, like "days 2".')
+        elif signed:
+            if number[0] not in '+-':
+                fail(line_number, 'Put + or - before the number in "' + part + '", like "' + name + ' -' +
+                     number + '" or "' + name + ' +' + number + '".')
+        else:
+            if stat in NOT_NEEDABLE:
+                fail(line_number, '"' + name + '" can\'t be used in "needs:".')
+
+            if number[0] in '+-' or int(number) <= 0:
+                fail(line_number, 'Write needs as a plain number above zero, like "' + name + ' 20".')
+
+        amounts.append((stat, int(number)))
+
+    if not amounts:
+        fail(line_number, 'This line is empty after the colon.')
+
+    return amounts
+
+
+def parse(text):
+    events = []
+    event = None
+    new_paragraph = False
+
+    for line_number, raw_line in enumerate(text.splitlines(), 1):
+        for bad, good in REPLACEMENTS.items():
+            raw_line = raw_line.replace(bad, good)
+
+        line = raw_line.strip()
+
+        if line.startswith('#'):
+            continue
+
+        if not line:
+            new_paragraph = True
+            continue
+
+        paragraph_break = new_paragraph
+        new_paragraph = False
+
+        if line.startswith('==='):
+            title = line.lstrip('=').strip()
+
+            if not title:
+                fail(line_number, 'The event needs a title after "===".')
+
+            if len(title) > MAX_TITLE:
+                fail(line_number, 'The title "' + title + '" is too long to fit on screen. Keep it under ' +
+                     str(MAX_TITLE) + ' characters.')
+
+            event = Event(title, line_number)
+            events.append(event)
+            continue
+
+        if event is None:
+            fail(line_number, 'Start each event with a title line, like "=== Raiders!".')
+
+        started = bool(event.scene or event.choices)
+        choice = event.choices[-1] if event.choices else None
+        outcome = choice.outcomes[-1] if choice and choice.outcomes else None
+        key_match = re.match(r'^(where|weight|needs|once|effects)\s*:\s*(.*)$', line, re.IGNORECASE)
+
+        if key_match:
+            key = key_match.group(1).lower()
+            value = key_match.group(2).strip()
+
+            if key in ('where', 'weight', 'once') and started:
+                fail(line_number, '"' + key + ':" must go right under the event title, before the scene.')
+
+            if key == 'where':
+                lowered = value.lower()
+
+                if lowered in WHERE_PRESETS:
+                    event.min_mile, event.max_mile = WHERE_PRESETS[lowered]
+                else:
+                    miles_match = re.match(r'^miles?\s+(\d+)\s*-\s*(\d+)$', lowered)
+
+                    if not miles_match:
+                        fail(line_number, 'Write "where:" as anywhere, california, mojave, or a range like '
+                             '"miles 170-300".')
+
+                    event.min_mile = int(miles_match.group(1))
+                    event.max_mile = int(miles_match.group(2))
+
+                    if event.min_mile > event.max_mile:
+                        fail(line_number, 'The first mile number should be the smaller one.')
+
+            elif key == 'weight':
+                if not value.isdigit() or int(value) <= 0:
+                    fail(line_number, 'Write "weight:" as a whole number above zero, like "weight: 2".')
+
+                event.weight = int(value)
+
+            elif key == 'once':
+                if value.lower() not in ('yes', 'no'):
+                    fail(line_number, 'Write "once: yes" or "once: no".')
+
+                event.once = value.lower() == 'yes'
+
+            elif key == 'needs':
+                if choice and not outcome and choice.label:
+                    choice.needs.extend(parse_amounts(value, line_number, False))
+                elif not event.choices:
+                    event.needs.extend(parse_amounts(value, line_number, False))
+                else:
+                    fail(line_number, 'Put "needs:" right under the event title or right under a choice.')
+
+            elif key == 'effects':
+                if not outcome:
+                    fail(line_number, '"effects:" must come after an outcome line (one starting with a '
+                         'chance like "100%").')
+
+                if outcome.effects:
+                    fail(line_number, 'This outcome already has an "effects:" line. Put them all on one '
+                         'line, separated by commas.')
+
+                outcome.effects = parse_amounts(value, line_number, True)
+
+            continue
+
+        if line.startswith('>'):
+            label = line[1:].strip()
+
+            if not label:
+                fail(line_number, 'Write the choice after ">".')
+
+            if len(label) > MAX_LABEL:
+                fail(line_number, 'The choice "' + label + '" is too long to fit on screen. Keep it under ' +
+                     str(MAX_LABEL) + ' characters.')
+
+            if event.choices and not event.choices[0].label:
+                fail(line_number, 'This event already has outcomes without a choice. Either give every '
+                     'outcome a choice above it, or remove the choices.')
+
+            event.choices.append(Choice(label, line_number))
+            continue
+
+        outcome_match = re.match(r'^(\d+)\s*%\s*(.*)$', line)
+
+        if outcome_match:
+            if not event.choices:
+                event.choices.append(Choice('', line_number))
+
+            new_outcome = Outcome(int(outcome_match.group(1)), line_number)
+            new_outcome.text = outcome_match.group(2).strip()
+            event.choices[-1].outcomes.append(new_outcome)
+            continue
+
+        # Plain text: part of the scene or of the latest outcome
+        if outcome:
+            if outcome.effects:
+                fail(line_number, 'This text comes after an "effects:" line. Move it above the effects, or '
+                     'start a new outcome with a chance like "50%".')
+
+            outcome.text = add_text(outcome.text, line, paragraph_break)
+        elif choice:
+            fail(line_number, 'After a choice, start the outcome with its chance, like "100% What happens."')
+        else:
+            event.scene = add_text(event.scene, line, paragraph_break)
+
+    validate(events)
+    return events
+
+
+def validate(events):
+    if not events:
+        raise EventsError('events.txt has no events. Add at least one, starting with "=== Title".')
+
+    if len(events) > MAX_EVENTS:
+        raise EventsError('events.txt has ' + str(len(events)) + ' events; the most the game supports is ' +
+                          str(MAX_EVENTS) + '.')
+
+    titles = set()
+
+    for event in events:
+        if event.title.lower() in titles:
+            fail(event.line, 'There are two events called "' + event.title + '". Give each a different title.')
+
+        titles.add(event.title.lower())
+
+        if not event.scene:
+            fail(event.line, 'The event "' + event.title + '" needs some scene text.')
+
+        if not event.choices:
+            fail(event.line, 'The event "' + event.title + '" needs choices (">") or outcomes ("100% ...").')
+
+        if len(event.choices) > MAX_CHOICES:
+            fail(event.choices[MAX_CHOICES].line, 'An event can have up to ' + str(MAX_CHOICES) + ' choices.')
+
+        if all(choice.needs for choice in event.choices):
+            fail(event.line, 'Every choice in "' + event.title + '" has "needs:". Leave at least one choice '
+                 'anyone can pick, so the player is never stuck.')
+
+        for choice in event.choices:
+            if not choice.outcomes:
+                fail(choice.line, 'The choice "' + choice.label + '" needs at least one outcome, like '
+                     '"100% What happens."')
+
+            total = sum(outcome.chance for outcome in choice.outcomes)
+
+            if total != 100:
+                fail(choice.line, 'The chances under "' + (choice.label or event.title) + '" add up to ' +
+                     str(total) + '%. They need to add up to 100%.')
+
+            for outcome in choice.outcomes:
+                if not outcome.text:
+                    fail(outcome.line, 'This outcome needs some text after the chance.')
+
+
+def cpp_string(text):
+    escaped = text.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+    return '"' + escaped + '"'
+
+
+def cpp_amounts(name, amounts, lines):
+    if not amounts:
+        return 'bn::span<const amount>()'
+
+    items = ', '.join('{ stat::' + stat + ', ' + str(value) + ' }' for stat, value in amounts)
+    lines.append('constexpr amount ' + name + '[] = { ' + items + ' };')
+    return name
+
+
+def generate(events):
+    lines = [
+        '// Generated from events/events.txt by tools/events_tool.py. Don\'t edit this file;',
+        '// edit events.txt instead.',
+        '',
+        '#ifndef EVENTS_DATA_H',
+        '#define EVENTS_DATA_H',
+        '',
+        '#include "event_types.h"',
+        '',
+        'namespace events',
+        '{',
+        '',
+    ]
+
+    event_entries = []
+
+    for event_index, event in enumerate(events):
+        prefix = 'e' + str(event_index)
+        lines.append('// ' + event.title)
+        choice_entries = []
+
+        for choice_index, choice in enumerate(event.choices):
+            choice_prefix = prefix + '_c' + str(choice_index)
+            outcome_entries = []
+
+            for outcome_index, outcome in enumerate(choice.outcomes):
+                effects = cpp_amounts(choice_prefix + '_o' + str(outcome_index) + '_effects', outcome.effects,
+                                      lines)
+                outcome_entries.append('    { ' + str(outcome.chance) + ', ' + cpp_string(outcome.text) + ', ' +
+                                       effects + ' },')
+
+            lines.append('constexpr outcome ' + choice_prefix + '_outcomes[] = {')
+            lines.extend(outcome_entries)
+            lines.append('};')
+
+            needs = cpp_amounts(choice_prefix + '_needs', choice.needs, lines)
+            choice_entries.append('    { ' + cpp_string(choice.label) + ', ' + needs + ', ' + choice_prefix +
+                                  '_outcomes },')
+
+        lines.append('constexpr choice ' + prefix + '_choices[] = {')
+        lines.extend(choice_entries)
+        lines.append('};')
+
+        needs = cpp_amounts(prefix + '_needs', event.needs, lines)
+        lines.append('')
+        event_entries.append('    { ' + cpp_string(event.title) + ', ' + cpp_string(event.scene) + ', ' +
+                             str(event.weight) + ', ' + str(event.min_mile) + ', ' + str(event.max_mile) + ', ' +
+                             ('true' if event.once else 'false') + ', ' + needs + ', ' + prefix + '_choices },')
+
+    lines.append('constexpr event all[] = {')
+    lines.extend(event_entries)
+    lines.append('};')
+    lines.append('')
+    lines.append('constexpr int count = ' + str(len(events)) + ';')
+    lines.append('')
+    lines.append('}')
+    lines.append('')
+    lines.append('#endif')
+    lines.append('')
+    return '\n'.join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Converts events.txt into game data')
+    parser.add_argument('--input', required=True)
+    parser.add_argument('--output', required=True)
+    args = parser.parse_args()
+
+    with open(args.input, 'r', encoding='utf-8') as input_file:
+        text = input_file.read()
+
+    try:
+        events = parse(text)
+    except EventsError as error:
+        sys.stderr.write('\n*** Problem in the events file ***\n' + str(error) + '\n\n')
+        sys.exit(1)
+
+    output = generate(events)
+    os.makedirs(os.path.dirname(args.output), exist_ok=True)
+
+    # Only rewrite when something changed, so the game doesn't rebuild for nothing
+    if os.path.exists(args.output):
+        with open(args.output, 'r', encoding='utf-8') as output_file:
+            if output_file.read() == output:
+                return
+
+    with open(args.output, 'w', encoding='utf-8') as output_file:
+        output_file.write(output)
+
+    print('Events: ' + str(len(events)) + ' loaded from ' + os.path.basename(args.input))
+
+
+if __name__ == '__main__':
+    main()
