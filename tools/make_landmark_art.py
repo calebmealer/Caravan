@@ -585,6 +585,128 @@ def make_necropolis():
     glow.save(os.path.join(IMG_OUT, 'landmark_necropolis_lights.png'))
 
 
+# ---- Shady Sands: the capital of the NCR ------------------------------------------------------
+
+def ncr_flag(draw, x, y, wave=0):
+    """A small NCR flag on a pole: a tan field, a brown two-headed bear, a red band."""
+    draw.line([(x, y), (x, y + 30)], fill=(90, 84, 80, 255))
+    field = [(x + 1, y + 1), (x + 15, y + 1 + wave), (x + 15, y + 10 + wave), (x + 1, y + 10)]
+    draw.polygon(field, fill=(226, 206, 160, 255))
+    draw.line([(x + 1, y + 9), (x + 15, y + 9 + wave)], fill=(176, 50, 44, 255), width=2)
+    draw.rectangle((x + 5, y + 4, x + 10, y + 7), fill=(110, 70, 44, 255))       # the bear's body
+    draw.point((x + 4, y + 3), fill=(110, 70, 44, 255))                          # two heads
+    draw.point((x + 11, y + 3), fill=(110, 70, 44, 255))
+
+
+def make_shady_sands():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(2281)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    adobe, adobe_lit, adobe_shade = (214, 176, 128, 255), (234, 204, 158, 255), (164, 128, 96, 255)
+    stucco, stucco_shade = (226, 214, 190, 255), (176, 164, 146, 255)
+    terracotta = (178, 92, 60, 255)
+    window, window_lit = (70, 56, 50, 255), (255, 200, 120, 255)
+    wood = (120, 84, 56, 255)
+
+    def block(left, top, right, bottom, lit, shade, windows=True, flat=True):
+        split = left + int((right - left) * 0.65)
+        draw.rectangle((left, top, right, bottom), fill=lit)
+        draw.rectangle((split, top, right, bottom), fill=shade)
+        draw.rectangle((left, top, right, top + 1), fill=adobe_lit if flat else terracotta)
+        if windows:
+            for y in range(top + 5, bottom - 4, 7):
+                for x in range(left + 3, right - 3, 6):
+                    if rng.random() < 0.75:
+                        draw.rectangle((x, y, x + 2, y + 3), fill=window)
+                        if rng.random() < 0.5:
+                            lights.rectangle((x, y, x + 2, y + 3), fill=window_lit)
+
+    # A windmill from the old farming days, and a water tower
+    draw.line([(26, 200), (22, 124)], fill=wood, width=2)
+    draw.line([(18, 200), (24, 130)], fill=wood)
+    draw.line([(34, 200), (24, 130)], fill=wood)
+    for angle in range(0, 360, 45):
+        a = math.radians(angle + 10)
+        draw.line([(23, 122), (23 + math.cos(a) * 12, 122 + math.sin(a) * 12)], fill=(200, 196, 184, 255), width=2)
+    draw.ellipse((20, 119, 26, 125), fill=wood)
+    for x in (196, 212):
+        draw.line([(x, 200), (x + (4 if x == 196 else -4), 150)], fill=wood, width=2)
+    draw.rectangle((190, 128, 218, 150), fill=(150, 140, 128, 255))
+    draw.rectangle((208, 128, 218, 150), fill=(112, 104, 98, 255))
+    draw.polygon([(188, 128), (204, 118), (220, 128)], fill=(112, 104, 98, 255))
+
+    # The city inside the walls: taller government blocks at the back, houses in front
+    block(36, 150, 70, 206, stucco, stucco_shade)
+    block(154, 140, 188, 206, stucco, stucco_shade)
+    block(176, 164, 214, 206, adobe, adobe_shade)
+    block(20, 172, 48, 206, adobe, adobe_shade)
+
+    # The Capitol: columns, a pediment, and a dome with a flag
+    draw.rectangle((78, 150, 150, 206), fill=stucco)
+    draw.rectangle((128, 150, 150, 206), fill=stucco_shade)
+    draw.polygon([(74, 150), (114, 132), (154, 150)], fill=stucco)
+    draw.polygon([(114, 132), (154, 150), (114, 150)], fill=stucco_shade)
+    for x in range(82, 148, 8):
+        draw.rectangle((x, 156, x + 3, 200), fill=(236, 228, 210, 255))
+        draw.rectangle((x + 3, 156, x + 4, 200), fill=stucco_shade)
+    for x in range(86, 146, 8):
+        lights.rectangle((x, 170, x + 2, 196), fill=(255, 200, 120, 160))
+    draw.rectangle((96, 118, 132, 132), fill=stucco)
+    draw.pieslice((94, 92, 134, 140), 180, 360, fill=(196, 160, 90, 255))
+    draw.pieslice((94, 92, 134, 140), 270, 360, fill=(150, 118, 70, 255))
+    draw.arc((100, 98, 128, 134), 200, 250, fill=(236, 206, 140, 255))
+    ncr_flag(draw, 114, 70, 1)
+
+    # Adobe houses packed in front, with flat roofs and a few awnings
+    x = 4
+    while x < 236:
+        w = rng.randint(14, 24)
+        top = rng.randint(186, 196)
+        block(x, top, x + w, 214, adobe, adobe_shade)
+        if rng.random() < 0.4:
+            draw.polygon([(x + 2, top + 8), (x + w - 2, top + 8), (x + w, top + 12), (x, top + 12)], fill=terracotta)
+        x += w + rng.randint(0, 3)
+
+    # The wall: thick adobe with crenellations, a gate, and watchtowers
+    draw.rectangle((0, 210, width, ground), fill=adobe)
+    draw.rectangle((0, 210, width, 212), fill=adobe_lit)
+    draw.rectangle((0, 236, width, ground), fill=adobe_shade)
+    for x in range(0, width, 8):
+        draw.rectangle((x, 204, x + 4, 210), fill=adobe)
+    # The gate: an arch with wooden doors and torches either side
+    draw.rectangle((100, 214, 140, ground), fill=adobe_shade)
+    draw.pieslice((102, 214, 138, 250), 180, 360, fill=(60, 44, 36, 255))
+    draw.rectangle((102, 232, 138, ground), fill=(60, 44, 36, 255))
+    draw.rectangle((104, 232, 118, ground), fill=wood)
+    draw.rectangle((122, 232, 136, ground), fill=wood)
+    for tx in (96, 144):
+        draw.rectangle((tx - 1, 222, tx + 1, 230), fill=(90, 70, 50, 255))
+        draw.rectangle((tx - 1, 219, tx + 1, 221), fill=(240, 160, 70, 255))
+        lights.ellipse((tx - 5, 214, tx + 5, 226), fill=(255, 150, 60, 200))
+    # Watchtowers with little roofs and flags
+    for left in (30, 196):
+        draw.rectangle((left, 176, left + 18, ground), fill=adobe)
+        draw.rectangle((left + 12, 176, left + 18, ground), fill=adobe_shade)
+        draw.polygon([(left - 3, 176), (left + 9, 166), (left + 21, 176)], fill=terracotta)
+        draw.rectangle((left + 5, 182, left + 12, 188), fill=window)
+        lights.rectangle((left + 5, 182, left + 12, 188), fill=window_lit)
+        ncr_flag(draw, left + 9, 138)
+    # Lanterns along the wall
+    for x in range(20, 236, 30):
+        if not 96 < x < 146:
+            draw.point((x, 218), fill=(230, 180, 100, 255))
+            lights.ellipse((x - 2, 216, x + 2, 220), fill=(255, 190, 100, 200))
+
+    outline(image, (0, 0, width, height))
+    image.save(os.path.join(IMG_OUT, 'landmark_shady_sands.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_shady_sands_lights.png'))
+
+
 def outline(image, box):
     px = image.load()
     x0, y0, x1, y1 = box
@@ -608,4 +730,5 @@ if __name__ == '__main__':
     make_baker_thermometer()
     make_primm()
     make_necropolis()
+    make_shady_sands()
     print('Landmark art written to web/assets/img/')

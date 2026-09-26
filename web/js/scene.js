@@ -60,12 +60,14 @@ const LANDMARK_RANGE = 40;
 const LANDMARK_ARRIVAL_X = 250;
 const LANDMARK_PIXELS_PER_MILE = 4;
 const LANDMARK_BASE_Y = 120;
+const LANDMARK_BEHIND = 30;          // miles a stop stays in sight after you leave it
 
 // Landmarks redrawn at the finer resolution, by their art number in trail.js:
 // the picture, its size, and how big it is on arrival (1 would be half the
 // picture's size; smaller keeps tall ones clear of the HUD), and optionally a
 // picture of its lights, which glow at dusk and night
 const LANDMARK_HD = {
+    0: { name: 'landmark_shady_sands', width: 240, height: 256, arrival: 0.7, lights: 'landmark_shady_sands_lights' },
     1: { name: 'landmark_necropolis', width: 240, height: 256, arrival: 0.7, lights: 'landmark_necropolis_lights' },
     3: { name: 'landmark_baker', width: 120, height: 256, arrival: 0.64, lights: 'landmark_baker_lights' },
     4: { name: 'landmark_outpost', width: 240, height: 256, arrival: 0.7 },
@@ -557,7 +559,7 @@ export class Scene {
 
         this.drawMist(context, light);
         this.drawGlow(context, sun, light, 0.35);
-        this.landmarkLights = null;
+        this.landmarkLights = [];
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.mid, scroll.mid);
             this.drawLandmark(layer);
@@ -566,8 +568,7 @@ export class Scene {
 
         if (approach) this.drawCityLights(context, approach, WELCOME, 'welcome_sign_lights', light);
 
-        if (this.landmarkLights) {
-            const lamp = this.landmarkLights;
+        for (const lamp of this.landmarkLights) {
             const glow = Math.min(light.dark * 1.3 + light.stars * 0.3, 1);
 
             if (glow > 0.05 && images[lamp.name]?.complete) {
@@ -854,23 +855,31 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
+    // The next stop, growing on the horizon ahead, and the last one, shrinking away behind
     drawLandmark(context) {
-        if (this.camp || !this.landmark || !images.landmarks.complete) return;
+        if (!this.landmark) return;
+
+        const progress = this.dailyMiles * this.dayProgress;
+        const ahead = Math.max(this.milesLeft - progress, 0);
+        const previous = landmarks[this.state.nextLandmark - 1];
+
+        if (previous) {
+            const behind = this.state.miles - previous.mile + (this.camp ? 0 : progress);
+            if (behind <= LANDMARK_BEHIND) this.drawOneLandmark(context, previous, behind, -1);
+        }
 
         // New Vegas has its own skyline
         if (this.region === 'vegas' && this.landmark === landmarks[landmarks.length - 1]) return;
 
-        const art = this.landmark.art;
+        if (ahead <= LANDMARK_RANGE) this.drawOneLandmark(context, this.landmark, ahead, 1);
+    }
+
+    // side: 1 ahead of the caravan, -1 behind it
+    drawOneLandmark(context, landmark, miles, side) {
+        const art = landmark.art;
         const hd = LANDMARK_HD[art];
-
-        if (!hd && (art + 1) * 128 > images.landmarks.height) return;
-
-        const miles = Math.max(this.milesLeft - this.dailyMiles * this.dayProgress, 0);
-
-        if (miles > LANDMARK_RANGE) return;
-
         const scale = 1 - miles / (LANDMARK_RANGE * 2);
-        const x = LANDMARK_ARRIVAL_X + miles * LANDMARK_PIXELS_PER_MILE;
+        const x = LANDMARK_ARRIVAL_X + side * miles * LANDMARK_PIXELS_PER_MILE;
 
         if (hd && images[hd.name]?.complete) {
             // Smoothed, since it's drawn smaller than the picture
@@ -880,9 +889,11 @@ export class Scene {
             context.imageSmoothingEnabled = true;
             context.drawImage(images[hd.name], place.x, place.y, width, height);
             context.imageSmoothingEnabled = false;
-            if (hd.lights) this.landmarkLights = { name: hd.lights, ...place };
+            if (hd.lights) this.landmarkLights.push({ name: hd.lights, ...place });
             return;
         }
+
+        if (!images.landmarks.complete || (art + 1) * 128 > images.landmarks.height) return;
 
         const width = Math.round(64 * scale);
         const height = Math.round(128 * scale);

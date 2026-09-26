@@ -122,6 +122,13 @@ glow at night.
 the Watershed dome caved in with its ribs showing, and a highway sign knocked askew. At night,
 fires burn in a few windows and a green glow comes from deep inside the dome.
 
+**Shady Sands:** the NCR capital behind adobe walls with a torch-lit gate and watchtowers, packed
+houses, government blocks, the Capitol with its columns and dome, NCR flags, a windmill and water
+tower from its farming days. Its windows, lanterns, and torches glow at night. It shows behind the
+campfire on the title screen and behind the caravan as you set out.
+
+Every stop now stays in sight behind you for 30 miles after you leave it, shrinking away to the left.
+
 ## Ideas for the next passes
 
 - **Rim light** on the side of the crew facing a low sun.
