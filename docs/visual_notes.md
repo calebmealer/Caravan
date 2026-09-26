@@ -137,6 +137,15 @@ spilling down; a rusted rock crusher with its
 conveyor and gravel piles, workers' trailers, an abandoned haul truck, the SLOAN sign, and a
 deathclaw on the top bench looking down at the road. At night a few windows glow, and so do its eyes.
 
+**Goodsprings:** the Prospector Saloon with its false front and porch lantern, the general store,
+two small houses, a dead tree, and a hill behind with the water tower and a little cemetery.
+
+**Blending in:** every landmark eases into the desert rather than ending in a straight line.
+Hills and dunes slope down to nothing at both ends, walls and fences end at towers and corner
+posts, and anything left at ground level is thinned out toward the edges of the picture with a
+dither (`feather()` in `tools/make_landmark_art.py`). The Vegas skyline's low buildings trail off
+at both ends too.
+
 Every stop now stays in sight behind you for 30 miles after you leave it, shrinking away to the left.
 
 ## Ideas for the next passes

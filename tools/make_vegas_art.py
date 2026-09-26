@@ -178,7 +178,10 @@ def make_skyline():
 
     # A wall of low buildings along the bottom (Freeside)
     for x in range(0, SKY_W, 6):
-        height = rng.randint(6, 16)
+        # Lower toward both ends, so the city trails off into the desert
+        height = int(rng.randint(6, 16) * min(1, x / 60, (SKY_W - x) / 60))
+        if height < 2:
+            continue
         shade = rng.choice(concrete[:2])
         draw.rectangle((x, base - height, x + 5, base), fill=rgba(shade))
         if rng.random() < 0.3:

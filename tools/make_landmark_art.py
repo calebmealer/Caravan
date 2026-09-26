@@ -212,6 +212,7 @@ def make_outpost_statues():
         px[gx, 37] = (150, 40, 34, 255)
         px[gx + 1, 37] = (150, 40, 34, 255)
 
+    feather([image], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_outpost.png'))
 
 
@@ -321,6 +322,7 @@ def make_baker_thermometer():
         draw.line([(72, y), (77, y + 1)], fill=(130, 90, 70, 255))
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_baker.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_baker_lights.png'))
 
@@ -405,7 +407,7 @@ def make_primm():
 
     # The roller coaster: a tall lift hill, a long drop, a hump in front of the hotel
     course = [(4, 244), (22, 190), (40, 130), (58, 72), (68, 50), (80, 56), (96, 120), (110, 200), (126, 214),
-              (146, 176), (160, 150), (178, 158), (200, 196), (222, 150), (236, 132)]
+              (146, 176), (160, 150), (178, 158), (200, 196), (214, 168), (226, 188), (232, 240)]
     track = catmull_rom(course, 18)
     # A section of track broken away after the hump, one piece dangling
     broken = [i for i, (x, y) in enumerate(track) if 184 < x < 200 and y > 160]
@@ -448,9 +450,9 @@ def make_primm():
     draw.ellipse((cx + 1, cy - 2, cx + 4, cy + 1), fill=(50, 44, 42, 255))
 
     # The casino front at the foot: a western false front and a marquee of bulbs
-    draw.rectangle((98, 214, 236, ground), fill=tan_shade)
-    draw.rectangle((98, 214, 236, 216), fill=tan_lit)
-    for x in range(100, 236, 12):
+    draw.rectangle((98, 214, 226, ground), fill=tan_shade)
+    draw.rectangle((98, 214, 226, 216), fill=tan_lit)
+    for x in range(100, 226, 12):
         draw.rectangle((x, 204, x + 8, 214), fill=tan)
     draw.rectangle((140, 226, 190, 240), fill=(70, 40, 34, 255))
     letters(draw, 146, 230, 'HOTEL', (236, 196, 110, 255))
@@ -459,13 +461,14 @@ def make_primm():
         draw.point((x, 225), fill=(230, 210, 150, 255))
         if rng.random() < 0.5:
             lights.point((x, 225), fill=(255, 230, 150, 255))
-    for x in range(104, 232, 10):
+    for x in range(104, 222, 10):
         if not 138 < x < 192:
             draw.rectangle((x, 230, x + 5, 244), fill=window)
             if rng.random() < 0.4:
                 lights.rectangle((x, 230, x + 5, 244), fill=window_lit)
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_primm.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_primm_lights.png'))
 
@@ -555,9 +558,8 @@ def make_necropolis():
     for x, y in ((130, 156), (170, 190), (148, 142)):
         draw.polygon([(x, y), (x + 5, y + 2), (x + 2, y + 8)], fill=concrete[2])
 
-    # A floor of drifted sand under it all, then dunes over it, shaded by their slopes
-    draw.rectangle((0, 210, width, ground), fill=sand)
-    for crest_x, crest_y, spread in ((30, 194, 90), (170, 204, 100), (100, 222, 110)):
+    # Dunes drifting over everything, shaded by their slopes, thinning out toward the edges
+    for crest_x, crest_y, spread in ((124, 206, 116), (30, 194, 70), (176, 204, 64), (100, 222, 110)):
         tops = {}
         for x in range(width):
             d = abs(x - crest_x) / spread
@@ -583,6 +585,7 @@ def make_necropolis():
     draw.line([(40, 203), (62, 199)], fill=(210, 220, 210, 255))
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_necropolis.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_necropolis_lights.png'))
 
@@ -665,8 +668,8 @@ def make_shady_sands():
     ncr_flag(draw, 114, 70, 1)
 
     # Adobe houses packed in front, with flat roofs and a few awnings
-    x = 4
-    while x < 236:
+    x = 36
+    while x < 204:
         w = rng.randint(14, 24)
         top = rng.randint(186, 196)
         block(x, top, x + w, 214, adobe, adobe_shade)
@@ -675,11 +678,20 @@ def make_shady_sands():
         x += w + rng.randint(0, 3)
 
     # The wall: thick adobe with crenellations, a gate, and watchtowers
-    draw.rectangle((0, 210, width, ground), fill=adobe)
-    draw.rectangle((0, 210, width, 212), fill=adobe_lit)
-    draw.rectangle((0, 236, width, ground), fill=adobe_shade)
-    for x in range(0, width, 8):
+    wall_left, wall_right = 30, 212
+    draw.rectangle((wall_left, 210, wall_right, ground), fill=adobe)
+    draw.rectangle((wall_left, 210, wall_right, 212), fill=adobe_lit)
+    draw.rectangle((wall_left, 236, wall_right, ground), fill=adobe_shade)
+    for x in range(wall_left, wall_right, 8):
         draw.rectangle((x, 204, x + 4, 210), fill=adobe)
+    # Fields outside the walls: rows of crops on tilled ground
+    for left, right in ((0, 30), (212, width)):
+        for y in range(238, ground + 1, 4):
+            for x in range(left, right):
+                draw.point((x, y), fill=(150, 116, 84, 255))
+                if (x + y // 4) % 3 == 0:
+                    draw.point((x, y - 1), fill=(110, 140, 72, 255))
+                    draw.point((x, y - 2), fill=(140, 170, 90, 255))
     # The gate: an arch with wooden doors and torches either side
     draw.rectangle((100, 214, 140, ground), fill=adobe_shade)
     draw.pieslice((102, 214, 138, 250), 180, 360, fill=(60, 44, 36, 255))
@@ -691,7 +703,7 @@ def make_shady_sands():
         draw.rectangle((tx - 1, 219, tx + 1, 221), fill=(240, 160, 70, 255))
         lights.ellipse((tx - 5, 214, tx + 5, 226), fill=(255, 150, 60, 200))
     # Watchtowers with little roofs and flags
-    for left in (30, 196):
+    for left in (wall_left - 8, wall_right - 10):
         draw.rectangle((left, 176, left + 18, ground), fill=adobe)
         draw.rectangle((left + 12, 176, left + 18, ground), fill=adobe_shade)
         draw.polygon([(left - 3, 176), (left + 9, 166), (left + 21, 176)], fill=terracotta)
@@ -699,12 +711,13 @@ def make_shady_sands():
         lights.rectangle((left + 5, 182, left + 12, 188), fill=window_lit)
         ncr_flag(draw, left + 9, 138)
     # Lanterns along the wall
-    for x in range(20, 236, 30):
+    for x in range(wall_left + 20, wall_right - 10, 30):
         if not 96 < x < 146:
             draw.point((x, 218), fill=(230, 180, 100, 255))
             lights.ellipse((x - 2, 216, x + 2, 220), fill=(255, 190, 100, 200))
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_shady_sands.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_shady_sands_lights.png'))
 
@@ -788,9 +801,9 @@ def make_hub():
     lights.line(falcon + [falcon[0]], fill=(120, 210, 255, 255), width=2)
 
     # The market: striped canvas tents with lanterns strung above them
-    for left, stripe in ((4, (176, 60, 50, 255)), (42, (60, 96, 150, 255)), (86, (176, 60, 50, 255)),
-                         (132, (200, 150, 60, 255)), (180, (60, 96, 150, 255))):
-        w = 36
+    for left, stripe in ((16, (176, 60, 50, 255)), (50, (60, 96, 150, 255)), (86, (176, 60, 50, 255)),
+                         (132, (200, 150, 60, 255)), (172, (60, 96, 150, 255))):
+        w = 34
         peak = 192 + rng.randint(-2, 2)
         canvas = (228, 218, 196, 255)
         draw.polygon([(left, 212), (left + w // 2, peak), (left + w, 212)], fill=canvas)
@@ -801,7 +814,7 @@ def make_hub():
         for c in range(left + 6, left + w - 6, 7):
             draw.rectangle((c, 216, c + 4, 220), fill=rng.choice(((196, 160, 90, 255), (120, 140, 90, 255), (180, 90, 60, 255))))
     # String lights sagging from pole to pole
-    poles = [2, 60, 118, 176, 236]
+    poles = [14, 66, 118, 170, 222]
     for p in poles:
         draw.line([(p, 180), (p, 228)], fill=wood_dark)
     for a, b in zip(poles, poles[1:]):
@@ -814,13 +827,16 @@ def make_hub():
                 lights.ellipse((a + step - 1.5, y - 0.5, a + step + 1.5, y + 2.5), fill=(255, 210, 120, 255))
 
     # The palisade out front, with a gate arch: THE HUB
-    for x in range(0, width, 5):
+    ground_patch(draw, rng, 120, 118, 242, ground, ((170, 140, 104, 255), (150, 122, 92, 255), (190, 160, 120, 255)))
+    for x in range(12, 226, 5):
         if 104 <= x <= 136:
             continue
         top = 228 + rng.randint(-2, 2)
         draw.polygon([(x, ground), (x, top + 3), (x + 2, top), (x + 4, top + 3), (x + 4, ground)], fill=wood)
         draw.line([(x + 4, top + 3), (x + 4, ground)], fill=wood_dark)
-    draw.line([(0, 240), (width, 240)], fill=wood_dark, width=2)
+    draw.line([(12, 240), (230, 240)], fill=wood_dark, width=2)
+    for x in (10, 228):
+        draw.rectangle((x, 222, x + 3, ground), fill=wood_dark)            # corner posts
     for x in (104, 136):
         draw.rectangle((x - 2, 200, x + 2, ground), fill=wood_dark)
     draw.rectangle((100, 198, 140, 208), fill=wood)
@@ -829,6 +845,7 @@ def make_hub():
     lights.rectangle((100, 198, 140, 208), fill=(255, 190, 110, 60))
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_hub.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_hub_lights.png'))
 
@@ -982,8 +999,36 @@ def make_sloan():
                     draw.point((x, y), fill=rng.choice(((170, 156, 136, 255), (150, 138, 122, 255), (190, 178, 158, 255))))
 
     outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
     image.save(os.path.join(IMG_OUT, 'landmark_sloan.png'))
     glow.save(os.path.join(IMG_OUT, 'landmark_sloan_lights.png'))
+
+
+BAYER = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
+
+
+def feather(images, from_y, edge=26):
+    """Thins out pixels toward the left and right edges below from_y, in a dither
+    pattern, so whatever reaches the edge of the picture fades into the desert
+    instead of ending in a straight line."""
+    width, height = images[0].size
+    pixels = [image.load() for image in images]
+    for y in range(from_y, height):
+        # Lower rows fade over a wider band, so the fade follows the ground
+        band = edge * (0.6 + 0.4 * (y - from_y) / max(height - from_y, 1))
+        for x in range(width):
+            distance = min(x, width - 1 - x)
+            if distance < band and BAYER[(y % 4) * 4 + x % 4] >= distance / band * 16:
+                for px in pixels:
+                    px[x, y] = (0, 0, 0, 0)
+
+
+def ground_patch(draw, rng, cx, half, top, bottom, colors):
+    """A patch of dirt or gravel on the desert floor, thinning out at its ends."""
+    for y in range(top, bottom + 1):
+        for x in range(int(cx - half), int(cx + half)):
+            if rng.random() > (abs(x - cx) / half) ** 0.7:
+                draw.point((x, y), fill=rng.choice(colors))
 
 
 def outline(image, box):
@@ -1003,6 +1048,111 @@ def outline(image, box):
         px[x, y] = OUTLINE
 
 
+# ---- Goodsprings: a handful of houses in the hills ------------------------------------------------
+
+def make_goodsprings():
+    width, height = 240, 256
+    ground = height - 1
+    rng = random.Random(362)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+
+    hill, hill_lit, hill_shade, hill_dark = (184, 142, 100, 255), (210, 172, 124, 255), (146, 110, 82, 255), (112, 84, 66, 255)
+    wood, wood_lit, wood_dark = (140, 100, 64, 255), (176, 132, 88, 255), (96, 66, 44, 255)
+    window, window_lit = (60, 50, 46, 255), (255, 200, 120, 255)
+    base = 250
+
+    # The hill behind town, rising gently and easing back into the desert
+    tops = []
+    for x in range(width):
+        t = x / width
+        tops.append(base - math.sin(math.pi * t ** 1.15) ** 1.5 * 104 + math.sin(x * 0.21) * 1.5)
+    for x in range(width):
+        slope = tops[min(x + 3, width - 1)] - tops[max(x - 3, 0)]
+        for y in range(int(tops[x]), base + 1):
+            color = hill_lit if slope > 1 and y < tops[x] + 3 else hill if slope > -0.5 else hill_shade
+            draw.point((x, y), fill=color)
+    for _ in range(90):
+        x = rng.randint(4, width - 5)
+        if tops[x] > base - 6:
+            continue
+        y = rng.randint(int(tops[x]) + 3, base)
+        draw.point((x, y), fill=rng.choice(((120, 120, 70, 255), (96, 96, 60, 255), hill_dark)))
+    # A path winding up to the water tower
+    for i in range(40):
+        t = i / 39
+        x = 110 + t * 30 + math.sin(t * 6) * 6
+        y = base - t * (base - tops[140] - 4)
+        draw.point((x, y), fill=hill_lit)
+        draw.point((x + 1, y), fill=hill_lit)
+
+    # The water tower on the hill
+    tx, ty = 140, int(tops[140])
+    for x0, x1 in ((tx - 10, tx - 12), (tx + 10, tx + 12)):
+        draw.line([(x0, ty - 26), (x1, ty + 2)], fill=wood_dark, width=2)
+    draw.line([(tx - 11, ty - 12), (tx + 11, ty - 12)], fill=wood_dark)
+    draw.line([(tx - 11, ty - 22), (tx + 11, ty - 2)], fill=wood_dark)
+    draw.rectangle((tx - 14, ty - 46, tx + 14, ty - 26), fill=wood)
+    draw.rectangle((tx + 6, ty - 46, tx + 14, ty - 26), fill=(112, 80, 54, 255))
+    for y in (ty - 40, ty - 31):
+        draw.line([(tx - 15, y), (tx + 15, y)], fill=(90, 86, 84, 255))
+    draw.polygon([(tx - 16, ty - 46), (tx, ty - 56), (tx + 16, ty - 46)], fill=wood_dark)
+
+    # The cemetery on the slope: a few crosses and a mound
+    for i, cx in enumerate((168, 178, 188, 198)):
+        cy = int(tops[cx]) + 4 + i % 2 * 3
+        draw.line([(cx, cy - 7), (cx, cy)], fill=(214, 204, 180, 255))
+        draw.line([(cx - 2, cy - 5), (cx + 2, cy - 5)], fill=(214, 204, 180, 255))
+    draw.ellipse((180, int(tops[186]) + 6, 194, int(tops[186]) + 11), fill=hill_shade)
+
+    # The Prospector Saloon: a false front with its sign, a porch, and lit windows
+    sl, sr, st = 56, 110, 200
+    draw.rectangle((sl, st, sr, base + 2), fill=wood)
+    draw.rectangle((sl, st, sl + 2, base + 2), fill=wood_lit)
+    draw.rectangle((sr - 12, st, sr, base + 2), fill=wood_dark)
+    draw.rectangle((sl - 2, st - 10, sr - 10, st), fill=wood_lit)
+    draw.rectangle((sl + 4, st - 7, sr - 16, st - 2), fill=(214, 196, 150, 255))
+    letters(draw, sl + 8, st - 7, 'SALOON', (110, 50, 40, 255))
+    draw.rectangle((sl - 4, 222, sr + 4, 224), fill=wood_dark)                       # porch roof
+    for x in range(sl - 3, sr + 4, 9):
+        draw.line([(x, 224), (x, base + 2)], fill=wood_dark)
+    for x in (sl + 8, sl + 20, sl + 36):
+        draw.rectangle((x, 206, x + 6, 216), fill=window)
+        lights.rectangle((x, 206, x + 6, 216), fill=window_lit)
+    draw.rectangle((sl + 24, 232, sl + 32, base + 2), fill=(60, 44, 36, 255))
+    lights.ellipse((sl + 12, 226, sl + 16, 230), fill=(255, 190, 100, 255))            # porch lantern
+
+    # The general store, and a couple of small houses
+    gl, gr = 122, 162
+    draw.rectangle((gl, 214, gr, base + 2), fill=(170, 160, 140, 255))
+    draw.rectangle((gr - 10, 214, gr, base + 2), fill=(130, 122, 108, 255))
+    draw.polygon([(gl - 2, 214), (gr + 2, 210), (gr + 2, 213), (gl - 2, 217)], fill=(120, 90, 70, 255))
+    draw.rectangle((gl + 4, 218, gl + 26, 224), fill=(214, 196, 150, 255))
+    letters(draw, gl + 6, 219, 'STORE', (70, 60, 56, 255))
+    draw.rectangle((gl + 6, 230, gl + 14, 240), fill=window)
+    lights.rectangle((gl + 6, 230, gl + 14, 240), fill=window_lit)
+    for hx, hw, hy in ((18, 26, 226), (176, 24, 230)):
+        draw.rectangle((hx, hy, hx + hw, base + 2), fill=wood)
+        draw.rectangle((hx + hw - 7, hy, hx + hw, base + 2), fill=wood_dark)
+        draw.polygon([(hx - 2, hy), (hx + hw // 2, hy - 8), (hx + hw + 2, hy)], fill=(120, 84, 60, 255))
+        draw.rectangle((hx + 5, hy + 6, hx + 10, hy + 12), fill=window)
+        if rng.random() < 0.7:
+            lights.rectangle((hx + 5, hy + 6, hx + 10, hy + 12), fill=window_lit)
+
+    # A dead tree, and dirt tracks through town
+    draw.line([(214, base), (212, 212)], fill=wood_dark, width=2)
+    draw.line([(213, 224), (206, 214)], fill=wood_dark)
+    draw.line([(212, 218), (218, 208)], fill=wood_dark)
+    ground_patch(draw, rng, 110, 104, base - 2, ground, ((190, 156, 116, 255), (170, 138, 104, 255)))
+
+    outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
+    image.save(os.path.join(IMG_OUT, 'landmark_goodsprings.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_goodsprings_lights.png'))
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_outpost_statues()
@@ -1012,4 +1162,5 @@ if __name__ == '__main__':
     make_shady_sands()
     make_hub()
     make_sloan()
+    make_goodsprings()
     print('Landmark art written to web/assets/img/')
