@@ -234,6 +234,16 @@ int barter_price(int price)
     return bn::max((price * percent + 50) / 100, 1);
 }
 
+int barter_sell_price(int price)
+{
+    int charisma = members[0].special[special_stat::charisma];
+    int percent = rules::sell_percent + ((charisma - rules::special_average) * rules::charisma_discount);
+    int result = (price * percent + 50) / 100;
+
+    // Never worth more than buying it back, or caps could be made from nothing
+    return bn::max(bn::min(result, barter_price(price) - 1), 1);
+}
+
 int pick_victim(const caravan& state, bn::random& random)
 {
     int hands[crew::count];

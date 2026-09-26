@@ -55,12 +55,43 @@ constexpr page intro[] = {
 
 constexpr int intro_count = sizeof(intro) / sizeof(intro[0]);
 
-// ---- Store ----------------------------------------------------------------
+// ---- Towns ----------------------------------------------------------------
 
-constexpr const char* store_heading = "SHADY SANDS SUPPLY";
-constexpr const char* store_leave = "Hit the trail";
-constexpr const char* store_leave_tip = "Head east when you're ready. You can't come back to shop.";
-constexpr const char* store_need_brahmin = "You need at least one brahmin to pull the wagon.";
+constexpr const char* town_supplies = "Buy supplies";
+constexpr const char* town_trade = "Trade goods";
+constexpr const char* town_repair = "Repair the wagon";
+constexpr const char* town_doctor = "See a doctor";
+constexpr const char* town_leave = "Move on";
+constexpr const char* town_start = "Hit the trail";
+
+constexpr const char* town_supplies_tip = "Food, water, brahmin, and the rest. Prices here: ";
+constexpr const char* town_trade_tip = "Buy cargo cheap and sell it where it's dear. Cargo: ";
+constexpr const char* town_repair_tip = "Wagon condition: ";
+constexpr const char* town_repair_cost = "%. A full repair costs ";
+constexpr const char* town_repair_done = "Good as new.";
+constexpr const char* town_repair_none = "The wagon doesn't need any work.";
+constexpr const char* town_doctor_tip = "Heals the crew and cures injuries and sickness. Cost: ";
+constexpr const char* town_doctor_done = "The doctor patches everyone up.";
+constexpr const char* town_doctor_none = "Nobody needs a doctor right now.";
+constexpr const char* town_cant_afford = "You can't afford that.";
+constexpr const char* town_leave_tip = "Back on the road.";
+constexpr const char* town_start_tip = "Head for New Vegas. Make sure you have brahmin, food, and water.";
+constexpr const char* town_need_brahmin = "You need at least one brahmin to pull the wagon.";
+constexpr const char* caps_suffix = " caps.";
+
+// ---- Supply store ---------------------------------------------------------
+
+constexpr const char* store_heading = "SUPPLIES";
+constexpr const char* store_leave = "Done";
+constexpr const char* store_leave_tip = "Back to town. Left takes back anything you bought on this visit.";
+
+// ---- Trade screen ---------------------------------------------------------
+
+constexpr const char* trade_heading = "TRADE GOODS";
+constexpr const char* trade_columns = "Have   Buy  Sell";
+constexpr const char* trade_controls = "Left: sell    Right: buy";
+constexpr const char* trade_full = "The wagon is full. More brahmin, more room.";
+constexpr const char* trade_not_here = "Nobody here trades in that.";
 
 // ---- On the trail ---------------------------------------------------------
 

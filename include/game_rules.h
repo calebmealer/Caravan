@@ -131,13 +131,29 @@ constexpr int rads_critical = 600;
 constexpr int rads_critical_cost = 6;
 constexpr int rads_fatal = 1000;            // ...and dead at this many
 
+// ---- Towns and trading ----------------------------------------------------
+
+// Selling a trade good gets you this percent of the town's price.
+constexpr int sell_percent = 80;
+
+// Crates of trade goods each brahmin can haul.
+constexpr int cargo_per_brahmin = 10;
+
+// Caps per point of wagon condition to have it repaired in town.
+constexpr int repair_cost = 2;
+
+// Caps per crew member to see a town doctor, and what the doctor does:
+// heals this much health and cures injuries and sickness.
+constexpr int doctor_cost = 20;
+constexpr int doctor_heal = 30;
+
 // ---- S.P.E.C.I.A.L. -------------------------------------------------------
 // Stats above or below this count for or against you.
 
 constexpr int special_average = 5;
 
-// Each point of your Charisma above average takes this percent off store prices
-// (and each point below adds it).
+// Each point of your Charisma above average takes this percent off store
+// prices and adds it to what you get for selling (and the reverse below average).
 constexpr int charisma_discount = 4;
 
 // Each point of the crew's best Intelligence above average adds this much to

@@ -17,7 +17,9 @@ void title(ui::screen& screen, bn::random& random);
 
 void intro(ui::screen& screen);
 
-void store(ui::screen& screen, caravan& state);
+// A town's menu: supplies, trade, repairs, the doctor. `starting` is for
+// Shady Sands, before the journey begins.
+void town(ui::screen& screen, caravan& state, int landmark, bool starting);
 
 // Runs the journey until it ends one way or another.
 outcome trail(ui::screen& screen, caravan& state, bn::random& random);

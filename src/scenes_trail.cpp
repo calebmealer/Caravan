@@ -293,6 +293,11 @@ outcome trail(ui::screen& screen, caravan& state, bn::random& random)
         {
             const trail::landmark& landmark = trail::landmarks[result.landmark];
             screen.show_pages(landmark.name, landmark.arrival);
+
+            if(landmark.settlement && result.result != outcome::arrived)
+            {
+                town(screen, state, result.landmark, false);
+            }
         }
 
         if(result.event >= 0)
@@ -331,19 +336,36 @@ void ending(ui::screen& screen, const caravan& state, outcome result)
         int supply_points = state.spare_parts * rules::score_per_spare_part +
                 state.stimpaks * rules::score_per_stimpak;
         int speed_points = bn::max(rules::score_target_days - state.day, 0) * rules::score_per_day_saved;
-        int total = state.caps + survivor_points + health_points + brahmin_points + supply_points + speed_points;
+        // Whatever's left in the wagon sells at New Vegas prices
+        const trail::landmark& vegas = trail::landmarks[trail::landmark_count - 1];
+        int goods_points = 0;
+
+        for(int index = 0; index < market::goods_count; ++index)
+        {
+            if(vegas.goods[index])
+            {
+                goods_points += state.goods[index] * crew::barter_sell_price(vegas.goods[index]);
+            }
+        }
+
+        int total = state.caps + goods_points + survivor_points + health_points + brahmin_points + supply_points +
+                speed_points;
 
         screen.clear();
         screen.print(0, text::score_heading, ui::align::center);
-        screen.print(2, label("Days on the trail: ", state.day - 1), ui::align::center, true);
+        screen.print(1, label("Days on the trail: ", state.day - 1), ui::align::center, true);
 
-        const char* names[] = { "Caps", "Crew alive", "Crew health", "Brahmin", "Supplies left", "Speed bonus" };
-        int points[] = { state.caps, survivor_points, health_points, brahmin_points, supply_points, speed_points };
+        const char* names[] = {
+            "Caps", "Cargo sold in Vegas", "Crew alive", "Crew health", "Brahmin", "Supplies left", "Speed bonus"
+        };
+        int points[] = {
+            state.caps, goods_points, survivor_points, health_points, brahmin_points, supply_points, speed_points
+        };
 
-        for(int index = 0; index < 6; ++index)
+        for(int index = 0; index < 7; ++index)
         {
-            screen.print(3 + index, names[index]);
-            screen.print(3 + index, bn::to_string<8>(points[index]), ui::align::right);
+            screen.print(2 + index, names[index]);
+            screen.print(2 + index, bn::to_string<8>(points[index]), ui::align::right);
         }
 
         screen.print(9, "Final score");

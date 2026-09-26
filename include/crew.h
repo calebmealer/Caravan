@@ -44,6 +44,9 @@ int stimpak_heal(const caravan& state);
 // A store price after your Charisma discount.
 int barter_price(int price);
 
+// What selling something is worth, after the sell cut and your Charisma.
+int barter_sell_price(int price);
+
 // A random living crew member, preferring the hired hands over you.
 int pick_victim(const caravan& state, bn::random& random);
 

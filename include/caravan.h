@@ -11,6 +11,7 @@
 
 #include "game_rules.h"
 #include "crew_data.h"
+#include "market_data.h"
 #include "events_data.h"
 
 enum class outcome
@@ -65,6 +66,7 @@ struct caravan
     int brahmin = 0;
     int spare_parts = 0;
     int wagon = 100;                // condition, 0 to 100
+    int goods[market::goods_count] = {};  // crates of each trade good
 
     int pace = rules::default_pace;
     int rations = rules::default_rations;
