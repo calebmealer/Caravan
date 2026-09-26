@@ -344,10 +344,10 @@ export class Scene {
 
         if (icon && icon in BANNER_ICONS) {
             const iconCanvas = document.createElement('canvas');
-            iconCanvas.width = 16;
-            iconCanvas.height = 16;
+            iconCanvas.width = 32;
+            iconCanvas.height = 32;
             iconCanvas.className = 'banner-icon';
-            drawFrame(iconCanvas.getContext('2d'), 'banner_icons', 16, 16, BANNER_ICONS[icon], 0, 0);
+            drawFrame(iconCanvas.getContext('2d'), 'banner_icons_hd', 32, 32, BANNER_ICONS[icon], 0, 0);
             this.banner.appendChild(iconCanvas);
         }
 
@@ -589,10 +589,12 @@ export class Scene {
                 context.globalCompositeOperation = 'source-over';
             }
         }
+        this.rims = [];
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.near, scroll.near);
             this.drawCaravan(layer, frame);
         }, 0, light, flicker);
+        this.drawRims(context, light);
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
 
         if (this.framing.length) this.drawGraded((layer) => this.drawFraming(layer), 0, light, flicker, 0.6);
@@ -969,6 +971,43 @@ export class Scene {
         context.fill();
     }
 
+    // Draws a caravan sprite and remembers where it is, so its rim can catch the light
+    drawLit(context, name, width, height, frame, x, y, flip = false) {
+        drawFrameHD(context, name, width, height, frame, x, y, flip);
+        this.rims.push({ name, width, height, frame, x, y, flip });
+    }
+
+    // A warm edge of light on the side of each sprite facing a low sun, or the campfire
+    drawRims(context, light) {
+        for (const rim of this.rims) {
+            const center = rim.x + rim.width / 4;
+            let source;
+            let strength;
+
+            if (this.camp) {
+                source = FIRE_LIGHT.x;
+                strength = 0.85 * Math.max(0, 1 - Math.abs(center - source) / 150);
+            } else if (this.sun && this.sun.day) {
+                source = this.sun.x;
+                strength = Math.min(1, light.rays * 1.1) * (1 - light.dark);
+            } else {
+                continue;
+            }
+
+            if (strength < 0.05) continue;
+
+            // Light from the left lights the left edges, unless the sprite is flipped
+            const fromLeft = source < center;
+            const side = fromLeft !== rim.flip ? 'l' : 'r';
+            context.globalCompositeOperation = 'lighter';
+            context.globalAlpha = strength;
+            drawFrameHD(context, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+        }
+
+        context.globalAlpha = 1;
+        context.globalCompositeOperation = 'source-over';
+    }
+
     drawCaravan(context, frame) {
         const state = this.state;
         const moving = !this.camp && !this.stopped;
@@ -1010,11 +1049,11 @@ export class Scene {
             let pose = 5;
             if (moving) pose = (Math.floor(this.time * 6) + beast.index) % 4;
             else if (this.camp || this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
-            drawFrameHD(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
+            this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
         };
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 
-        drawFrameHD(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
+        this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
 
         if (moving) {
             // Dust kicked up behind the wheels
@@ -1026,7 +1065,7 @@ export class Scene {
 
         if (driving) {
             const x = CREW_X[DRIVER] - 8;
-            drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, DRIVER * CREW_SIZE.frames + POSE_SIT, x, DRIVER_Y + rock);
+            this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, DRIVER * CREW_SIZE.frames + POSE_SIT, x, DRIVER_Y + rock);
         }
 
         brahmin.filter((beast) => beast.y >= 122).forEach(drawBrahmin);
@@ -1051,13 +1090,13 @@ export class Scene {
 
             if (this.camp) {
                 const x = CAMP_CREW_X[index];
-                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, x - 8,
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, x - 8,
                     CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
             } else if (this.stopped) {
-                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8, CREW_Y);
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8, CREW_Y);
             } else {
                 const step = (Math.floor(this.time * 12) + index * 3) % 8;
-                drawFrameHD(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + step, CREW_X[index] - 8, CREW_Y);
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + step, CREW_X[index] - 8, CREW_Y);
             }
         }
     }

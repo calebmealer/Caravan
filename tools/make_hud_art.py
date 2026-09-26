@@ -4,6 +4,8 @@ Draws the travel HUD's pictures into web/assets/img/:
     portraits_large.png  40x40 crew portraits: five living, then the same five greyed out
     hud_icons.png        16x16 icons for the supply bar, the weather, and the crew cards
     vault_gear.png       32x32 gear badge for the corner of the HUD
+    banner_icons_hd.png  32x32 icons for the news banners: skull, radiation, water, food, wagon, weak
+    marks_hd.png         32x32 shot marks: hit spark, dust puff, warning
 
 Run it from the project folder:
 
@@ -449,9 +451,110 @@ def make_vault_gear():
     save_png(canvas, 'vault_gear')
 
 
+def make_banner_icons():
+    """News-banner icons in the HUD's cream and brass: skull, radiation, water, food, wagon, weak."""
+    from PIL import ImageDraw
+    image = Image.new('RGBA', (32, 32 * 6), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    cream, brass, dark = CREAM + (255,), BRASS + (255,), DARK + (255,)
+    red, blue, green = (220, 80, 60, 255), (120, 180, 230, 255), (140, 200, 90, 255)
+
+    # Skull
+    oy = 0
+    draw.ellipse((7, oy + 4, 25, 22), fill=cream)
+    draw.rectangle((10, oy + 18, 22, oy + 26), fill=cream)
+    draw.ellipse((10, oy + 11, 15, oy + 16), fill=dark)
+    draw.ellipse((17, oy + 11, 22, oy + 16), fill=dark)
+    draw.polygon([(16, oy + 17), (14, oy + 20), (18, oy + 20)], fill=dark)
+    for x in (12, 15, 18, 21):
+        draw.line([(x, oy + 22), (x, oy + 26)], fill=dark)
+    # Radiation trefoil
+    oy = 32
+    draw.ellipse((3, oy + 3, 29, oy + 29), fill=(230, 210, 90, 255))
+    for angle in (90, 210, 330):
+        draw.pieslice((6, oy + 6, 26, oy + 26), angle - 30, angle + 30, fill=dark)
+    draw.ellipse((12, oy + 12, 20, oy + 20), fill=(230, 210, 90, 255))
+    draw.ellipse((14, oy + 14, 18, oy + 18), fill=dark)
+    # Water drop
+    oy = 64
+    draw.polygon([(16, oy + 3), (8, oy + 17), (24, oy + 17)], fill=blue)
+    draw.ellipse((8, oy + 11, 24, oy + 28), fill=blue)
+    draw.ellipse((11, oy + 15, 15, oy + 21), fill=(220, 240, 255, 255))
+    # Food: a can of beans
+    oy = 96
+    draw.rectangle((8, oy + 7, 24, oy + 27), fill=(170, 172, 176, 255))
+    draw.ellipse((8, oy + 4, 24, oy + 10), fill=(200, 202, 206, 255))
+    draw.rectangle((8, oy + 12, 24, oy + 22), fill=red)
+    draw.rectangle((11, oy + 15, 21, oy + 19), fill=cream)
+    # Wagon wheel
+    oy = 128
+    draw.ellipse((4, oy + 4, 28, oy + 28), fill=brass)
+    draw.ellipse((7, oy + 7, 25, oy + 25), fill=(0, 0, 0, 0))
+    for angle in range(0, 360, 45):
+        a = math.radians(angle)
+        draw.line([(16, oy + 16), (16 + math.cos(a) * 10, oy + 16 + math.sin(a) * 10)], fill=brass, width=2)
+    draw.ellipse((13, oy + 13, 19, oy + 19), fill=cream)
+    # Weak: a heart with a crack through it
+    oy = 160
+    draw.ellipse((5, oy + 7, 17, oy + 19), fill=red)
+    draw.ellipse((15, oy + 7, 27, oy + 19), fill=red)
+    draw.polygon([(6, oy + 15), (26, oy + 15), (16, oy + 27)], fill=red)
+    draw.line([(16, oy + 9), (13, oy + 15), (18, oy + 19), (15, oy + 25)], fill=dark, width=2)
+
+    for oy in range(0, 32 * 6, 32):
+        canvas_outline(image, (0, oy, 32, oy + 32))
+    image.save(os.path.join(IMG_OUT, 'banner_icons_hd.png'))
+
+
+def make_marks():
+    """Shot marks: a hit spark, a puff of dust for a miss, and the warning over someone about to fire."""
+    from PIL import ImageDraw
+    image = Image.new('RGBA', (32, 96), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    # Hit: a burst of sparks around a white-hot center
+    for i in range(10):
+        a = i * math.pi / 5 + 0.2
+        length = 14 if i % 2 == 0 else 9
+        draw.line([(16, 16), (16 + math.cos(a) * length, 16 + math.sin(a) * length)], fill=(240, 150, 60, 255), width=2)
+        draw.line([(16, 16), (16 + math.cos(a) * length * 0.6, 16 + math.sin(a) * length * 0.6)], fill=(255, 220, 120, 255), width=1)
+    draw.ellipse((12, 12, 20, 20), fill=(255, 250, 220, 255))
+    # Miss: a puff of sand kicked up
+    for cx, cy, r, color in ((12, 50, 7, (190, 164, 124)), (20, 48, 8, (206, 182, 142)), (16, 54, 7, (170, 144, 108)),
+                             (24, 55, 5, (186, 160, 120))):
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=color + (230,))
+    for x, y in ((6, 42), (27, 44), (10, 38), (24, 38)):
+        draw.point((x, y), fill=(170, 144, 108, 255))
+    # Warning: a red diamond with a white "!"
+    draw.polygon([(16, 66), (30, 80), (16, 94), (2, 80)], fill=(40, 20, 20, 255))
+    draw.polygon([(16, 68), (28, 80), (16, 92), (4, 80)], fill=(226, 64, 50, 255))
+    draw.polygon([(16, 68), (28, 80), (16, 80), (4, 80)], fill=(244, 104, 80, 255))
+    draw.rectangle((15, 72, 17, 83), fill=(255, 255, 255, 255))
+    draw.rectangle((15, 86, 17, 88), fill=(255, 255, 255, 255))
+    image.save(os.path.join(IMG_OUT, 'marks_hd.png'))
+
+
+def canvas_outline(image, box):
+    px = image.load()
+    x0, y0, x1, y1 = box
+    marks = []
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if px[x, y][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if x0 <= nx < x1 and y0 <= ny < y1 and px[nx, ny][3] and px[nx, ny][:3] != DARK:
+                    marks.append((x, y))
+                    break
+    for x, y in marks:
+        px[x, y] = DARK + (255,)
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_portraits()
     make_icons()
     make_vault_gear()
+    make_banner_icons()
+    make_marks()
     print('HUD art written to web/assets/img/')

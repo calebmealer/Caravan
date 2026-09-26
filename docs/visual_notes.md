@@ -170,9 +170,22 @@ Every stop now stays in sight behind you for 30 miles after you leave it, shrink
 Everything the player sees in the scene is now at the finer resolution, apart from small effects
 (stars, sparks, hit marks) and the banner icons.
 
+## Cleanup pass 3
+
+- **Rim light:** the crew, wagon, and brahmin catch a warm edge of light on the side facing a low
+  sun at dawn and sunset, and on the side facing the fire at camp (strongest up close). The edges are
+  worked out ahead of time by `make_rims()` in `tools/make_caravan_art.py`.
+- **Menus:** a Pip-Boy screen: rounded glass in a dark bezel, scanlines, darker corners, a faint band
+  of brightness rolling down, and the scene blurred behind. The chosen option lights up as a solid
+  green bar with dark text.
+- **Banner icons** redrawn in the HUD's colors: a skull, radiation, a water drop, a can of beans, a
+  wagon wheel, and a cracked heart.
+- **Shot marks** redrawn: a spark burst for hits and a puff of sand for misses, which flare and fade;
+  a crisper warning over anyone about to fire.
+- The older sprite sheets that nothing uses any more are no longer loaded.
+
 ## Ideas for the next passes
 
-- **Rim light** on the side of the crew facing a low sun.
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
 - **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
   shadow would help.

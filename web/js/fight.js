@@ -195,7 +195,7 @@ class Enemy {
             context.restore();
 
             if (this.phase === 'aiming' && !this.dead && blink) {
-                drawFrame(context, 'marks', 16, 16, 2, this.x + 4, y - 16);
+                drawFrameHD(context, 'marks_hd', 32, 32, 2, this.x + 4, y - 16);
             }
 
             return;

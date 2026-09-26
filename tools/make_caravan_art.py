@@ -10,6 +10,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
     cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
     creatures_hd.png  64x48 frames, 4 per creature: move, move, attack, dead
     sun_moon_hd.png  32x32 frames: the sun, then the moon
+    crew_hd_rim_l.png, crew_hd_rim_r.png (and the same for wagon_hd and brahmin_hd):
+                    the edges that catch the light from the left or the right, for rim light
 
 The game draws these at half size (so a 32x64 frame fills 16x32 of the layout),
 which is what makes them look finer than the older art. Everyone faces right.
@@ -911,6 +913,31 @@ def make_fire():
     image.save(os.path.join(IMG_OUT, 'fire_hd.png'))
 
 
+# ---- Rim light --------------------------------------------------------------------------
+
+def make_rims(name):
+    """For each sheet, the edge pixels that catch a low light from the left, and from the
+    right: the first pixel inside the outline on that side, and along the top."""
+    sheet = Image.open(os.path.join(IMG_OUT, name + '.png')).convert('RGBA')
+    px = sheet.load()
+    width, height = sheet.size
+    warm = (255, 204, 140, 255)
+
+    def open_at(x, y):
+        return not (0 <= x < width and 0 <= y < height) or px[x, y][3] == 0 or px[x, y] == OUTLINE
+
+    for side, dx in (('l', -1), ('r', 1)):
+        rim = Image.new('RGBA', sheet.size, (0, 0, 0, 0))
+        out = rim.load()
+        for y in range(height):
+            for x in range(width):
+                if px[x, y][3] == 0 or px[x, y] == OUTLINE:
+                    continue
+                if open_at(x + dx, y) or open_at(x + dx, y - 1) and open_at(x, y - 1):
+                    out[x, y] = warm
+        rim.save(os.path.join(IMG_OUT, f'{name}_rim_{side}.png'))
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_crew()
@@ -921,4 +948,6 @@ if __name__ == '__main__':
     make_cover()
     make_creatures()
     make_sun_moon()
+    for sheet in ('crew_hd', 'wagon_hd', 'brahmin_hd'):
+        make_rims(sheet)
     print('Caravan art written to web/assets/img/')

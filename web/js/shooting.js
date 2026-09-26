@@ -4,7 +4,7 @@
 import * as rules from '../data/rules.js';
 import * as fights from '../data/fights.js';
 import * as crew from './crew.js';
-import { drawFrame } from './assets.js';
+import { drawFrameHD } from './assets.js';
 import { HEIGHT, WIDTH } from './scene.js';
 import { escapeHtml, rand } from './util.js';
 
@@ -47,7 +47,7 @@ export class Marks {
     }
 
     add(x, y, hit) {
-        this.marks.push({ x, y, frame: hit ? 0 : 1, time: hit ? 0.2 : 0.35 });
+        this.marks.push({ x, y, frame: hit ? 0 : 1, time: hit ? 0.22 : 0.4, life: hit ? 0.22 : 0.4 });
     }
 
     update(seconds) {
@@ -56,7 +56,13 @@ export class Marks {
     }
 
     draw(context) {
-        for (const mark of this.marks) drawFrame(context, 'marks', 16, 16, mark.frame, mark.x - 8, mark.y - 8);
+        // Each mark flares and fades: sparks shrink away, dust drifts up as it thins
+        for (const mark of this.marks) {
+            const t = 1 - mark.time / mark.life;
+            context.globalAlpha = Math.min(1, (1 - t) * 1.6);
+            drawFrameHD(context, 'marks_hd', 32, 32, mark.frame, mark.x - 8, mark.y - 8 - (mark.frame === 1 ? t * 4 : 0));
+        }
+        context.globalAlpha = 1;
     }
 }
 
