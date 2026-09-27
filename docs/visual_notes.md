@@ -262,9 +262,14 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
 
 - The NCR's two-headed bear, with the flag's red star and stripe, painted on the canvas in place
   of the Vault-Tec gear (drawn from shapes at 4x and shrunk, with a gap cut between the heads).
-- The canvas has depth: it sags between five hoops, each bay lit on its left and shaded on its
-  right, ribs showing through, patches of other cloth stitched on, dust climbing up from the
-  bottom, rope tie-downs to the rail.
+- A prairie schooner's bonnet, after the user's Oregon Trail references
+  (`docs/references/wagon_*`): four canvas panels bulging between the hoops (a scalloped top,
+  each panel lit on its left and shaded toward the seam), the back end flaring and gathered
+  with pleats, the front a rim of canvas round the dark opening. Compact and round: shortened
+  by a panel, same height. Patches of other cloth, dust climbing up from the bottom, rope
+  tie-downs to the rail.
+- The bear as on the NCR flag (`docs/references/ncr_flag.png`): tan-brown, lit along its back,
+  outlined, walking on a green grass mound under the red star, over the red stripe.
 - A scavenged build: planks of different woods with knots, iron brackets and rivets, a faded
   red truck tailgate bolted on the back with its license plate, a spare wheel strapped to the
   side, one replacement spoke in the back wheel, crates glimpsed inside the front opening.
@@ -275,6 +280,14 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   plank broken out).
 - The lantern, pots and canteens sway as it rolls. 48 frames: 3 wears x 4 swings x 4 wheels.
 - In pictures the wagon can be `worn` or `broken`; the broken-wagon event uses the battered one.
+
+## Rim light fixed for overlapping sprites
+
+- Rims are now built on their own layer in drawing order: each sprite erases the rims of what
+  is behind it before adding its own. Before, a brahmin further back could glow through the one
+  in front, and the edges of a load lit up against the brahmin underneath.
+- Brahmin and load rims are worked out together (`make_brahmin_rims`), so the brahmin's back
+  under the pack never lights up.
 
 ## Ideas for the next passes
 

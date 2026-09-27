@@ -981,9 +981,29 @@ export class Scene {
         this.rims.push({ name, width, height, frame, x, y, flip });
     }
 
-    // A warm edge of light on the side of each sprite facing a low sun, or the campfire
+    // A warm edge of light on the side of each sprite facing a low sun, or the campfire.
+    // Built on its own layer in drawing order, so a sprite in front hides the rims of
+    // whatever is behind it.
     drawRims(context, light) {
+        if (!this.rimLayer) this.rimLayer = document.createElement('canvas');
+        const layer = this.rimLayer;
+        if (layer.width !== context.canvas.width || layer.height !== context.canvas.height) {
+            layer.width = context.canvas.width;
+            layer.height = context.canvas.height;
+        }
+        const rimContext = layer.getContext('2d');
+        rimContext.setTransform(1, 0, 0, 1, 0, 0);
+        rimContext.clearRect(0, 0, layer.width, layer.height);
+        rimContext.setTransform(context.getTransform());
+        rimContext.imageSmoothingEnabled = false;
+        let any = false;
+
         for (const rim of this.rims) {
+            // This sprite covers the rims of anything behind it
+            rimContext.globalCompositeOperation = 'destination-out';
+            rimContext.globalAlpha = 1;
+            drawFrameHD(rimContext, rim.name, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+
             const center = rim.x + rim.width / 4;
             let source;
             let strength;
@@ -1003,9 +1023,19 @@ export class Scene {
             // Light from the left lights the left edges, unless the sprite is flipped
             const fromLeft = source < center;
             const side = fromLeft !== rim.flip ? 'l' : 'r';
+            rimContext.globalCompositeOperation = 'source-over';
+            rimContext.globalAlpha = strength;
+            drawFrameHD(rimContext, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+            any = true;
+        }
+
+        if (any) {
+            context.save();
+            context.setTransform(1, 0, 0, 1, 0, 0);
             context.globalCompositeOperation = 'lighter';
-            context.globalAlpha = strength;
-            drawFrameHD(context, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+            context.globalAlpha = 1;
+            context.drawImage(layer, 0, 0);
+            context.restore();
         }
 
         context.globalAlpha = 1;
@@ -1029,7 +1059,7 @@ export class Scene {
         const driving = !this.camp && state.crew[DRIVER].alive;
 
         // Shadows first, all on the ground
-        this.drawShadow(context, wagon.x + 36, wagon.y + 39, 30);
+        this.drawShadow(context, wagon.x + 42, wagon.y + 39, 25);
         for (const beast of brahmin) this.drawShadow(context, beast.x + 18, beast.y + 31, 14);
         for (const { index } of walkers) {
             const x = this.camp ? CAMP_CREW_X[index] : CREW_X[index];
@@ -1072,7 +1102,7 @@ export class Scene {
             // Dust kicked up behind the wheels
             for (let index = 0; index < 3; ++index) {
                 const age = (frame + index * 8) % 24;
-                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, wagon.x + 8 - age, wagon.y + 32 - age / 6);
+                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, wagon.x + 17 - age, wagon.y + 32 - age / 6);
             }
         }
 
