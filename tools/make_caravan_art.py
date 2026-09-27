@@ -80,6 +80,41 @@ def outline(image, box):
         px[x, y] = OUTLINE
 
 
+# Outline pixels drawn by color_outline carry this alpha (invisible on screen), so tools
+# like make_rims can tell them from the sprite itself
+OUTLINE_ALPHA = 254
+
+
+def color_outline(image, box):
+    """A one-pixel outline in a dark shade of whatever it borders (selective outlining), in
+    place of flat black: deeper along the shadowed right and bottom, a touch lighter along
+    the lit left and top. It keeps the silhouette crisp without a heavy black line."""
+    px = image.load()
+    x0, y0, x1, y1 = box
+    marks = []
+
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if px[x, y][3]:
+                continue
+            touching = []
+            lit = False
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if x0 <= nx < x1 and y0 <= ny < y1 and px[nx, ny][3] and px[nx, ny][3] != OUTLINE_ALPHA:
+                    touching.append(px[nx, ny][:3])
+                    lit = lit or dx == 1 or dy == 1          # the sprite is to the right or below: its lit side
+            if touching:
+                average = [sum(c[i] for c in touching) / len(touching) for i in range(3)]
+                amount = 0.42 if lit else 0.3
+                # Pull toward a warm dark so pale colors still get a firm edge
+                color = tuple(int(v * amount + 24 * (1 - amount) * 0.5) for v in average)
+                marks.append((x, y, color))
+
+    for x, y, color in marks:
+        px[x, y] = color + (OUTLINE_ALPHA,)
+
+
 def thick_line(draw, points, color, width):
     draw.line(points, fill=rgba(color), width=width)
     # Round the joints so bent limbs don't show gaps
@@ -604,7 +639,7 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
     else:
         draw_arm(True, near_swing)
 
-    outline(cell, (0, 0, cell.width, CREW_H))
+    color_outline(cell, (0, 0, cell.width, CREW_H))
     image.alpha_composite(cell, (0, oy))
 
 
@@ -2808,14 +2843,14 @@ def make_rims(name):
     warm = (255, 204, 140, 255)
 
     def open_at(x, y):
-        return not (0 <= x < width and 0 <= y < height) or px[x, y][3] == 0 or px[x, y] == OUTLINE
+        return not (0 <= x < width and 0 <= y < height) or px[x, y][3] in (0, OUTLINE_ALPHA) or px[x, y] == OUTLINE
 
     for side, dx in (('l', -1), ('r', 1)):
         rim = Image.new('RGBA', sheet.size, (0, 0, 0, 0))
         out = rim.load()
         for y in range(height):
             for x in range(width):
-                if px[x, y][3] == 0 or px[x, y] == OUTLINE:
+                if open_at(x, y):
                     continue
                 if open_at(x + dx, y) or open_at(x + dx, y - 1) and open_at(x, y - 1):
                     out[x, y] = warm

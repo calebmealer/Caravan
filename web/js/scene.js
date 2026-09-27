@@ -1100,7 +1100,7 @@ export class Scene {
 
             if (this.camp) {
                 source = FIRE_LIGHT.x;
-                strength = 0.85 * Math.max(0, 1 - Math.abs(center - source) / 150);
+                strength = Math.max(0, 1 - Math.abs(center - source) / 170);
             } else if (this.sun && this.sun.day) {
                 source = this.sun.x;
                 strength = Math.min(1, light.rays * 1.1) * (1 - light.dark);
@@ -1116,6 +1116,14 @@ export class Scene {
             rimContext.globalCompositeOperation = 'source-over';
             rimContext.globalAlpha = strength;
             drawFrameHD(rimContext, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+
+            // Firelight wraps a little further round, like a torch on a figure in the dark:
+            // a second, softer rim a pixel further in
+            if (this.camp) {
+                const inward = side === 'l' ? 0.5 : -0.5;
+                rimContext.globalAlpha = strength * 0.45;
+                drawFrameHD(rimContext, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x + inward, rim.y, rim.flip);
+            }
             any = true;
         }
 
