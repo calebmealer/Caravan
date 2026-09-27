@@ -302,6 +302,10 @@ Wagon:
 - Parked at camp, the tongue rests on the ground, and a lamp inside lights the canvas from
   within, the painted bear dark against it (`wagon_glow.png`).
 - The lantern glows at night on the road and at camp.
+- The canvas breathes with the wind as it rolls, and yellows then dulls as the wagon wears.
+- Each wheel has a small darker contact shadow where it meets the road.
+- In pictures the wagon can be `parked`; the camp and night-thief pictures show the parked wagon
+  and a sleeping brahmin.
 
 Brahmin:
 - Legs rebuilt with joints: a muscled forearm, a knee and a slim cannon bone in front; a heavy
@@ -317,6 +321,8 @@ Brahmin:
 - Hitched: a leather trace down each flank from the collar to the hip, and a chain back to the
   brahmin or the wagon behind.
 - The one walking behind the others is shaded a little darker, for depth.
+- Lying down, the near head rests low with its eyes shut while the other keeps watch.
+- The hay load is three distinct tied bales.
 - Soft, round dust puffs from the hooves and the wheels.
 
 Fixes: a start-of-day glitch where the clock dipped below zero and the wagon and lantern
