@@ -7,8 +7,8 @@ import * as audio from './audio.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { applyEffects } from './events.js';
-import { drawFrame, drawFrameHD } from './assets.js';
-import { Scene, CREW_X, WIDTH } from './scene.js';
+import { drawFrame, drawFrameHD, images } from './assets.js';
+import { Scene, CREW_X, CREW_Y, WIDTH, HEIGHT } from './scene.js';
 import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { pick, rand, randRange } from './util.js';
 
@@ -30,6 +30,54 @@ const RISE_TIME = 0.25;
 const FIRE_TIME = 0.22;
 const ATTACK_TIME = 1.2;    // seconds between a charger's attacks
 const DOWN_TIME = 1.2;
+const HIT_TIME = 0.12;      // how long someone flashes white when hit
+const TRACER_TIME = 0.14;
+
+// A thin red ring around each attacker's sprite, so they stand out from the
+// rocks and scenery. Made once per sheet from the sprite's own outline.
+const HOSTILE = 'rgba(255, 70, 46, 0.9)';
+const rings = new Map();
+
+function ringsFor(name) {
+    if (rings.has(name)) return rings.get(name);
+
+    const image = images[name];
+    if (!image || !image.complete || !image.naturalWidth) return null;
+
+    const ring = document.createElement('canvas');
+    ring.width = image.naturalWidth;
+    ring.height = image.naturalHeight;
+    const context = ring.getContext('2d');
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) context.drawImage(image, dx, dy);
+    context.globalCompositeOperation = 'source-in';
+    context.fillStyle = HOSTILE;
+    context.fillRect(0, 0, ring.width, ring.height);
+    context.globalCompositeOperation = 'destination-out';
+    context.drawImage(image, 0, 0);
+    rings.set(name, ring);
+    return ring;
+}
+
+// The same sheet in solid white, for the flash when a shot lands
+const flashes = new Map();
+
+function whiteOf(name) {
+    if (flashes.has(name)) return flashes.get(name);
+
+    const image = images[name];
+    if (!image || !image.complete || !image.naturalWidth) return null;
+
+    const white = document.createElement('canvas');
+    white.width = image.naturalWidth;
+    white.height = image.naturalHeight;
+    const context = white.getContext('2d');
+    context.drawImage(image, 0, 0);
+    context.globalCompositeOperation = 'source-in';
+    context.fillStyle = '#fff6e0';
+    context.fillRect(0, 0, white.width, white.height);
+    flashes.set(name, white);
+    return white;
+}
 
 // A crew member near where a charger attacks from, or anyone for gunfire
 function victimFor(state, side) {
@@ -50,6 +98,7 @@ class Enemy {
         this.frame = 0;
         this.dead = false;
         this.gone = false;
+        this.flashTime = 0;
         this.people = this.info.sheet === 'enemies';
         this.width = this.people ? 24 : 32;
         this.height = this.people ? 32 : 24;
@@ -93,6 +142,7 @@ class Enemy {
 
     hit(amount) {
         this.hits -= amount;
+        this.flashTime = HIT_TIME;
 
         if (this.hits <= 0) {
             this.dead = true;
@@ -103,6 +153,7 @@ class Enemy {
     // Moves the enemy along; calls attack() when it hurts someone
     update(seconds, bonus, attack) {
         this.time += seconds;
+        this.flashTime = Math.max(this.flashTime - seconds, 0);
 
         if (this.dead) {
             if (this.spot) this.drop = Math.min(this.drop + seconds * 60, HIDDEN_DROP);
@@ -175,9 +226,29 @@ class Enemy {
         }
     }
 
+    // Where a shooter's gun is, in scene pixels
+    muzzle() {
+        const y = this.spot.y - 18 + this.drop;
+        return [this.flip ? this.x + 1 : this.x + 23, y + 9];
+    }
+
+    // The sprite, ringed in red while it's a threat, flashing white when hit
     drawSprite(context, frame, x, y) {
-        if (this.people) drawFrameHD(context, 'enemies_hd', 48, 64, frame, x, y, this.flip);
-        else drawFrameHD(context, 'creatures_hd', 64, 48, frame, x, y, this.flip);
+        const [sheet, width, height] = this.people ? ['enemies_hd', 48, 64] : ['creatures_hd', 64, 48];
+
+        if (!this.dead) {
+            const ring = ringsFor(sheet);
+            if (ring) drawFrameHD(context, ring, width, height, frame, x, y, this.flip);
+        }
+
+        drawFrameHD(context, sheet, width, height, frame, x, y, this.flip);
+
+        if (this.flashTime > 0) {
+            const white = whiteOf(sheet);
+            context.globalAlpha = this.flashTime / HIT_TIME;
+            if (white) drawFrameHD(context, white, width, height, frame, x, y, this.flip);
+            context.globalAlpha = 1;
+        }
     }
 
     draw(context, blink) {
@@ -192,7 +263,7 @@ class Enemy {
             context.beginPath();
             context.rect(0, 0, WIDTH, this.spot.y + 12);
             context.clip();
-            drawFrameHD(context, 'enemies_hd', 48, 64, base + (this.dead ? 2 : this.frame), this.x, y, this.flip);
+            this.drawSprite(context, base + (this.dead ? 2 : this.frame), this.x, y);
             context.restore();
 
             if (this.phase === 'aiming' && !this.dead && blink) {
@@ -233,6 +304,7 @@ async function battle(state, stage, canvas, hud, group) {
     let ending = null;
     let endWait = 0;
     let time = 0;
+    let tracers = [];
 
     const setCounters = buildHud(hud, group.title, fights.runLabel, () => {
         if (!ending) {
@@ -254,6 +326,12 @@ async function battle(state, stage, canvas, hud, group) {
 
         const victim = victimFor(state, side);
         const member = state.crew[victim];
+
+        // A shot leaves a streak from the gun to whoever it hit, so you can see where it came from
+        if (!side && enemy.spot) {
+            const [x, y] = enemy.muzzle();
+            tracers.push({ x, y, tx: CREW_X[victim] + randRange(-3, 3), ty: CREW_Y + 12 + randRange(-4, 4), time: TRACER_TIME });
+        }
         crew.changeHealth(member, -enemy.info.damage, 'violence');
 
         if (enemy.info.wagon) state.wagon = Math.max(state.wagon - enemy.info.wagon, 0);
@@ -344,10 +422,37 @@ async function battle(state, stage, canvas, hud, group) {
             const context = scene.context;
             const blink = Math.floor(time * 6) % 2 === 0;
 
+            // The scenery a shade darker, so the attackers stand out against it
+            context.fillStyle = 'rgba(24, 16, 22, 0.14)';
+            context.fillRect(0, 0, WIDTH, HEIGHT);
+
             // Shooters hide behind their rocks, so the rocks go on top
             for (const enemy of enemies) if (enemy.spot) enemy.draw(context, blink);
             for (const spot of COVER) drawFrameHD(context, 'cover_hd', 64, 32, spot.art, spot.x, spot.y);
             for (const enemy of enemies) if (!enemy.spot) enemy.draw(context, blink);
+
+            // Tracers and muzzle flares
+            for (const tracer of tracers) tracer.time -= seconds;
+            tracers = tracers.filter((tracer) => tracer.time > 0);
+            for (const tracer of tracers) {
+                const fade = tracer.time / TRACER_TIME;
+                const glow = context.createRadialGradient(tracer.x, tracer.y, 0, tracer.x, tracer.y, 9);
+                glow.addColorStop(0, `rgba(255, 226, 150, ${0.8 * fade})`);
+                glow.addColorStop(1, 'rgba(255, 180, 90, 0)');
+                context.fillStyle = glow;
+                context.fillRect(tracer.x - 9, tracer.y - 9, 18, 18);
+                // The streak: a short bright dash partway along the line
+                const t = 1 - fade;
+                const along = (a) => [tracer.x + (tracer.tx - tracer.x) * a, tracer.y + (tracer.ty - tracer.y) * a];
+                const [x0, y0] = along(Math.max(t - 0.25, 0));
+                const [x1, y1] = along(Math.min(t + 0.1, 1));
+                context.strokeStyle = `rgba(255, 236, 170, ${0.9 * fade + 0.1})`;
+                context.lineWidth = 1;
+                context.beginPath();
+                context.moveTo(x0, y0);
+                context.lineTo(x1, y1);
+                context.stroke();
+            }
 
             marks.draw(context);
             flash.draw(context);
