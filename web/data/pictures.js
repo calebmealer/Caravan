@@ -21,7 +21,7 @@
  *             wagon, brahmin, fire, rock, boulder, car
  *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit)
  *             wagon: stand, worn, broken
- *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve); brahmin: walk, graze, stand
+ *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve); brahmin: walk, graze, stand, rest
  *     x:      across the picture, 0 (left) to 200 (right)
  *     y:      where their feet are; 56 is the front of the road, smaller is farther back
  *     flip:   true to face left (everyone faces right unless flipped)

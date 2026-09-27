@@ -35,6 +35,7 @@ const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_
 // wagon_hd.png holds, for each wear (clean, worn, battered), 4 swings of the lantern and
 // pots, each with the 4 wheel frames
 const WAGON_SWINGS = 4;
+const BRAHMIN_POSES = 7;                                              // frames per load in brahmin_loads_hd.png
 const LOAD_WITH_LANTERN = 3;                                          // sacks, with a lantern on a pole
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
@@ -1112,12 +1113,15 @@ export class Scene {
         const drawBrahmin = (beast) => {
             let pose = 5;
             if (moving) pose = (Math.floor(this.time * 6) + beast.index) % 4;
-            else if (this.camp || this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
+            // At camp they lie down to rest, one getting up now and then; stopped on the road
+            // they stand about and graze
+            else if (this.camp) pose = (Math.floor(this.time / 4) + beast.index) % 5 === 0 ? 5 : 6;
+            else if (this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
             this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
             // Its load, in the same pose, on top
             const load = state.loads[beast.index] ?? 0;
-            if (load === LOAD_WITH_LANTERN) this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5), y: beast.y + 3.5 });
-            this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * 6 + pose, beast.x, beast.y);
+            if (load === LOAD_WITH_LANTERN) this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5), y: beast.y + (pose === 6 ? 8.5 : 3.5) });
+            this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * BRAHMIN_POSES + pose, beast.x, beast.y);
 
             // Hitched up: a leather trace along its flank, from the collar back to the hip,
             // and a short chain from there to the brahmin or wagon behind

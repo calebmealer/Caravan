@@ -5,8 +5,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
                     lantern and pots x 4 with the wheels turning
-    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
-    brahmin_loads_hd.png  the same 6 frames for each load a brahmin can carry, drawn on top:
+    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down
+    brahmin_loads_hd.png  the same 7 frames for each load a brahmin can carry, drawn on top:
                     barrels, crates, hay, sacks (with a lantern on a pole), mixed
     deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
                     deathclaw_hd_lights.png, its eyes, which glow at night)
@@ -512,10 +512,13 @@ def draw_ncr_bear(cell, x0, y0, rng, fade):
         star.append((4 + math.cos(a) * r, 4.5 + math.sin(a) * r))
     d.polygon(star, fill=NCR_RED + (255,))
     d.rectangle((2, 31, 56, 32), fill=NCR_RED + (255,))
-    for y in range(34):
-        for x in range(58):
-            if px[x, y][3] and rng.random() < fade:
-                px[x, y] = (0, 0, 0, 0)
+    # Chips of paint flaked off: small clusters, not single specks
+    painted = [(x, y) for y in range(34) for x in range(58) if px[x, y][3]]
+    for _ in range(int(len(painted) * fade / 3)):
+        x, y = rng.choice(painted)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1))[:rng.randint(2, 4)]:
+            if x + dx < 58 and y + dy < 34:
+                px[x + dx, y + dy] = (0, 0, 0, 0)
     cell.alpha_composite(paint, (x0, y0))
 
 
@@ -780,7 +783,8 @@ def make_wagon():
 # ---- Brahmin -----------------------------------------------------------------------
 
 BRAHMIN_W, BRAHMIN_H = 80, 64
-BRAHMIN_FRAMES = 6        # 0-3 walking, 4 grazing, 5 standing
+BRAHMIN_FRAMES = 7        # 0-3 walking, 4 grazing, 5 standing, 6 lying down to rest
+REST_DROP = 10            # how far a resting brahmin sinks
 
 
 BRAHMIN_HIDE = ((214, 122, 88), (180, 82, 58), (136, 52, 42), (94, 34, 34))
@@ -866,9 +870,11 @@ def draw_brahmin(image, oy, pose, step=0):
     FAR_LEGS = [(27, 1, True), (58, -1, False)]
     NEAR_LEGS = [(20, -1, True), (52, 1, False)]
 
+    resting = pose == 'rest'
     # The far legs, in shadow
-    layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in FAR_LEGS], BRAHMIN_FAR)
-    hooves(FAR_LEGS, darker(hoof, 0.8))
+    if not resting:
+        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in FAR_LEGS], BRAHMIN_FAR)
+        hooves(FAR_LEGS, darker(hoof, 0.8))
 
     # The tail, hanging from the rump with a dark tuft
     tail = [(10, 24), (6 + swish, 34), (6 + swish, 44)]
@@ -882,19 +888,20 @@ def draw_brahmin(image, oy, pose, step=0):
         d.ellipse((38, 16, 66, 46), fill=255)
     layer(body, BRAHMIN_HIDE)
 
-    # The udder, pink and veined, and the near legs
-    draw = ImageDraw.Draw(cell)
-    draw.ellipse((29, 43, 40, 51), fill=rgba((170, 96, 104)))
-    draw.ellipse((30, 43, 37, 47), fill=rgba((192, 118, 122)))
-    draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
-    for x in (32, 35, 38):
-        draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
-    layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], BRAHMIN_HIDE, inner=True)
-    hooves(NEAR_LEGS, hoof)
+    if not resting:
+        # The udder, pink and veined, and the near legs
+        draw = ImageDraw.Draw(cell)
+        draw.ellipse((29, 43, 40, 51), fill=rgba((170, 96, 104)))
+        draw.ellipse((30, 43, 37, 47), fill=rgba((192, 118, 122)))
+        draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
+        for x in (32, 35, 38):
+            draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
+        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], BRAHMIN_HIDE, inner=True)
+        hooves(NEAR_LEGS, hoof)
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'
-    far_head = (65, 9 + bob) if not graze else (72, 44)
+    far_head = (65, 11 + bob) if not graze else (72, 44)
     near_head = (62, 30 - bob) if not graze else (62, 49)
     layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), BRAHMIN_FAR)
     layer(lambda d: limb(d, [(52, 30), (near_head[0] - 3, near_head[1])], (10, 6.5)), BRAHMIN_HIDE)
@@ -935,7 +942,7 @@ def draw_brahmin(image, oy, pose, step=0):
         d.line([ear[1], ear[2]], fill=rgba(palette[3]))
         # A dark horn curving up and forward from the top of the head
         hc = horn_shade if far else horn
-        claw(d, turn(0, -4), -1.45 + angle, 8 * k, hc, darker(hc, 0.65), width=1.6 * k, curl=0.9)
+        claw(d, turn(1, -4), -1.75 + angle, 5.5 * k, hc, darker(hc, 0.65), width=1.8 * k, curl=1.9)
 
     # The far head, behind and a little higher
     profile_head(far_head[0], far_head[1], BRAHMIN_FAR, True)
@@ -948,6 +955,22 @@ def draw_brahmin(image, oy, pose, step=0):
     draw.line([(52, 22), (56, 38)], fill=rgba((92, 60, 40)), width=3)
     draw.point((55, 30), fill=rgba((200, 186, 150)))                                      # the ring
 
+    if resting:
+        # Lying down: the whole animal sinks, its legs folded under it
+        sunk = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+        sunk.alpha_composite(cell.crop((0, 0, size_w, size_h - REST_DROP)), (0, REST_DROP))
+        cell = sunk
+        tucked = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+        mask = Image.new('L', cell.size, 0)
+        d = ImageDraw.Draw(mask)
+        limb(d, [(50, 52), (57, 57), (66, 59)], (4, 3, 2.5))       # a foreleg folded forward
+        limb(d, [(16, 54), (24, 59), (34, 60)], (5, 3, 2.5))       # a hind leg tucked under
+        tucked.alpha_composite(shade_part(mask, BRAHMIN_HIDE, scales=False))
+        tucked.alpha_composite(cell)
+        cell = tucked
+        draw = ImageDraw.Draw(cell)
+        for hx, hy in ((66, 59), (34, 60)):
+            draw.rectangle((hx - 1, hy - 2, hx + 3, hy + 1), fill=rgba(hoof))
     if graze:
         # Both heads down reach further forward, so nudge the whole animal back a little
         shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
@@ -1063,7 +1086,7 @@ def draw_pack(cell, load):
 
 
 def make_brahmin_loads():
-    """Every load in every brahmin pose: 6 frames per load, in BRAHMIN_LOADS order."""
+    """Every load in every brahmin pose: 7 frames per load, in BRAHMIN_LOADS order."""
     image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES * len(BRAHMIN_LOADS)), (0, 0, 0, 0))
     for n, load in enumerate(BRAHMIN_LOADS):
         for frame in range(BRAHMIN_FRAMES):
@@ -1073,6 +1096,11 @@ def make_brahmin_loads():
                 # Grazing, the brahmin is drawn 2 pixels further back
                 shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
                 shifted.alpha_composite(cell.crop((2, 0, BRAHMIN_W, BRAHMIN_H)), (0, 0))
+                cell = shifted
+            if frame == 6:
+                # Resting, it lies down
+                shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+                shifted.alpha_composite(cell.crop((0, 0, BRAHMIN_W, BRAHMIN_H - REST_DROP)), (0, REST_DROP))
                 cell = shifted
             outline(cell, (0, 0, BRAHMIN_W, BRAHMIN_H))
             image.alpha_composite(cell, (0, (n * BRAHMIN_FRAMES + frame) * BRAHMIN_H))
@@ -1086,6 +1114,7 @@ def make_brahmin():
         draw_brahmin(image, step * BRAHMIN_H, 'walk', step)
     draw_brahmin(image, 4 * BRAHMIN_H, 'graze')
     draw_brahmin(image, 5 * BRAHMIN_H, 'stand')
+    draw_brahmin(image, 6 * BRAHMIN_H, 'rest')
 
     image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
 
