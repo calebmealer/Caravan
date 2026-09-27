@@ -96,7 +96,7 @@ CREW = [
     # Marlow: wide-brim hat, long leather duster, sidearm, pack
     dict(skin=(226, 176, 136), hair=(96, 70, 50), head='hat', hat=(118, 84, 56),
          top=(170, 124, 78), pants=(92, 78, 70), boots=(64, 46, 36), coat=(158, 114, 72),
-         pack=(110, 104, 76), holster=True, collar=True, carry='swing'),
+         pack=(110, 104, 76), holster=True, collar=True, vest=(112, 58, 48), carry='swing'),
     # Juno: scout out front, hair tied back, green jacket, red scarf, rifle at the ready
     dict(skin=(170, 112, 76), hair=(40, 30, 28), head='ponytail', hat=None,
          top=(98, 122, 76), pants=(106, 92, 72), boots=(70, 52, 40), coat=None,
@@ -104,7 +104,7 @@ CREW = [
     # Big Tom: drives the wagon; bald, bearded, big, red work shirt
     dict(skin=(214, 162, 116), hair=(122, 82, 52), head='bald', hat=None,
          top=(166, 66, 54), pants=(80, 86, 104), boots=(70, 52, 40), coat=None,
-         pack=None, beard=True, big=True, suspenders=True, carry='swing'),
+         pack=None, beard=True, big=True, suspenders=True, rolled=True, carry='swing'),
     # Doc Ines: pale coat, hair in a bun, medic bag
     dict(skin=(130, 84, 58), hair=(28, 22, 22), head='bun', hat=None,
          top=(226, 218, 200), pants=(84, 80, 84), boots=(60, 46, 40), coat=(218, 210, 192),
@@ -179,22 +179,77 @@ def look_skip(look):
     return colors
 
 
+def cloth(base, lift=1.16, drop=0.76, deep=0.56):
+    """Lit, mid, shade, and deep tones for a piece of clothing (or skin) of one color."""
+    return (lighter(base, lift), tuple(base[:3]), darker(base, drop), darker(base, deep))
+
+
+def far_side(palette, amount=0.8):
+    """The same tones a step darker, for the arm and leg on the far side of the body."""
+    return tuple(darker(color, amount) for color in palette)
+
+
+def form_shade(mask, palette, light='left'):
+    """Shades a part like cloth over a rounded body: a bright edge on the lit side and the top,
+    shadow gathering down the other side with a dithered edge, and a dark crease along the
+    bottom of the shadowed side. light='right' turns it around (faces, which look right)."""
+    lit, mid, shade, deep = palette
+    m = mask.load()
+    w, h = mask.size
+    part = Image.new('RGBA', mask.size, (0, 0, 0, 0))
+    px = part.load()
+    toward = -1 if light == 'left' else 1
+
+    def run(x, y, dx, dy, cap):
+        for d in range(1, cap + 1):
+            nx, ny = x + dx * d, y + dy * d
+            if not (0 <= nx < w and 0 <= ny < h and m[nx, ny]):
+                return d
+        return cap + 1
+
+    for y in range(h):
+        for x in range(w):
+            if not m[x, y]:
+                continue
+            lit_side = run(x, y, toward, 0, 3)
+            dark_side = run(x, y, -toward, 0, 4)
+            up = run(x, y, 0, -1, 2)
+            down = run(x, y, 0, 1, 3)
+            threshold = BAYER4[(y % 4) * 4 + x % 4]
+            color = mid
+            if dark_side <= 2 or (dark_side == 3 and threshold < 7):
+                color = shade
+            if (dark_side <= 1 and down <= 3) or (down <= 1 and dark_side <= 3):
+                color = deep
+            if (lit_side <= 1 or up <= 1) and dark_side > 2:
+                color = lit
+            px[x, y] = rgba(color)
+    return part
+
+
 def draw_person(image, ox, oy, look, pose, phase=0.0):
-    """Draws one crew member into the frame whose top-left is (ox, oy).
-    pose: 'walk' (phase 0-1), 'stand', or 'sit'."""
-    draw = ImageDraw.Draw(image)
+    """Draws one person into the frame whose top-left is (ox, oy), built from shaded parts: a
+    torso with shoulders and a waist, tapered arms and legs with elbows and knees, hands and
+    boots, clothes in layers, and a face turned to the right.
+    pose: 'walk' (phase 0-1), 'stand', 'sit' (driving the wagon), 'aim' or 'fire'."""
+    cell = Image.new('RGBA', (image.width, CREW_H), (0, 0, 0, 0))
+
+    def part(shape, palette, light='left'):
+        mask = Image.new('L', cell.size, 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(form_shade(mask, palette, light))
+
     big = look.get('big', False)
     cx = ox + 15
     a = phase * math.pi * 2
 
     # Legs: angles and knee bends through the stride
-    legs = []
     if pose == 'walk':
+        legs = []
         for offset in (0.0, math.pi):          # near leg, then far leg
             p = a + offset
-            swing = math.sin(p)
             flex = math.radians(8 + 38 * max(0.0, math.cos(p)) ** 1.5)
-            legs.append((math.radians(26) * swing, flex))
+            legs.append((math.radians(26) * math.sin(p), flex))
     elif pose == 'stand':
         legs = [(math.radians(6), math.radians(2)), (math.radians(-5), math.radians(2))]
     elif pose in ('aim', 'fire'):
@@ -202,50 +257,73 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
     else:
         legs = [(math.radians(80), math.radians(80)), (math.radians(74), math.radians(76))]
 
-    hip_y = oy + 38
-    if pose == 'sit':
-        hip_y = oy + 44
-
-    # Drop the body so the lower foot rests on the ground
+    hip_y = 44 if pose == 'sit' else 38
     ankles = [leg_points((cx, hip_y), t, f)[1][1] for t, f in legs]
     if pose != 'sit':
-        hip_y += (oy + 58) - max(ankles)
+        hip_y = round(hip_y + 58 - max(ankles))  # the lower foot rests on the ground
     hip = (cx, hip_y)
 
-    top, top_shade = look['top'], darker(look['top'])
-    pants, pants_shade = look['pants'], darker(look['pants'], 0.7)
-    skin, skin_shade = look['skin'], darker(look['skin'], 0.8)
-    torso_w = 6 if big else 5
-    shoulder = (cx + 1, hip_y - 16)
+    skin = cloth(look['skin'], 1.1, 0.82, 0.66)
+    hair = cloth(look['hair'], 1.25, 0.75, 0.55)
+    top = cloth(look['top'])
+    pants = cloth(look['pants'])
+    boots = cloth(look['boots'], 1.3, 0.72, 0.5)
+    coat = cloth(look['coat']) if look.get('coat') else None
+    sleeve = coat or top
+    tw = 6 if big else 5                        # half the torso's width
+    sh = hip_y - 16                             # shoulder line
     neck_top = hip_y - 19
+    shoulder = (cx + 1, sh + 2)
+    hx, hy = cx + 1, neck_top - 5              # head center
+    limb_r = (2.8, 2.3, 1.9) if big else (2.3, 1.9, 1.6)
+    draw = ImageDraw.Draw(cell)
 
     def draw_leg(angles, near):
         thigh_angle, flex = angles
-        knee, ankle = leg_points(hip, thigh_angle, flex)
-        color = pants if near else pants_shade
-        thick_line(draw, [hip, knee], color, 5 if big else 4)
-        thick_line(draw, [knee, ankle], color, 4 if big else 3)
-        # Boot pointing forward
-        boot = look['boots'] if near else darker(look['boots'], 0.8)
-        bx, by = ankle
-        draw.rectangle((bx - 2, by - 1, bx + 3, by + 2), fill=rgba(boot))
-        draw.point((bx + 4, by + 2), fill=rgba(boot))
+        start = (cx if near else cx - 1, hip_y)
+        knee, ankle = leg_points(start, thigh_angle, flex)
+        palette = pants if near else far_side(pants)
+        part(lambda d: limb(d, [start, knee, ankle], (3.2 if big else 2.7, 2.3 if big else 2.0, 1.8)), palette)
+        ax, ay = round(ankle[0]), round(ankle[1])
+        boot = boots if near else far_side(boots)
+        part(lambda d: d.polygon([(ax - 2, ay - 3), (ax + 1, ay - 3), (ax + 1, ay - 1), (ax + 4, ay), (ax + 4, ay + 2),
+                                  (ax - 2, ay + 2)], fill=255), boot)
+        d = ImageDraw.Draw(cell)
+        d.line([(ax - 2, ay + 2), (ax + 4, ay + 2)], fill=rgba(darker(boot[3], 0.8)))       # the sole
+
+    def hand(point, near=True):
+        x, y = point
+        palette = skin if near else far_side(skin, 0.85)
+        part(lambda d: d.ellipse((x - 1.6, y - 1.4, x + 1.6, y + 1.8), fill=255), palette)
 
     def draw_arm(near, swing):
-        color = top if near else top_shade
-        hand_color = skin if near else skin_shade
-        sx, sy = shoulder[0] - (0 if near else 2), shoulder[1]
+        sx, sy = (shoulder[0], shoulder[1]) if near else (shoulder[0] - 2, shoulder[1])
         upper = math.radians(-24 * swing)
         elbow = (sx + math.sin(upper) * 7, sy + math.cos(upper) * 7)
         fore = upper + math.radians(18 + 14 * max(0.0, swing))
-        hand = (elbow[0] + math.sin(fore) * 7, elbow[1] + math.cos(fore) * 7)
-        thick_line(draw, [(sx, sy), elbow], color, 4 if big else 3)
-        thick_line(draw, [elbow, hand], color, 3)
-        draw.rectangle((hand[0] - 1, hand[1] - 1, hand[0] + 1, hand[1] + 1), fill=rgba(hand_color))
+        wrist = (elbow[0] + math.sin(fore) * 6, elbow[1] + math.cos(fore) * 6)
+        palette = sleeve if near else far_side(sleeve)
+        if look.get('rolled'):
+            # Sleeves rolled to the elbow, bare forearms
+            part(lambda d: limb(d, [(sx, sy), elbow], limb_r[:2]), palette)
+            part(lambda d: limb(d, [elbow, wrist], limb_r[1:]), skin if near else far_side(skin, 0.85))
+            part(lambda d: d.ellipse((elbow[0] - 2.2, elbow[1] - 1.4, elbow[0] + 2.2, elbow[1] + 1.4), fill=255), palette)
+        else:
+            part(lambda d: limb(d, [(sx, sy), elbow, wrist], limb_r), palette)
+            cuff = palette[3]
+            d = ImageDraw.Draw(cell)
+            d.point((round(wrist[0]), round(wrist[1]) - 1), fill=rgba(cuff))
+        hand((wrist[0] + math.sin(fore) * 1.2, wrist[1] + math.cos(fore) * 1.2), near)
+
+    def reaching_arm(near, elbow, grip):
+        sx, sy = (shoulder[0], shoulder[1]) if near else (shoulder[0] - 2, shoulder[1])
+        palette = sleeve if near else far_side(sleeve)
+        part(lambda d: limb(d, [(sx, sy), elbow, grip], limb_r), palette)
+        hand(grip, near)
 
     near_swing = -math.sin(a) if pose == 'walk' else 0.0
 
-    # Behind the body: far arm, pack, slung rifle
+    # ---- Behind the body: a slung rifle, the far arm, a pack ----
     if look.get('slung'):
         thick_line(draw, [(cx - 6, hip_y + 2), (cx + 4, hip_y - 20)], (70, 56, 44), 2)
         draw.line([(cx + 3, hip_y - 19), (cx + 6, hip_y - 24)], fill=rgba((90, 90, 90)), width=1)
@@ -253,213 +331,253 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
     if look['carry'] == 'rifle' and pose == 'walk':
         pass
     elif pose in ('aim', 'fire'):
-        # Far arm reaching forward to steady the weapon
-        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 5, hip_y - 12), (cx + 10, hip_y - 14)], top_shade, 3)
+        reaching_arm(False, (cx + 5, hip_y - 12), (cx + 10, hip_y - 14))
     elif pose == 'sit':
-        # Far arm reaching forward to the reins
-        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 5, hip_y - 8), (cx + 10, hip_y - 9)], top_shade, 3)
+        reaching_arm(False, (cx + 5, hip_y - 8), (cx + 10, hip_y - 9))
     else:
         draw_arm(False, -near_swing)
 
     if look.get('pack'):
-        pack = look['pack']
-        draw.rectangle((cx - 9, hip_y - 17, cx - 3, hip_y - 3), fill=rgba(pack))
-        draw.rectangle((cx - 9, hip_y - 17, cx - 8, hip_y - 3), fill=rgba(lighter(pack)))
-        draw.rectangle((cx - 9, hip_y - 8, cx - 3, hip_y - 7), fill=rgba(darker(pack)))
-        # A bedroll on top
-        draw.ellipse((cx - 11, hip_y - 21, cx - 2, hip_y - 16), fill=rgba((150, 120, 90)))
-        draw.line([(cx - 9, hip_y - 20), (cx - 9, hip_y - 17)], fill=rgba((100, 80, 60)))
+        pack = cloth(look['pack'])
+        part(lambda d: d.rounded_rectangle((cx - 10, hip_y - 17, cx - 3, hip_y - 3), 2, fill=255), pack)
+        part(lambda d: d.ellipse((cx - 12, hip_y - 22, cx - 2, hip_y - 16), fill=255), cloth((150, 120, 90)))   # bedroll
+        draw = ImageDraw.Draw(cell)
+        draw.line([(cx - 9, hip_y - 21), (cx - 9, hip_y - 17)], fill=rgba((96, 76, 56)))
+        draw.line([(cx - 9, hip_y - 9), (cx - 4, hip_y - 9)], fill=rgba(darker(look['pack'], 0.6)))         # a strap
 
-    # Far leg, then near leg (the one at the start of the stride)
-    far, near = (legs[1], legs[0])
+    # ---- Legs ----
+    far, near = legs[1], legs[0]
     draw_leg(far, False)
     draw_leg(near, True)
+    part(lambda d: d.ellipse((cx - tw + 1, hip_y - 3, cx + tw, hip_y + 4), fill=255), pants)                # seat
 
-    # Coat tails over the tops of the legs, swinging a little behind
-    if look.get('coat'):
-        coat = look['coat']
+    # ---- The torso ----
+    torso = [(cx - tw, sh + 2), (cx - tw + 2, sh - 1), (cx + tw - 1, sh - 1), (cx + tw + 1, sh + 2),
+             (cx + tw + 1, sh + 7), (cx + tw, hip_y - 3), (cx + tw, hip_y + 1), (cx - tw + 1, hip_y + 1),
+             (cx - tw, hip_y - 4), (cx - tw - 1, sh + 6)]
+    part(lambda d: d.polygon(torso, fill=255), top)
+    draw = ImageDraw.Draw(cell)
+    draw.polygon([(cx + tw - 3, sh - 1), (cx + tw - 1, sh - 1), (cx + tw - 2, sh + 2)], fill=rgba(top[0]))   # collar
+    if look.get('buttons', True) and not coat:
+        for y in range(sh + 3, hip_y - 3, 3):
+            draw.point((cx + tw - 1, y), fill=rgba(top[3]))
+
+    # A long coat over it: open down the front, its tails swinging over the legs
+    if coat:
         sway = int(round(math.sin(a) * 1.5)) if pose == 'walk' else 0
-        bottom = hip_y + (6 if pose == 'sit' else 11)
-        draw.polygon([(cx - torso_w, hip_y - 4), (cx + torso_w, hip_y - 4), (cx + torso_w + 1, bottom),
-                      (cx - torso_w - 3 - sway, bottom + 1)], fill=rgba(coat))
-        draw.line([(cx - torso_w - 2 - sway, bottom), (cx + torso_w, bottom)], fill=rgba(darker(coat)))
-        draw.line([(cx + 1, hip_y - 2), (cx + 1, bottom)], fill=rgba(darker(coat, 0.85)))
+        bottom = hip_y + (6 if pose == 'sit' else 12)
+        part(lambda d: (d.polygon(torso, fill=255),
+                        d.polygon([(cx - tw - 1, hip_y - 4), (cx + tw + 1, hip_y - 4), (cx + tw + 2, bottom),
+                                   (cx - tw - 3 - sway, bottom + 1)], fill=255)), coat)
+        draw = ImageDraw.Draw(cell)
+        # The shirt (or a vest over it) showing down the open front, and the lapels
+        inside = cloth(look['vest']) if look.get('vest') else top
+        for y in range(sh + 1, hip_y - 2):
+            draw.point((cx + tw - 1, y), fill=rgba(inside[1] if y > sh + 2 else top[0]))
+            draw.point((cx + tw, y), fill=rgba(inside[2]))
+        if look.get('vest'):
+            for y in range(sh + 4, hip_y - 3, 3):
+                draw.point((cx + tw, y), fill=rgba((200, 176, 110)))                 # vest buttons
+        draw.line([(cx + tw - 3, sh), (cx + tw - 2, sh + 5)], fill=rgba(coat[3]))
+        draw.line([(cx + 1, hip_y - 2), (cx + 1, bottom - 1)], fill=rgba(coat[2]))          # the split at the back
+        draw.line([(cx - tw - 1 - sway, bottom), (cx + tw + 1, bottom - 1)], fill=rgba(coat[3]))   # the hem
 
-    # Torso: lit on the back and top, shaded toward the front and bottom
-    draw.polygon([(cx - torso_w, hip_y - 17), (cx + torso_w + 1, hip_y - 17), (cx + torso_w + 1, hip_y),
-                  (cx - torso_w, hip_y)], fill=rgba(top))
-    draw.rectangle((cx + torso_w - 1, hip_y - 15, cx + torso_w + 1, hip_y), fill=rgba(top_shade))
-    draw.rectangle((cx - torso_w, hip_y - 17, cx + torso_w + 1, hip_y - 16), fill=rgba(lighter(top, 1.1)))
-    # Belt
-    draw.rectangle((cx - torso_w, hip_y - 2, cx + torso_w + 1, hip_y - 1), fill=rgba((58, 44, 34)))
-    draw.point((cx + 2, hip_y - 2), fill=rgba((200, 170, 90)))
+    # A belt with a buckle
+    draw.rectangle((cx - tw, hip_y - 2, cx + tw, hip_y - 1), fill=rgba((58, 44, 34)))
+    draw.point((cx + tw - 2, hip_y - 2), fill=rgba((214, 184, 100)))
+    draw.point((cx + tw - 2, hip_y - 1), fill=rgba((150, 120, 60)))
 
-    if look.get('suspenders'):
-        for x in (cx - torso_w + 2, cx + torso_w - 1):
-            draw.line([(x, hip_y - 16), (x, hip_y - 3)], fill=rgba((122, 92, 60)))
-        draw.point((cx + torso_w - 1, hip_y - 3), fill=rgba((200, 170, 90)))
-    if look.get('stethoscope'):
-        draw.line([(cx - 1, hip_y - 17), (cx + 1, hip_y - 11)], fill=rgba((80, 84, 90)))
-        draw.line([(cx + 3, hip_y - 17), (cx + 2, hip_y - 11)], fill=rgba((80, 84, 90)))
-        draw.point((cx + 1, hip_y - 10), fill=rgba((180, 184, 190)))
-        draw.point((cx + 2, hip_y - 10), fill=rgba((180, 184, 190)))
-    if look.get('tags'):
-        draw.line([(cx, hip_y - 17), (cx + 2, hip_y - 13)], fill=rgba((150, 150, 144)))
-        draw.point((cx + 2, hip_y - 12), fill=rgba((196, 196, 188)))
-    if look.get('collar'):
-        draw.polygon([(cx - 2, neck_top + 4), (cx - 1, neck_top), (cx + 1, neck_top + 3)], fill=rgba(darker(look['coat'], 0.8)))
     if look.get('holster'):
         draw.rectangle((cx + 3, hip_y - 1, cx + 5, hip_y + 4), fill=rgba((72, 50, 36)))
         draw.point((cx + 4, hip_y - 2), fill=rgba((120, 120, 120)))
     if look.get('medbag'):
-        draw.rectangle((cx - 8, hip_y - 6, cx - 3, hip_y + 1), fill=rgba((150, 118, 80)))
-        draw.line([(cx - 6, hip_y - 4), (cx - 6, hip_y - 1)], fill=rgba((200, 50, 44)))
-        draw.line([(cx - 7, hip_y - 3), (cx - 4, hip_y - 3)], fill=rgba((200, 50, 44)))
-        draw.line([(cx - 4, hip_y - 16), (cx - 7, hip_y - 6)], fill=rgba((110, 84, 60)))
+        part(lambda d: d.rounded_rectangle((cx - 9, hip_y - 7, cx - 3, hip_y + 1), 1, fill=255), cloth((150, 118, 80)))
+        draw = ImageDraw.Draw(cell)
+        draw.line([(cx - 6, hip_y - 5), (cx - 6, hip_y - 1)], fill=rgba((200, 50, 44)))
+        draw.line([(cx - 8, hip_y - 3), (cx - 4, hip_y - 3)], fill=rgba((200, 50, 44)))
+        draw.line([(cx - 4, hip_y - 16), (cx - 7, hip_y - 7)], fill=rgba((110, 84, 60)))
+    if look.get('suspenders'):
+        for x in (cx - tw + 2, cx + tw - 2):
+            draw.line([(x, sh), (x, hip_y - 3)], fill=rgba((122, 92, 60)))
+        draw.point((cx + tw - 2, hip_y - 3), fill=rgba((200, 170, 90)))
+    if look.get('stethoscope'):
+        draw.line([(cx + 1, sh), (cx + 3, sh + 6)], fill=rgba((80, 84, 90)))
+        draw.line([(cx + 5, sh), (cx + 4, sh + 6)], fill=rgba((80, 84, 90)))
+        draw.point((cx + 3, sh + 7), fill=rgba((190, 194, 200)))
+        draw.point((cx + 4, sh + 7), fill=rgba((150, 154, 160)))
+    if look.get('tags'):
+        draw.line([(cx + 2, sh), (cx + 4, sh + 4)], fill=rgba((150, 150, 144)))
+        draw.point((cx + 4, sh + 5), fill=rgba((206, 206, 198)))
+    if look.get('collar') and coat:
+        # A duster's collar turned up against the dust
+        part(lambda d: d.polygon([(cx - 3, sh + 3), (cx - 2, neck_top - 1), (cx + 1, sh + 1)], fill=255), coat)
 
-    # Neck and head, turned to the right
-    draw.rectangle((cx, neck_top, cx + 2, neck_top + 3), fill=rgba(skin_shade))
-    hx, hy = cx + 1, neck_top - 5
-    draw.ellipse((hx - 4, hy - 5, hx + 4, hy + 5), fill=rgba(skin))
-    draw.rectangle((hx + 1, hy + 1, hx + 4, hy + 5), fill=rgba(skin))         # jaw
-    draw.point((hx + 5, hy), fill=rgba(skin))                                    # nose
-    draw.point((hx + 5, hy + 1), fill=rgba(skin_shade))
-    draw.point((hx + 3, hy - 1), fill=rgba((40, 30, 28)))                        # eye
-    draw.point((hx - 1, hy), fill=rgba(skin_shade))                              # ear
-    draw.line([(hx - 3, hy + 3), (hx - 1, hy + 5)], fill=rgba(skin_shade))       # jaw shadow
+    # ---- Neck and head, turned to the right ----
+    part(lambda d: d.rectangle((cx, neck_top, cx + 2, neck_top + 3), fill=255), far_side(skin, 0.85))
+    part(lambda d: (d.ellipse((hx - 4, hy - 5, hx + 4, hy + 4), fill=255),
+                    d.polygon([(hx - 3, hy + 1), (hx - 1, hy + 5), (hx + 3, hy + 5), (hx + 4, hy + 3), (hx + 4, hy)], fill=255),
+                    d.polygon([(hx + 4, hy - 1), (hx + 5, hy + 1), (hx + 4, hy + 2)], fill=255)), skin, light='right')
+    draw = ImageDraw.Draw(cell)
+    # Ear, eye, brow, nostril, mouth
+    draw.point((hx - 2, hy), fill=rgba(skin[2]))
+    draw.point((hx - 2, hy + 1), fill=rgba(skin[3]))
+    draw.point((hx - 1, hy), fill=rgba(skin[3]))
+    draw.point((hx + 1, hy - 1), fill=rgba((236, 230, 220)))
+    draw.point((hx + 2, hy - 1), fill=rgba((40, 30, 28)))
+    brow = darker(look['hair'], 0.8) if look['head'] not in ('bald', 'ghoul') else skin[3]
+    draw.line([(hx + 1, hy - 3), (hx + 3, hy - 3)], fill=rgba(brow))
+    draw.point((hx + 4, hy + 2), fill=rgba(skin[3]))
+    draw.line([(hx + 2, hy + 3), (hx + 3, hy + 3)], fill=rgba(darker(look['skin'], 0.62)))
+    draw.point((hx, hy + 2), fill=rgba(skin[2]))                                           # cheekbone
 
     if look.get('beard'):
-        draw.polygon([(hx - 1, hy + 1), (hx + 5, hy + 2), (hx + 4, hy + 7), (hx - 1, hy + 6)], fill=rgba(look['hair']))
-        draw.point((hx + 3, hy + 3), fill=rgba(darker(look['hair'])))
+        part(lambda d: d.polygon([(hx - 3, hy + 1), (hx + 1, hy + 2), (hx + 4, hy + 2), (hx + 4, hy + 5), (hx + 2, hy + 8),
+                                  (hx - 1, hy + 8), (hx - 3, hy + 5)], fill=255), hair, light='right')
+        draw = ImageDraw.Draw(cell)
+        draw.line([(hx + 2, hy + 3), (hx + 3, hy + 3)], fill=rgba(darker(look['skin'], 0.5)))    # the mouth, in the beard
+        draw.line([(hx + 1, hy + 2), (hx + 4, hy + 2)], fill=rgba(hair[0]))                       # mustache
 
     head = look['head']
-    hair = look['hair']
     if head == 'hat':
-        hat = look['hat']
-        draw.rectangle((hx - 3, hy - 9, hx + 3, hy - 4), fill=rgba(hat))
-        draw.line([(hx - 3, hy - 5), (hx + 3, hy - 5)], fill=rgba(darker(hat, 0.6)))
-        draw.line([(hx - 7, hy - 3), (hx + 8, hy - 3)], fill=rgba(hat))
-        draw.line([(hx - 6, hy - 2), (hx + 7, hy - 2)], fill=rgba(darker(hat)))
-        draw.point((hx - 2, hy - 9), fill=rgba(lighter(hat)))
+        hat = cloth(look['hat'], 1.2, 0.74, 0.54)
+        for x in range(hx - 3, hx + 6):                                                          # the brim's shade
+            for y in (hy - 3, hy - 2):
+                if cell.getpixel((x, y))[3] and cell.getpixel((x, y))[:3] != (40, 30, 28):
+                    draw.point((x, y), fill=rgba(darker(cell.getpixel((x, y)), 0.8)))
+        part(lambda d: d.rectangle((hx - 5, hy - 3, hx - 3, hy + 1), fill=255), hair)                     # hair at the back
+        part(lambda d: d.polygon([(hx - 4, hy - 4), (hx - 3, hy - 9), (hx + 3, hy - 9), (hx + 4, hy - 4)], fill=255), hat)
+        part(lambda d: d.polygon([(hx - 8, hy - 4), (hx - 4, hy - 5), (hx + 5, hy - 5), (hx + 9, hy - 3), (hx + 8, hy - 2),
+                                  (hx - 7, hy - 3)], fill=255), hat)
+        draw = ImageDraw.Draw(cell)
+        draw.line([(hx - 3, hy - 5), (hx + 3, hy - 5)], fill=rgba(darker(look['hat_band'] if look.get('hat_band') else look['hat'], 0.6)))
+        draw.point((hx, hy - 9), fill=rgba(hat[2]))                                              # the pinch
     elif head == 'helmet':
-        helmet = look['hat']
-        draw.pieslice((hx - 6, hy - 9, hx + 6, hy + 1), 180, 360, fill=rgba(helmet))
-        draw.line([(hx - 6, hy - 4), (hx + 6, hy - 4)], fill=rgba(darker(helmet, 0.7)))
-        draw.point((hx - 2, hy - 7), fill=rgba(lighter(helmet)))
-        draw.line([(hx - 1, hy - 3), (hx, hy + 4)], fill=rgba((70, 58, 48)))
+        helmet = cloth(look['hat'], 1.22, 0.74, 0.54)
+        part(lambda d: d.chord((hx - 6, hy - 9, hx + 6, hy + 3), 180, 360, fill=255), helmet)
+        draw = ImageDraw.Draw(cell)
+        draw.line([(hx - 6, hy - 3), (hx + 6, hy - 3)], fill=rgba(helmet[3]))
+        draw.line([(hx - 1, hy - 2), (hx, hy + 4)], fill=rgba((70, 58, 48)))                              # chin strap
     elif head in ('ponytail', 'bun'):
-        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 3), 180, 360, fill=rgba(hair))
-        draw.rectangle((hx - 5, hy - 2, hx - 2, hy + 2), fill=rgba(hair))
+        part(lambda d: (d.chord((hx - 5, hy - 6, hx + 4, hy + 3), 180, 360, fill=255),
+                        d.rectangle((hx - 5, hy - 2, hx - 2, hy + 2), fill=255)), hair)
         if head == 'ponytail':
             sway = int(round(math.sin(a + 1) * 1.5)) if pose == 'walk' else 0
-            thick_line(draw, [(hx - 5, hy - 1), (hx - 8, hy + 3 + sway), (hx - 8, hy + 6 + sway)], hair, 2)
+            part(lambda d: limb(d, [(hx - 5, hy - 1), (hx - 8, hy + 3 + sway), (hx - 8, hy + 7 + sway)], (1.6, 1.4, 1)), hair)
+            draw = ImageDraw.Draw(cell)
+            draw.point((hx - 5, hy - 1), fill=rgba((176, 58, 50)))                                          # the tie
         else:
-            draw.ellipse((hx - 8, hy - 6, hx - 3, hy - 1), fill=rgba(hair))
-        draw.point((hx - 1, hy - 5), fill=rgba(lighter(hair, 1.6)))
+            part(lambda d: d.ellipse((hx - 8, hy - 7, hx - 3, hy - 2), fill=255), hair)
+        draw = ImageDraw.Draw(cell)
+        draw.point((hx - 1, hy - 5), fill=rgba(lighter(look['hair'], 1.8)))
     elif head == 'mohawk':
-        draw.rectangle((hx - 2, hy - 9, hx + 1, hy - 4), fill=rgba(hair))
-        draw.point((hx - 3, hy - 7), fill=rgba(hair))
-        draw.point((hx, hy - 10), fill=rgba(lighter(hair, 1.3)))
+        part(lambda d: d.rectangle((hx - 2, hy - 9, hx + 1, hy - 4), fill=255), hair)
+        draw = ImageDraw.Draw(cell)
+        draw.point((hx - 3, hy - 7), fill=rgba(hair[1]))
+        draw.point((hx, hy - 10), fill=rgba(hair[0]))
     elif head == 'hood':
-        draw.pieslice((hx - 6, hy - 7, hx + 5, hy + 4), 150, 390, fill=rgba(hair))
-        draw.rectangle((hx - 6, hy - 2, hx - 3, hy + 6), fill=rgba(hair))
-        draw.rectangle((hx + 1, hy + 2, hx + 5, hy + 4), fill=rgba(hair))      # a wrap over the mouth
+        part(lambda d: (d.pieslice((hx - 6, hy - 7, hx + 5, hy + 4), 150, 390, fill=255),
+                        d.rectangle((hx - 6, hy - 2, hx - 3, hy + 6), fill=255)), hair)
+        part(lambda d: d.rectangle((hx, hy + 2, hx + 4, hy + 4), fill=255), hair, light='right')            # a wrap over the mouth
     elif head == 'bandana':
-        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 2), 180, 360, fill=rgba(hair))
-        draw.rectangle((hx, hy + 2, hx + 5, hy + 4), fill=rgba(look['bandana']))
+        part(lambda d: d.pieslice((hx - 5, hy - 6, hx + 4, hy + 2), 180, 360, fill=255), hair)
+        part(lambda d: d.polygon([(hx - 1, hy + 1), (hx + 5, hy + 1), (hx + 4, hy + 4), (hx + 1, hy + 6)], fill=255),
+             cloth(look['bandana']), light='right')
     elif head == 'spikes':
-        draw.pieslice((hx - 5, hy - 6, hx + 5, hy + 2), 180, 360, fill=rgba((110, 110, 110)))
+        part(lambda d: d.pieslice((hx - 5, hy - 6, hx + 5, hy + 2), 180, 360, fill=255), cloth((110, 110, 110)))
+        draw = ImageDraw.Draw(cell)
         for dx in (-3, 0, 3):
-            draw.line([(hx + dx, hy - 6), (hx + dx, hy - 9)], fill=rgba(hair))
+            draw.line([(hx + dx, hy - 6), (hx + dx, hy - 9)], fill=rgba((170, 168, 160)))
     elif head == 'cap':
-        draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 1), 180, 360, fill=rgba(look['hat']))
-        draw.line([(hx + 1, hy - 3), (hx + 7, hy - 3)], fill=rgba(darker(look['hat'])))
+        cap = cloth(look['hat'])
+        part(lambda d: d.pieslice((hx - 5, hy - 6, hx + 4, hy + 1), 180, 360, fill=255), cap)
+        part(lambda d: d.polygon([(hx + 1, hy - 3), (hx + 7, hy - 3), (hx + 7, hy - 2), (hx + 1, hy - 2)], fill=255), far_side(cap))
     elif head == 'ghoul':
-        # Rotted skin in patches, a sunken eye socket with a pinprick of light, no nose to
-        # speak of, and bared teeth
         raw = (168, 96, 78)
         for x, y in ((hx - 2, hy - 3), (hx + 1, hy - 4), (hx - 3, hy + 1), (hx, hy + 3)):
             draw.point((x, y), fill=rgba(raw))
-        draw.point((hx - 1, hy - 2), fill=rgba(darker(skin, 0.6)))
-        draw.rectangle((hx + 2, hy - 2, hx + 4, hy), fill=rgba((44, 32, 30)))          # the socket
-        draw.point((hx + 3, hy - 1), fill=rgba((230, 120, 60)))
-        draw.point((hx + 5, hy + 1), fill=rgba((44, 32, 30)))                          # the nose hole
-        draw.line([(hx + 2, hy + 4), (hx + 5, hy + 4)], fill=rgba((226, 214, 180)))    # teeth
-        draw.point((hx + 3, hy + 4), fill=rgba((60, 40, 36)))
+        draw.rectangle((hx + 1, hy - 2, hx + 3, hy), fill=rgba((44, 32, 30)))            # the socket
+        draw.point((hx + 2, hy - 1), fill=rgba((230, 120, 60)))
+        draw.point((hx + 4, hy + 1), fill=rgba((44, 32, 30)))                             # the nose hole
+        draw.line([(hx + 1, hy + 4), (hx + 4, hy + 4)], fill=rgba((226, 214, 180)))       # teeth
+        draw.point((hx + 2, hy + 4), fill=rgba((60, 40, 36)))
     elif head == 'bald':
-        draw.point((hx - 1, hy - 4), fill=rgba(lighter(skin, 1.15)))
-        draw.point((hx, hy - 4), fill=rgba(lighter(skin, 1.15)))
-        draw.line([(hx - 4, hy - 1), (hx - 4, hy + 2)], fill=rgba(hair))
+        draw.point((hx - 1, hy - 4), fill=rgba(lighter(look['skin'], 1.2)))
+        draw.point((hx, hy - 4), fill=rgba(lighter(look['skin'], 1.2)))
+        part(lambda d: d.rectangle((hx - 4, hy - 2, hx - 3, hy + 2), fill=255), hair)
 
+    draw = ImageDraw.Draw(cell)
     if look.get('glasses'):
         rim = (190, 172, 120)
-        draw.point((hx + 2, hy - 1), fill=rgba(rim))
-        draw.point((hx + 4, hy - 1), fill=rgba(rim))
-        draw.point((hx + 3, hy - 2), fill=rgba(rim))
-        draw.point((hx + 3, hy), fill=rgba(rim))
+        for x, y in ((hx, hy - 1), (hx + 3, hy - 1), (hx + 1, hy - 2), (hx + 2, hy - 2), (hx + 1, hy), (hx + 2, hy)):
+            draw.point((x, y), fill=rgba(rim))
     if look.get('brow_goggles'):
         draw.line([(hx - 4, hy - 4), (hx + 3, hy - 5)], fill=rgba((66, 52, 40)))
-        draw.rectangle((hx + 1, hy - 6, hx + 3, hy - 4), fill=rgba((188, 150, 84)))
-        draw.point((hx + 2, hy - 5), fill=rgba((150, 210, 210)))
+        part(lambda d: d.rectangle((hx + 1, hy - 7, hx + 4, hy - 4), fill=255), cloth((188, 150, 84)))
+        draw = ImageDraw.Draw(cell)
+        draw.point((hx + 2, hy - 6), fill=rgba((150, 210, 210)))
+        draw.point((hx + 3, hy - 5), fill=rgba((80, 140, 146)))
     if look.get('helmet_goggles'):
-        draw.rectangle((hx + 1, hy - 7, hx + 3, hy - 5), fill=rgba((150, 130, 90)))
+        part(lambda d: d.rectangle((hx + 1, hy - 7, hx + 4, hy - 5), fill=255), cloth((150, 130, 90)))
+        draw = ImageDraw.Draw(cell)
         draw.point((hx + 2, hy - 6), fill=rgba((150, 210, 210)))
     if look.get('scarf'):
-        scarf = look['scarf']
-        draw.rectangle((cx - 2, neck_top + 1, cx + 3, neck_top + 4), fill=rgba(scarf))
-        flutter = int(round(math.sin(a * 2) * 1)) if pose == 'walk' else 0
-        thick_line(draw, [(cx - 2, neck_top + 2), (cx - 6, neck_top + 5 + flutter), (cx - 8, neck_top + 4 + flutter)],
-                   darker(scarf, 0.85), 2)
+        scarf = cloth(look['scarf'])
+        flutter = int(round(math.sin(a * 2))) if pose == 'walk' else 0
+        part(lambda d: d.rounded_rectangle((cx - 2, neck_top + 1, cx + 4, neck_top + 5), 2, fill=255), scarf)
+        part(lambda d: limb(d, [(cx - 2, neck_top + 3), (cx - 6, neck_top + 6 + flutter), (cx - 8, neck_top + 5 + flutter)],
+                            (1.4, 1.2, 1)), far_side(scarf, 0.88))
 
-    # Gang gear, so each gang reads at a glance
+    # ---- Gang gear, so each gang reads at a glance ----
+    draw = ImageDraw.Draw(cell)
     gear = look.get('gear', ())
     ty = hip_y - 17                                      # top of the torso
+    top_color = look['top']
     if 'bandolier' in gear:
-        draw.line([(cx - torso_w, ty + 1), (cx + torso_w, ty + 13)], fill=rgba((84, 62, 44)), width=2)
+        draw.line([(cx - tw, ty + 1), (cx + tw, ty + 13)], fill=rgba((84, 62, 44)), width=2)
         for i in range(4):
-            draw.point((cx - torso_w + 2 + i * 3, ty + 3 + i * 3), fill=rgba((214, 176, 80)))
+            draw.point((cx - tw + 2 + i * 3, ty + 3 + i * 3), fill=rgba((214, 176, 80)))
     if 'wraps' in gear:
         for i in range(3):
-            draw.line([(cx - torso_w, ty + 4 + i * 4), (cx + torso_w, ty + 2 + i * 4)], fill=rgba(lighter(top, 1.25)))
+            draw.line([(cx - tw, ty + 4 + i * 4), (cx + tw, ty + 2 + i * 4)], fill=rgba(lighter(top_color, 1.25)))
     if 'plates' in gear:
-        draw.rectangle((cx - torso_w + 1, ty + 2, cx + torso_w, ty + 8), fill=rgba((126, 122, 116)))
-        draw.rectangle((cx - torso_w + 2, ty + 9, cx + torso_w - 1, ty + 14), fill=rgba((122, 84, 60)))    # a rusty one
-        for x, y in ((cx - torso_w + 2, ty + 3), (cx + torso_w - 1, ty + 3), (cx, ty + 10)):
+        part(lambda d: d.rectangle((cx - tw + 1, ty + 2, cx + tw, ty + 8), fill=255), cloth((126, 122, 116)))
+        part(lambda d: d.rectangle((cx - tw + 2, ty + 9, cx + tw - 1, ty + 14), fill=255), cloth((122, 84, 60)))   # a rusty one
+        draw = ImageDraw.Draw(cell)
+        for x, y in ((cx - tw + 2, ty + 3), (cx + tw - 1, ty + 3), (cx, ty + 10)):
             draw.point((x, y), fill=rgba((200, 196, 186)))
     if 'number' in gear:
         draw.rectangle((cx - 3, ty + 4, cx + 3, ty + 7), fill=rgba((228, 222, 204)))
         for x in (cx - 2, cx, cx + 2):
             draw.point((x, ty + 5), fill=rgba((40, 40, 44)))
     if 'tatters' in gear:
-        for x in range(cx - torso_w, cx + torso_w + 1, 3):
-            draw.point((x, hip_y - 1), fill=(0, 0, 0, 0))
-            draw.point((x + 1, hip_y), fill=rgba(darker(top, 0.8)))
-        draw.point((cx - 2, ty + 6), fill=rgba(darker(top, 0.6)))                  # holes
-        draw.point((cx + 3, ty + 11), fill=rgba(darker(top, 0.6)))
+        for x in range(cx - tw, cx + tw + 1, 3):
+            draw.point((x, hip_y), fill=(0, 0, 0, 0))
+            draw.point((x + 1, hip_y + 1), fill=rgba(darker(top_color, 0.8)))
+        draw.point((cx - 2, ty + 6), fill=rgba(darker(top_color, 0.6)))
+        draw.point((cx + 3, ty + 11), fill=rgba(darker(top_color, 0.6)))
     if 'goggles' in gear:
         draw.rectangle((hx - 3, hy - 5, hx + 4, hy - 3), fill=rgba((58, 52, 48)))
         draw.point((hx + 1, hy - 4), fill=rgba((140, 200, 210)))
         draw.point((hx + 3, hy - 4), fill=rgba((140, 200, 210)))
     if 'pauldron' in gear:
         px_, py_ = shoulder
-        draw.pieslice((px_ - 5, py_ - 3, px_ + 4, py_ + 6), 180, 360, fill=rgba((92, 64, 44)))
-        draw.line([(px_ - 5, py_ + 1), (px_ + 4, py_ + 1)], fill=rgba((66, 46, 32)))
+        part(lambda d: d.pieslice((px_ - 5, py_ - 4, px_ + 4, py_ + 5), 180, 360, fill=255), cloth((92, 64, 44)))
+        draw = ImageDraw.Draw(cell)
         for dx in (-3, 0, 3):
-            draw.point((px_ + dx, py_ - 3), fill=rgba((200, 196, 186)))            # spikes
+            draw.point((px_ + dx, py_ - 4), fill=rgba((200, 196, 186)))            # spikes
 
-    # Near arm, over the body
+    # ---- The near arm, over the body ----
     if look['carry'] == 'rifle' and pose == 'walk':
         bob = int(round(math.sin(a * 2) * 0.6))
         # Rifle held across the body, muzzle down and forward
         thick_line(draw, [(cx - 4, hip_y - 8 + bob), (cx + 12, hip_y - 2 + bob)], (70, 56, 44), 2)
         draw.line([(cx + 6, hip_y - 5 + bob), (cx + 13, hip_y - 2 + bob)], fill=rgba((96, 96, 100)), width=1)
-        thick_line(draw, [(shoulder[0] - 2, shoulder[1]), (cx + 1, hip_y - 7 + bob), (cx + 6, hip_y - 5 + bob)], top_shade, 3)
-        thick_line(draw, [shoulder, (cx - 1, hip_y - 9 + bob), (cx - 3, hip_y - 8 + bob)], top, 3)
-        draw.rectangle((cx + 5, hip_y - 6 + bob, cx + 7, hip_y - 4 + bob), fill=rgba(skin))
-        draw.rectangle((cx - 4, hip_y - 9 + bob, cx - 2, hip_y - 7 + bob), fill=rgba(skin))
+        reaching_arm(False, (cx + 1, hip_y - 7 + bob), (cx + 6, hip_y - 5 + bob))
+        reaching_arm(True, (cx - 1, hip_y - 9 + bob), (cx - 3, hip_y - 8 + bob))
     elif pose in ('aim', 'fire'):
         weapon = look.get('weapon', 'rifle')
         gy = hip_y - 15
+        draw = ImageDraw.Draw(cell)
         if weapon == 'rifle':
             thick_line(draw, [(cx - 3, gy + 2), (cx + 12, gy)], (70, 56, 44), 2)
             draw.line([(cx + 8, gy - 1), (cx + 17, gy - 1)], fill=rgba((110, 110, 116)), width=1)
@@ -475,19 +593,19 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
             muzzle = (cx + 11, gy - 6)
         else:
             muzzle = None                                   # bare hands, reaching
-        thick_line(draw, [shoulder, (cx + 4, gy + 2), (cx + 9, gy + 1)], top, 3)
-        draw.rectangle((cx + 8, gy, cx + 10, gy + 2), fill=rgba(skin))
+        reaching_arm(True, (cx + 4, gy + 3), (cx + 9, gy + 1))
         if pose == 'fire' and muzzle:
+            draw = ImageDraw.Draw(cell)
             mx, my = muzzle
             draw.polygon([(mx, my - 3), (mx + 5, my), (mx, my + 3), (mx + 2, my)], fill=rgba((255, 230, 150)))
             draw.point((mx + 1, my), fill=rgba((255, 255, 230)))
     elif pose == 'sit':
-        thick_line(draw, [shoulder, (cx + 6, hip_y - 7), (cx + 11, hip_y - 8)], top, 3)
-        draw.rectangle((cx + 10, hip_y - 9, cx + 12, hip_y - 7), fill=rgba(skin))
+        reaching_arm(True, (cx + 6, hip_y - 7), (cx + 11, hip_y - 8))
     else:
         draw_arm(True, near_swing)
 
-    outline(image, (ox, oy, ox + CREW_W, oy + CREW_H))
+    outline(cell, (0, 0, cell.width, CREW_H))
+    image.alpha_composite(cell, (0, oy))
 
 
 def make_crew():
@@ -500,11 +618,6 @@ def make_crew():
         draw_person(image, 0, base + 8 * CREW_H, look, 'stand')
         draw_person(image, 0, base + 9 * CREW_H, look, 'sit')
         draw_person(image, 0, base + 10 * CREW_H, look, 'stand')
-        # Then round off the clothes and gear in every frame
-        for frame in range(CREW_FRAMES):
-            oy = base + frame * CREW_H
-            cell = image.crop((0, oy, CREW_W, oy + CREW_H))
-            image.paste(auto_shade(cell, look_skip(look)), (0, oy))
 
     image.save(os.path.join(IMG_OUT, 'crew_hd.png'))
 
@@ -1532,8 +1645,6 @@ def make_enemies():
                 cell = lying_down(cell)
             else:
                 draw_person(cell, 8, 0, look, pose, phase)
-            if look is not None:
-                cell = auto_shade(cell, look_skip(look))
             image.alpha_composite(cell, (0, base + frame * ENEMY_H))
 
     image.save(os.path.join(IMG_OUT, 'enemies_hd.png'))
