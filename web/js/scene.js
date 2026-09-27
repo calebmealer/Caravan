@@ -1001,21 +1001,24 @@ export class Scene {
         if (glow < 0.08 || !this.lanterns) return;
 
         context.globalCompositeOperation = 'lighter';
+        // Flames flicker: each lamp wavers a little, out of step with the others
+        const flicker = (seed) => 0.88 + 0.08 * Math.sin(this.time * 9 + seed * 2.3) + 0.04 * Math.sin(this.time * 23 + seed);
         if (this.wagonGlow && images.wagon_glow?.complete) {
-            context.globalAlpha = 0.32 * glow;
+            context.globalAlpha = 0.32 * glow * flicker(7);
             drawFrameHD(context, 'wagon_glow', 144, 80, 0, this.wagonGlow.x, this.wagonGlow.y);
             context.globalAlpha = 1;
         }
-        for (const lamp of this.lanterns) {
+        this.lanterns.forEach((lamp, index) => {
+            const f = flicker(index);
             const halo = context.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 16);
-            halo.addColorStop(0, `rgba(255, 190, 110, ${0.42 * glow})`);
-            halo.addColorStop(0.35, `rgba(255, 150, 70, ${0.16 * glow})`);
+            halo.addColorStop(0, `rgba(255, 190, 110, ${0.42 * glow * f})`);
+            halo.addColorStop(0.35, `rgba(255, 150, 70, ${0.16 * glow * f})`);
             halo.addColorStop(1, 'rgba(255, 140, 60, 0)');
             context.fillStyle = halo;
             context.fillRect(lamp.x - 16, lamp.y - 16, 32, 32);
             context.fillStyle = `rgba(255, 236, 170, ${0.9 * glow})`;
             context.fillRect(lamp.x - 0.5, lamp.y - 1, 1, 2);
-        }
+        });
         context.globalCompositeOperation = 'source-over';
     }
 
