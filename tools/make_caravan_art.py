@@ -868,7 +868,7 @@ BRAHMIN_HIDES = (
 BRAHMIN_HIDE = BRAHMIN_HIDES[0]
 
 
-def mottle(cell, mask, strength=1.0):
+def mottle(cell, mask, strength=1.0, seed=0):
     """Blotchy, wrinkled mutant hide: darker patches, paler lumps, the odd fold."""
     px, m = cell.load(), mask.load()
     w, h = cell.size
@@ -876,7 +876,8 @@ def mottle(cell, mask, strength=1.0):
         for x in range(w):
             if not m[x, y] or px[x, y][3] == 0:
                 continue
-            n = math.sin(x * 0.71 + y * 0.33) + math.sin(x * 0.23 - y * 0.87 + 1.3) + math.sin((x + y) * 0.41 + 2.1)
+            # Each seed shifts the pattern, so every hide has its own blotches
+            n = math.sin(x * 0.71 + y * 0.33 + seed * 2.7) + math.sin(x * 0.23 - y * 0.87 + 1.3 + seed * 1.9) + math.sin((x + y) * 0.41 + 2.1 + seed * 4.3)
             color = px[x, y][:3]
             if n > 1.7:
                 color = mix(color, (110, 40, 52), 0.35 * strength)       # a purplish bruise
@@ -902,7 +903,7 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
         behind = cell.copy().load()
         cell.alpha_composite(shade_part(mask, palette, scales=False))
         if texture:
-            mottle(cell, mask)
+            mottle(cell, mask, seed=hide)
         if inner:
             # A dark edge where this part overlaps what's behind it
             m, px = mask.load(), cell.load()
