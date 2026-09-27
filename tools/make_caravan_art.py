@@ -5,9 +5,10 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
                     lantern and pots x 4 with the wheels turning
-    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down; the 7 again for
+    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down, flicking its tail;
+                    the 8 again for
                     each hide (red, brown, pink)
-    brahmin_loads_hd.png  the same 7 frames for each load a brahmin can carry, drawn on top:
+    brahmin_loads_hd.png  the same 8 frames for each load a brahmin can carry, drawn on top:
                     barrels, crates, hay, sacks (with a lantern on a pole), mixed
     deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
                     deathclaw_hd_lights.png, its eyes, which glow at night)
@@ -830,7 +831,8 @@ def make_wagon():
 # ---- Brahmin -----------------------------------------------------------------------
 
 BRAHMIN_W, BRAHMIN_H = 80, 64
-BRAHMIN_FRAMES = 7        # 0-3 walking, 4 grazing, 5 standing, 6 lying down to rest
+BRAHMIN_FRAMES = 8        # 0-3 walking, 4 grazing, 5 standing, 6 lying down to rest,
+                          # 7 standing but flicking its tail, one head dipped
 REST_DROP = 10            # how far a resting brahmin sinks
 
 
@@ -892,6 +894,9 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
     stride = (0, 3, 0, -3)[step] if walking else 0
     bob = (0, -1, 0, 1)[step] if walking else 0
     swish = (0, 1, 0, -1)[step] if walking else 0
+    idle = pose == 'idle'
+    if idle:
+        swish = -3                     # the tail flicked out behind
     # At full stride the body dips a pixel; as the legs pass under it, it rises
     dy = 1 if walking and step % 2 else 0
 
@@ -958,8 +963,8 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'
-    far_head = (65, 11 + bob + dy) if not graze else (72, 44)
-    near_head = (62, 30 - bob + dy) if not graze else (62, 49)
+    far_head = (65, 11 + bob + dy - (1 if idle else 0)) if not graze else (72, 44)
+    near_head = (62, 30 - bob + dy + (2 if idle else 0)) if not graze else (62, 49)
     layer(lambda d: limb(d, [(54, 26 + dy), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), FAR)
     layer(lambda d: limb(d, [(52, 30 + dy), (near_head[0] - 3, near_head[1])], (10, 6.5)), HIDE)
     draw = ImageDraw.Draw(cell)
@@ -1145,7 +1150,7 @@ def draw_pack(cell, load, sway=0):
 
 
 def make_brahmin_loads():
-    """Every load in every brahmin pose: 7 frames per load, in BRAHMIN_LOADS order."""
+    """Every load in every brahmin pose: 8 frames per load, in BRAHMIN_LOADS order."""
     image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES * len(BRAHMIN_LOADS)), (0, 0, 0, 0))
     for n, load in enumerate(BRAHMIN_LOADS):
         for frame in range(BRAHMIN_FRAMES):
@@ -1181,6 +1186,7 @@ def make_brahmin():
         draw_brahmin(image, (base + 4) * BRAHMIN_H, 'graze', 0, hide)
         draw_brahmin(image, (base + 5) * BRAHMIN_H, 'stand', 0, hide)
         draw_brahmin(image, (base + 6) * BRAHMIN_H, 'rest', 0, hide)
+        draw_brahmin(image, (base + 7) * BRAHMIN_H, 'idle', 0, hide)
 
     image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
 

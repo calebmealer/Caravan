@@ -44,7 +44,7 @@ const CAST = {
     mrHandy: ['mrhandy_hd', 88, 88, 0, { stand: 0, hover: 0, attack: 1, broken: 2, serve: 3 }, 'mrhandy_hd_lights'],
     securitron: ['specials_hd', 64, 64, 0, { stand: 0 }],
     wagon: ['wagon_hd', 144, 80, 0, { stand: 0, walk: 0, worn: 16, broken: 32 }],
-    brahmin: ['brahmin_hd', 80, 64, 0, { walk: 0, graze: 4, stand: 5, rest: 6 }],
+    brahmin: ['brahmin_hd', 80, 64, 0, { walk: 0, graze: 4, stand: 5, rest: 6, idle: 7 }],
     fire: ['fire_hd', 64, 64, 0, { stand: 0 }],
     rock: ['cover_hd', 64, 32, 0, { stand: 0 }],
     boulder: ['cover_hd', 64, 32, 1, { stand: 0 }],
@@ -97,11 +97,11 @@ function drawActor(context, actor, lights = false) {
     if (actor.faint) context.globalAlpha = actor.faint;
     // A brahmin's hide: the one asked for, or one picked by where it stands
     const hide = actor.who === 'brahmin' ? actor.hide ?? Math.floor(actor.x / 11) % 3 : 0;
-    drawFrameHD(context, sheet, width, height, frame + (lights ? 0 : hide * 7), x, y, Boolean(actor.flip));
+    drawFrameHD(context, sheet, width, height, frame + (lights ? 0 : hide * 8), x, y, Boolean(actor.flip));
     if (actor.who === 'brahmin' && !lights) {
         // Its load: the one asked for, or one picked by where it stands
         const load = actor.load ?? Math.floor(actor.x / 7) % 5;
-        drawFrameHD(context, 'brahmin_loads_hd', width, height, load * 7 + frame, x, y, Boolean(actor.flip));
+        drawFrameHD(context, 'brahmin_loads_hd', width, height, load * 8 + frame, x, y, Boolean(actor.flip));
     }
     context.globalAlpha = 1;
 
