@@ -346,8 +346,19 @@ animation briefly pointed at a frame that doesn't exist.
 - Cover: rounded pre-war car in flaking teal paint; boulders with strata and lichen.
 - Campfire: a flame field with tongues and wisps, logs, embers; flames drawn without outline.
 
+## Fights and weather
+
+- Fights: attackers get a thin red ring made from their own sprite outline (built once per
+  sheet), the scenery dims a shade, shots leave a tracer and muzzle flare toward whoever they
+  hit, and a hit flashes the target white.
+- Weather lives in web/js/weather.js. Chances are in rules.js (`rainChance...`,
+  `radstormChanceMojave`, alongside dust and heat). Weather is still only for looks.
+  - Rain: overcast sky, slanting rain at two depths, splashes, puddles fixed to the road that
+    mirror the sky and ripple, lightning now and then.
+  - Radstorm (Mojave): green sky and haze, green lightning with a Geiger tick, glowing grit.
+  - Dust storms now gust, with a wall of dust rolling along the horizon and billows along the
+    ground.
+  - Storm skies darken the land (lanterns glow), and the sun or moon shows only faintly.
+
 ## Ideas for the next passes
 
-- **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
-- **Fights.** Attackers can be hard to pick out against the busier scenery; a slight outline or
-  shadow would help.
