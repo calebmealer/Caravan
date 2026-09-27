@@ -13,6 +13,7 @@ import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
+import { showMap } from './map.js';
 import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
 import { runEvent } from './events.js';
 import { fight } from './fight.js';
@@ -367,13 +368,16 @@ async function town(state, index, starting) {
                 { action: 'doctor', label: text.townDoctor, description: fill(text.townDoctorTip, { cost: crew.living(state) * rules.doctorCost }) });
         }
 
+        options.push({ action: 'map', label: text.townMap, description: text.townMapTip });
         options.push({ action: 'leave', label: starting ? text.townStart : text.townLeave, description: starting ? text.townStartTip : text.townLeaveTip });
 
         const choice = await ui.choose({ heading: place.name, options, selected });
         selected = choice;
         const action = options[choice].action;
 
-        if (action === 'supplies') {
+        if (action === 'map') {
+            await showMap(state);
+        } else if (action === 'supplies') {
             await supplies(state, place.supplies);
         } else if (action === 'trade') {
             await trade(state, place);
@@ -492,7 +496,7 @@ function statusHtml(state) {
 async function trailMenu(state, message) {
     const options = [
         ['continue', text.menuContinue], ['supplies', text.menuSupplies], ['crew', text.menuCrew],
-        ['pace', text.menuPaceRations], ['hunt', hunting.menuLabel], ['rest', text.menuRest],
+        ['pace', text.menuPaceRations], ['hunt', hunting.menuLabel], ['rest', text.menuRest], ['map', text.menuMap],
     ];
     const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1></header>` +
         `<div class="panel-body split">${statusHtml(state)}<div class="options">` +
@@ -652,6 +656,8 @@ async function trail(state) {
             await paceAndRations(state);
         } else if (action === 'rest') {
             result = await rest(state);
+        } else if (action === 'map') {
+            await showMap(state);
         } else if (action === 'hunt') {
             if (canHunt(state)) {
                 const weather = startDay(state);

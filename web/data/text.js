@@ -69,6 +69,8 @@ export const townDoctorDone = "The doctor patches everyone up.";
 export const townDoctorNone = "Nobody needs a doctor right now.";
 export const townCantAfford = "You can't afford that.";
 export const townLeaveTip = "Back on the road.";
+export const townMap = "Look at the map";
+export const townMapTip = "Where you've been, and where the road goes next.";
 export const townStartTip = "Head for New Vegas. Make sure you have brahmin, food, and water.";
 export const townNeedBrahmin = "You need at least one brahmin to pull the wagon.";
 
@@ -90,6 +92,12 @@ export const menuPaceRations = "Pace and rations";
 export const menuPace = "Change pace";
 export const menuRations = "Change rations";
 export const menuRest = "Rest for a day";
+export const menuMap = "Look at the map";
+
+// The map of the route
+export const mapHeading = "The Long 15";
+export const mapWhere = "Mile {miles} of {total} · Next stop: {name}, {n} mi";
+export const mapWhereAt = "Mile {miles} of {total} · {name}";
 export const currently = "Currently: ";
 export const travelingHint = "Tap to stop";
 

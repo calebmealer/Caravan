@@ -601,6 +601,19 @@
     }
 
     .status.score { max-width: calc(var(--u) * 260); }
+
+    /* The map of the route: the old paper map, as big as fits, and a line under it */
+    .map-body { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3); overflow: hidden; }
+    .route-map {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-width: 100%;
+        max-height: calc(var(--u) * 140);
+        aspect-ratio: 400 / 150;
+        object-fit: contain;
+        filter: drop-shadow(0 calc(var(--u) * 1.5) calc(var(--u) * 3) rgba(0, 0, 0, 0.6));
+    }
+    .map-caption { margin: 0; text-align: center; }
     .status .total { border-bottom: none; font-size: calc(var(--u) * 13); padding-top: calc(var(--u) * 2); }
     .status .total dt { color: var(--green); }
     .weathered { margin: 0 auto 0 0; padding-right: calc(var(--u) * 8); align-self: center; opacity: 0.75;
