@@ -978,6 +978,22 @@ export class Scene {
         context.fill();
     }
 
+    // A puff of dust at a point on the road: `age` of `life` frames, drifting back and up,
+    // swelling and thinning out. Drawn as a few stacked pixel discs, so it stays crisp.
+    drawPuff(context, x, y, age, life, strength) {
+        const t = age / life;
+        if (t >= 1) return;
+        const cx = Math.round(x - t * 14);
+        const cy = Math.round(y - t * 4);
+        const r = 1.5 + t * 4;
+        context.fillStyle = `rgba(206, 180, 140, ${strength * (1 - t)})`;
+        for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy += 0.5) {
+            const half = Math.sqrt(Math.max(r * r - dy * dy, 0)) * 1.4;
+            if (half < 0.5) continue;
+            context.fillRect(Math.round((cx - half) * 2) / 2, cy + dy, Math.round(half * 4) / 2, 0.5);
+        }
+    }
+
     // Lanterns glowing warm once the light starts to go: a soft halo and a bright core
     drawLanterns(context, light) {
         const glow = Math.min(light.dark * 1.5 + light.stars * 0.3, 1);
@@ -1158,20 +1174,13 @@ export class Scene {
         this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
 
         if (moving) {
-            // Dust kicked up by the brahmin's hooves, a puff at a time, fading as it drifts back
+            // Dust kicked up by the brahmin's hooves and the wheels: soft puffs that swell and
+            // fade as they drift back
             for (const beast of brahmin) {
-                const age = (frame + beast.index * 9) % 20;
-                if (age < 14) {
-                    context.globalAlpha = 0.55 * (1 - age / 14);
-                    drawFrame(context, 'dust', 8, 8, 0, beast.x + 6 - age * 0.7, beast.y + 26 - age / 5);
-                    context.globalAlpha = 1;
-                }
+                this.drawPuff(context, beast.x + 8, beast.y + 30, (frame + beast.index * 9) % 20, 20, 0.35);
             }
-
-            // Dust kicked up behind the wheels
             for (let index = 0; index < 3; ++index) {
-                const age = (frame + index * 8) % 24;
-                if (age < 18) drawFrame(context, 'dust', 8, 8, 0, wagon.x + 17 - age, wagon.y + 32 - age / 6);
+                this.drawPuff(context, wagon.x + 20, wagon.y + 38, (frame + index * 8) % 24, 24, 0.5);
             }
         }
 
