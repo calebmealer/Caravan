@@ -35,6 +35,7 @@ const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_
 // wagon_hd.png holds, for each wear (clean, worn, battered), 4 swings of the lantern and
 // pots, each with the 4 wheel frames
 const WAGON_SWINGS = 4;
+const WAGON_WEARS_AT = 3;                                              // wears before the parked frames
 const BRAHMIN_POSES = 7;                                              // frames per hide and per load
 const LOAD_WITH_LANTERN = 3;                                          // sacks, with a lantern on a pole
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
@@ -1122,7 +1123,9 @@ export class Scene {
         const swing = moving ? cycle(this.time * 3, WAGON_SWINGS) : 0;
         // The wagon looks as worn as it is: clean, then worn, then battered
         const wear = state.wagon >= 67 ? 0 : state.wagon >= 34 ? 1 : 2;
-        const wagonFrame = (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
+        // At camp it's parked, unhitched, its tongue down on the ground
+        const wagonFrame = this.camp ? WAGON_WEARS_AT * WAGON_SWINGS * WAGON_SIZE.frames + wear
+            : (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
         const rock = moving && Math.floor(frame / 14) % 3 === 0 ? -0.5 : 0;
         // Lanterns, for their glow at night: the wagon's (swinging with the frame) and any
         // hanging off a brahmin's load

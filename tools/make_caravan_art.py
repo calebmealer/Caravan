@@ -523,7 +523,7 @@ def draw_ncr_bear(cell, x0, y0, rng, fade):
     cell.alpha_composite(paint, (x0, y0))
 
 
-def draw_wagon(image, oy, wheel, wear=0, swing=0):
+def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     cell = Image.new('RGBA', (WAGON_W, WAGON_H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(cell)
     rng = random.Random(7 + wear * 31)
@@ -542,8 +542,14 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0):
     draw.line([(49, 61), (112, 62)], fill=rgba((70, 50, 36)), width=2)
     for x, y in ((52, 60), (108, 62)):
         draw.rectangle((x - 5, y - 1, x + 5, y + 1), fill=rgba((66, 60, 60)))       # the axles
-    draw.rectangle((112, 56, 143, 58), fill=rgba(wood_dark))
-    draw.line([(112, 56), (143, 56)], fill=rgba(wood))
+    if unhitched:
+        # At camp the tongue is down, resting on the ground
+        draw.line([(112, 57), (139, 76)], fill=rgba(wood_dark), width=3)
+        draw.line([(112, 56), (139, 75)], fill=rgba(wood))
+        draw.rectangle((137, 75, 141, 77), fill=rgba((66, 60, 60)))              # the iron end
+    else:
+        draw.rectangle((112, 56, 143, 58), fill=rgba(wood_dark))
+        draw.line([(112, 56), (143, 56)], fill=rgba(wood))
 
     # ---- The canvas bonnet: a prairie schooner's arched cover, bulging in panels between the
     # hoops, flaring out at the back into a gathered end, open at the front
@@ -770,14 +776,17 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0):
 
 def make_wagon():
     """Frames: for each wear (clean, worn, battered), for each swing of the lantern and
-    pots, the 4 wheel positions."""
+    pots, the 4 wheel positions; then the 3 wears parked at camp, unhitched."""
     count = WAGON_WEARS * WAGON_SWINGS * WAGON_FRAMES
-    image = Image.new('RGBA', (WAGON_W, WAGON_H * count), (0, 0, 0, 0))
+    image = Image.new('RGBA', (WAGON_W, WAGON_H * (count + WAGON_WEARS)), (0, 0, 0, 0))
     for wear in range(WAGON_WEARS):
         for swing in range(WAGON_SWINGS):
             for wheel in range(WAGON_FRAMES):
                 frame = (wear * WAGON_SWINGS + swing) * WAGON_FRAMES + wheel
                 draw_wagon(image, frame * WAGON_H, wheel, wear, swing)
+    # Then one more for each wear, parked at camp with the tongue down
+    for wear in range(WAGON_WEARS):
+        draw_wagon(image, (count + wear) * WAGON_H, 0, wear, 0, unhitched=True)
     image.save(os.path.join(IMG_OUT, 'wagon_hd.png'))
 
 
