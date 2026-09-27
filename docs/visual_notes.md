@@ -352,7 +352,7 @@ animation briefly pointed at a frame that doesn't exist.
   sheet), the scenery dims a shade, shots leave a tracer and muzzle flare toward whoever they
   hit, and a hit flashes the target white.
 - Weather lives in web/js/weather.js. Chances are in rules.js (`rainChance...`,
-  `radstormChanceMojave`, alongside dust and heat). Weather is still only for looks.
+  `radstormChanceMojave`, alongside dust and heat). It started out only for looks; see below.
   - Rain: overcast sky, slanting rain at two depths, splashes, puddles fixed to the road that
     mirror the sky and ripple, lightning now and then.
   - Radstorm (Mojave): green sky and haze, green lightning with a Geiger tick, glowing grit.
@@ -360,10 +360,28 @@ animation briefly pointed at a frame that doesn't exist.
     ground.
   - Storm skies darken the land (lanterns glow), and the sun or moon shows only faintly.
 
+## Weather that matters
+
+- Each day's weather is part of the journey now (caravan.js): `forecast()` rolls it ahead
+  (shown as "Sky" on the trail menu, and saved so reloading can't reroll it), `startDay()` sets
+  it in and applies it once. The scene only draws what the state says.
+- Effects, all in rules.js: rain fills canteens (`rainWater` per person); radstorms give
+  `radstormRads` unless the crew rests (sheltered under the tarps); dust, rain and radstorms
+  slow the day (`weatherMiles`); heat waves make everyone drink `heatThirst` more.
+  Balance, from 5,000+ simulated journeys: about half a day slower on average and roughly 3
+  percentage points fewer arrivals than before (60% vs 63% for the sim's random player).
+- Event pictures show the day's weather (rain and puddles, dust, radstorm, heat) unless the
+  picture has its own or says `weather: false`. New `rain` and `puddles` effects; people and
+  animals standing in a puddle show in it upside down. The day after rain the road keeps
+  some puddles (in pictures too).
+- `weather:` in events.txt: an event that waits for rain, dust, radstorm, heat or clear, extra
+  likely on such a day (`weatherEventBoost`). Four draft weather events at the end of
+  events.txt. The GBA tool leaves those events out, since the GBA game has no weather.
+- On the trail: wet asphalt sheen in rain, rain at camp at night, thunder after lightning, a
+  looping rain sound (tools/make_weather_sounds.py), a rainbow the morning after rain, crew
+  lines about the weather (`sayWeather` in crew.js), and a weather tally at the journey's end.
+
 ## Ideas for the next passes
 
-
-- **Weather in event pictures.** Pictures already have dust, radstorm and lightning effects; rain
-  and puddles could be added the same way.
-- **Weather that matters.** It's only for looks now; rain could refill some water, radstorms add
-  a few rads, dust storms slow the day.
+- **Weather in the minigames.** Hunting in the rain or a dust storm (harder to see, animals
+  closer); fights are left clear on purpose, for readability.
