@@ -42,7 +42,7 @@ const CAST = {
     cazador: ['creatures_hd', 64, 48, 16, CREATURE_POSES],
     deathclaw: ['deathclaw_hd', 96, 96, 0, { stand: 0, attack: 1, lunge: 1, roar: 2, prowl: 3, move: 3, walk: 3 }, 'deathclaw_hd_lights'],
     mrHandy: ['mrhandy_hd', 88, 88, 0, { stand: 0, hover: 0, attack: 1, broken: 2, serve: 3 }, 'mrhandy_hd_lights'],
-    securitron: ['specials_hd', 64, 64, 0, { stand: 0 }],
+    securitron: ['securitron_hd', 88, 96, 0, { stand: 0, attack: 1, wave: 2 }, 'securitron_hd_lights'],
     wagon: ['wagon_hd', 144, 80, 0, { stand: 0, walk: 0, worn: 16, broken: 32, parked: 48 }],
     brahmin: ['brahmin_hd', 80, 64, 0, { walk: 0, graze: 4, stand: 5, rest: 6, idle: 7 }],
     fire: ['fire_hd', 64, 64, 0, { stand: 0 }],

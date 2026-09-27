@@ -14,7 +14,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     deathclaw_hd_lights.png, its eyes, which glow at night)
     mrhandy_hd.png  88x88 frames: hovering, attacking, broken, serving (and
                     mrhandy_hd_lights.png, its jet and flamer, which glow at night)
-    specials_hd.png  64x64: a Securitron
+    securitron_hd.png  88x96 frames: standing, attacking, waving (and
+                    securitron_hd_lights.png, its screen and lights, which glow at night)
     fire_hd.png     64x64 frames: 6 of the campfire flickering
     enemies_hd.png  48x64 frames, 5 per attacker: run, run, aim, fire, down
     cover_hd.png    64x32 frames: two boulders and a burned-out car, for fights
@@ -2143,37 +2144,144 @@ def make_mr_handy():
     lights.save(os.path.join(IMG_OUT, 'mrhandy_hd_lights.png'))
 
 
-# ---- Specials: a Securitron, for event pictures -------------------------------------------
+# ---- The Securitron: a New Vegas police robot, for event pictures ---------------------
 
-def make_specials():
-    image = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+SECURITRON_W, SECURITRON_H = 88, 96
+SECURITRON_POSES = ('stand', 'attack', 'wave')
+TRON_BLUE = ((150, 180, 204), (104, 136, 166), (72, 98, 128), (46, 64, 90))
+TRON_ARM = ((136, 110, 122), (100, 78, 92), (72, 54, 66), (48, 36, 46))
 
-    # A Securitron: a boxy head with a green monitor face, shoulders, a column, one wheel
-    cell = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+
+def draw_securitron(pose):
+    w, h = SECURITRON_W, SECURITRON_H
+    cell = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(glow)
+    cx = 44
+    angry = pose == 'attack'
+
+    def part(shape, palette):
+        mask = Image.new('L', (w, h), 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(shade_part(mask, palette, scales=False))
+
+    def ribbed_arm(points, radius):
+        """A long segmented arm: a tube with dark rings along it."""
+        part(lambda d: limb(d, points, [radius] * len(points)), TRON_ARM)
+        draw = ImageDraw.Draw(cell)
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            length = math.hypot(x1 - x0, y1 - y0)
+            nx, ny = -(y1 - y0) / length, (x1 - x0) / length
+            for t in [i / length for i in range(3, int(length), 3)]:
+                x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                draw.line([(x - nx * radius, y - ny * radius), (x + nx * radius, y + ny * radius)], fill=rgba(TRON_ARM[3]))
+        for x, y in points[1:-1]:
+            draw.ellipse((x - 3, y - 3, x + 3, y + 3), fill=rgba((58, 60, 66)))              # elbow joints
+            draw.point((x - 1, y - 1), fill=rgba((140, 144, 150)))
+
+    def claw_hand(x, y, light):
+        draw = ImageDraw.Draw(cell)
+        draw.rectangle((x - 4, y - 4, x + 4, y + 2), fill=rgba((70, 86, 110)))                # the wrist
+        draw.line([(x - 4, y - 4), (x + 4, y - 4)], fill=rgba(TRON_BLUE[0]))
+        draw.point((x - 2, y - 1), fill=rgba(light))
+        gdraw.point((x - 2, y - 1), fill=rgba(light))
+        for dx, curl in ((-4, -1), (0, 0), (4, 1)):                                           # three fingers
+            draw.line([(x + dx, y + 2), (x + dx + curl, y + 6), (x + dx, y + 9)], fill=rgba((60, 62, 70)), width=2)
+
+    # The wheel and the column up to the head
     draw = ImageDraw.Draw(cell)
-    blue, blue_lit, blue_dark = (74, 104, 140), (104, 136, 172), (48, 70, 98)
-    draw.ellipse((22, 48, 42, 63), fill=rgba((40, 38, 40)))
-    draw.ellipse((28, 52, 36, 60), fill=rgba((110, 110, 110)))
-    draw.rectangle((29, 34, 35, 52), fill=rgba(blue_dark))
-    draw.rectangle((8, 14, 56, 36), fill=rgba(blue))
-    draw.rectangle((8, 14, 56, 17), fill=rgba(blue_lit))
-    draw.ellipse((4, 16, 16, 30), fill=rgba(blue_dark))
-    draw.ellipse((48, 16, 60, 30), fill=rgba(blue_dark))
-    draw.rectangle((20, 16, 44, 34), fill=rgba((30, 34, 36)))
-    draw.rectangle((22, 18, 42, 32), fill=rgba((60, 170, 80)))
-    for y in range(18, 33, 2):
-        draw.line([(22, y), (42, y)], fill=rgba((40, 130, 60)))
-    draw.rectangle((27, 21, 29, 24), fill=rgba((200, 255, 200)))       # a smiling face
-    draw.rectangle((35, 21, 37, 24), fill=rgba((200, 255, 200)))
-    draw.line([(27, 28), (30, 30), (34, 30), (37, 28)], fill=rgba((200, 255, 200)))
-    draw.line([(32, 14), (32, 6)], fill=rgba(blue_dark))
-    draw.ellipse((30, 3, 34, 7), fill=rgba((230, 70, 60)))
-    thick_line(draw, [(10, 32), (8, 44)], blue_dark, 3)
-    thick_line(draw, [(54, 32), (56, 44)], blue_dark, 3)
-    outline(cell, (0, 0, 64, 64))
-    image.alpha_composite(cell, (0, 0))
+    wy = h - 12
+    draw.ellipse((cx - 11, wy - 11, cx + 11, wy + 11), fill=rgba((40, 40, 44)))
+    draw.ellipse((cx - 11, wy - 11, cx + 11, wy + 11), outline=rgba((70, 70, 76)))
+    draw.arc((cx - 11, wy - 11, cx + 11, wy + 11), 200, 250, fill=rgba((120, 120, 124)))
+    for i in range(0, 360, 30):                                                               # tread
+        a = math.radians(i)
+        draw.point((cx + math.cos(a) * 10, wy + math.sin(a) * 10), fill=rgba((24, 24, 28)))
+    chrome_sphere(cell, cx, wy, 5, ((200, 204, 210), (150, 156, 164), (104, 110, 120), (70, 74, 84)), reflect=False)
+    draw = ImageDraw.Draw(cell)
+    draw.rectangle((cx - 12, wy - 3, cx - 9, wy + 3), fill=rgba((66, 82, 104)))               # the fork
+    draw.rectangle((cx + 9, wy - 3, cx + 12, wy + 3), fill=rgba((52, 66, 86)))
+    part(lambda d: d.rectangle((cx - 3, 44, cx + 3, wy - 4), fill=255), TRON_BLUE)            # the column
+    part(lambda d: d.rounded_rectangle((cx - 12, 46, cx + 12, 54), 3, fill=255), TRON_BLUE)   # the chest
+    draw = ImageDraw.Draw(cell)
+    for x in (cx - 7, cx - 3, cx + 1, cx + 5):                                                # indicator lights
+        color = ((230, 60, 50), (240, 200, 70), (80, 200, 100), (90, 160, 230))[(x // 4) % 4]
+        draw.point((x, 50), fill=rgba(color))
+        gdraw.point((x, 50), fill=rgba(color))
 
-    image.save(os.path.join(IMG_OUT, 'specials_hd.png'))
+    # The arms, hanging down to claws, raised to fight, or one lifted in a wave
+    left = {'stand': [(cx - 26, 30), (cx - 30, 50), (cx - 28, 70)],
+            'attack': [(cx - 26, 30), (cx - 34, 22), (cx - 35, 14)],
+            'wave': [(cx - 26, 30), (cx - 30, 50), (cx - 28, 70)]}[pose]
+    right = {'stand': [(cx + 26, 30), (cx + 30, 50), (cx + 28, 70)],
+             'attack': [(cx + 26, 30), (cx + 34, 22), (cx + 35, 14)],
+             'wave': [(cx + 26, 30), (cx + 36, 20), (cx + 35, 13)]}[pose]
+    for arm in (left, right):
+        ribbed_arm(arm, 2.6)
+        x, y = arm[-1]
+        claw_hand(x, y + (0 if y > 40 else -6), (230, 60, 50) if arm is left else (90, 160, 230))
+
+    # The head: a wide box with glass weapon pods at either end and a screen in the middle
+    part(lambda d: d.rounded_rectangle((cx - 22, 18, cx + 22, 44), 4, fill=255), TRON_BLUE)
+    for side in (-1, 1):
+        px_ = cx + side * 28
+        part(lambda d, px_=px_: d.rounded_rectangle((px_ - 8, 20, px_ + 8, 40), 3, fill=255), TRON_BLUE)
+        draw = ImageDraw.Draw(cell)
+        draw.rounded_rectangle((px_ - 5, 23, px_ + 5, 37), 2, fill=rgba((70, 110, 120)))       # the pod's glass
+        draw.line([(px_ - 3, 25), (px_ + 1, 33)], fill=rgba((170, 214, 220)))
+        draw.line([(px_ - 1, 25), (px_ + 3, 33)], fill=rgba((120, 170, 180)))
+        if angry:
+            draw.ellipse((px_ - 2, 29, px_ + 2, 33), fill=rgba((255, 150, 60)))               # weapons hot
+            gdraw.ellipse((px_ - 3, 28, px_ + 3, 34), fill=(255, 150, 60, 255))
+    draw = ImageDraw.Draw(cell)
+    for x in range(cx - 20, cx + 21, 4):                                                     # vent slots
+        draw.line([(x, 41), (x, 43)], fill=rgba(TRON_BLUE[3]))
+    draw.line([(cx, 18), (cx, 8)], fill=rgba((80, 84, 92)))                                  # the antenna
+    draw.ellipse((cx - 2, 5, cx + 2, 9), fill=rgba((230, 60, 50)))
+    gdraw.ellipse((cx - 2, 5, cx + 2, 9), fill=(255, 90, 70, 255))
+
+    # The screen, with a police face on it (red and scowling when it attacks)
+    sx0, sy0, sx1, sy1 = cx - 11, 22, cx + 11, 40
+    screen = (70, 190, 90) if not angry else (200, 60, 50)
+    dark = (30, 90, 40) if not angry else (90, 20, 20)
+    bright = (200, 255, 200) if not angry else (255, 200, 180)
+    draw.rectangle((sx0 - 2, sy0 - 2, sx1 + 2, sy1 + 2), fill=rgba((34, 36, 40)))
+    draw.rectangle((sx0, sy0, sx1, sy1), fill=rgba(screen))
+    gdraw.rectangle((sx0, sy0, sx1, sy1), fill=rgba(screen))
+    fx = cx
+    draw.rectangle((fx - 6, 28, fx + 6, 38), fill=rgba(dark))                                # the face
+    draw.polygon([(fx - 8, 28), (fx + 8, 28), (fx + 6, 24), (fx - 6, 24)], fill=rgba(dark))  # the cap
+    draw.line([(fx - 8, 28), (fx + 8, 28)], fill=rgba(bright))
+    draw.point((fx, 25), fill=rgba(bright))                                                  # the badge
+    ey = 31
+    if angry:
+        draw.line([(fx - 5, ey - 1), (fx - 2, ey)], fill=rgba(bright))
+        draw.line([(fx + 5, ey - 1), (fx + 2, ey)], fill=rgba(bright))
+        draw.line([(fx - 3, 36), (fx + 3, 36)], fill=rgba(bright))
+    else:
+        draw.rectangle((fx - 4, ey, fx - 3, ey + 1), fill=rgba(bright))
+        draw.rectangle((fx + 3, ey, fx + 4, ey + 1), fill=rgba(bright))
+        draw.line([(fx - 3, 35), (fx - 1, 36), (fx + 1, 36), (fx + 3, 35)], fill=rgba(bright))
+    for y in range(sy0, sy1 + 1, 2):                                                         # scanlines
+        for x in range(sx0, sx1 + 1):
+            r, g, b, a = cell.getpixel((x, y))
+            cell.putpixel((x, y), (int(r * 0.82), int(g * 0.82), int(b * 0.82), a))
+    draw.line([(sx0, sy0), (sx0 + 6, sy0)], fill=rgba((230, 255, 230) if not angry else (255, 220, 210)))  # glare
+
+    outline(cell, (0, 0, w, h))
+    return cell, glow
+
+
+def make_securitron():
+    w, h = SECURITRON_W, SECURITRON_H
+    image = Image.new('RGBA', (w, h * len(SECURITRON_POSES)), (0, 0, 0, 0))
+    lights = Image.new('RGBA', image.size, (0, 0, 0, 0))
+    for frame, pose in enumerate(SECURITRON_POSES):
+        cell, glow = draw_securitron(pose)
+        image.alpha_composite(cell, (0, frame * h))
+        lights.alpha_composite(glow, (0, frame * h))
+    image.save(os.path.join(IMG_OUT, 'securitron_hd.png'))
+    lights.save(os.path.join(IMG_OUT, 'securitron_hd_lights.png'))
 
 
 # ---- Rim light --------------------------------------------------------------------------
@@ -2263,9 +2371,9 @@ if __name__ == '__main__':
     make_cover()
     make_creatures()
     make_sun_moon()
-    make_specials()
     make_deathclaw()
     make_mr_handy()
+    make_securitron()
     for sheet in ('crew_hd', 'wagon_hd'):
         make_rims(sheet)
     make_brahmin_rims()
