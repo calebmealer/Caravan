@@ -49,6 +49,9 @@ export const followUpBoost = 6;
 export const dustChanceCalifornia = 10;
 export const dustChanceMojave = 25;
 export const heatChanceMojave = 30;
+export const rainChanceCalifornia = 10;   // rain, with puddles on the road
+export const rainChanceMojave = 4;
+export const radstormChanceMojave = 6;    // green skies, green lightning, a Geiger tick with each flash
 export const mojaveMile = 300;
 
 // From here (Sloan) the Strip rises on the horizon and the road runs through
@@ -62,6 +65,8 @@ export const temperatureCalifornia = [58, 86];
 export const temperatureMojave = [64, 99];
 export const temperatureHeatWave = 9;     // added during a heat haze
 export const temperatureDust = -4;        // added during a dust storm
+export const temperatureRain = -10;       // added during rain
+export const temperatureRadstorm = -3;    // added during a radstorm
 
 // ---- Pace -----------------------------------------------------------------
 // miles:       miles per day with 3 or more brahmin

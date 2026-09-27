@@ -323,7 +323,7 @@ ICON_PALETTE = [
     (150, 150, 150),    # 17 steel
 ]
 
-ICONS = ['gear', 'food', 'water', 'ammo', 'meds', 'caps', 'sun', 'moon', 'dust', 'heat', 'health', 'rads']
+ICONS = ['gear', 'food', 'water', 'ammo', 'meds', 'caps', 'sun', 'moon', 'dust', 'heat', 'health', 'rads', 'rain', 'radstorm']
 
 
 def draw_icon(canvas, name, oy):
@@ -428,6 +428,21 @@ def draw_icon(canvas, name, oy):
                 c = 6 <= y <= 13 and abs(x - 7.5) <= (13.5 - y) * 0.95
                 if a or b or c:
                     s(x, y, 14)
+    elif name in ('rain', 'radstorm'):
+        # A cloud, with rain or a green bolt under it
+        for y in range(16):
+            for x in range(16):
+                a = (x - 5) ** 2 + (y - 6) ** 2 <= 10
+                b = (x - 9.5) ** 2 + (y - 5) ** 2 <= 14
+                c = 3 <= x <= 13 and 6 <= y <= 9
+                if a or b or c:
+                    s(x, y, 12 if y < 6 else 17)
+        if name == 'rain':
+            for x in (4, 8, 12):
+                s(x, 11, 5), s(x - 1, 13, 5), s(x - 2, 15, 6) if x > 4 else None
+        else:
+            for x, y in ((9, 10), (8, 11), (7, 12), (9, 12), (8, 13), (7, 14)):
+                s(x, y, 14)
     elif name == 'rads':
         disc(7.5, 7.5, 7, 15)
         for y in range(16):

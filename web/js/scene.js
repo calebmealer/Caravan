@@ -12,6 +12,7 @@ import * as crew from './crew.js';
 import { milesToNextLandmark, dailyMiles, newLoads, newHides } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
+import { Weather } from './weather.js';
 
 export const WIDTH = 432;
 export const HEIGHT = 200;
@@ -99,7 +100,7 @@ const CLOUD_HEIGHT = 56;
 const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak: 5 };
 
 // Frames in hud_icons.png
-const HUD_ICONS = ['gear', 'food', 'water', 'ammo', 'meds', 'caps', 'sun', 'moon', 'dust', 'heat', 'health', 'rads'];
+const HUD_ICONS = ['gear', 'food', 'water', 'ammo', 'meds', 'caps', 'sun', 'moon', 'dust', 'heat', 'health', 'rads', 'rain', 'radstorm'];
 
 // A small canvas showing one HUD icon
 function hudIcon(name, className = 'hud-icon') {
@@ -115,7 +116,7 @@ function hudIcon(name, className = 'hud-icon') {
 function temperature(region, dayProgress, weather) {
     const [night, day] = region === 'california' ? rules.temperatureCalifornia : rules.temperatureMojave;
     const warmth = Math.max(0, Math.sin(Math.PI * (dayProgress - 0.1) / 0.85));
-    const extra = weather === 'heat' ? rules.temperatureHeatWave : weather === 'dust' ? rules.temperatureDust : 0;
+    const extra = { heat: rules.temperatureHeatWave, dust: rules.temperatureDust, rain: rules.temperatureRain, radstorm: rules.temperatureRadstorm }[weather] || 0;
     return Math.round(night + (day - night) * warmth + extra * warmth);
 }
 
@@ -165,7 +166,7 @@ export class Scene {
         this.time = 0;
         this.dayProgress = 0;
         this.weather = null;
-        this.motes = [];
+        this.air = new Weather(null);
         this.sparks = [0, 1, 2, 3, 4].map((index) => ({ y: CAMP_FIRE.y + 8 - index * 9, x: 0 }));
         this.clouds = CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x, y, shape, speed }));
         this.smoke = [];
@@ -386,20 +387,26 @@ export class Scene {
     newDay(state) {
         this.state = state;
         this.weather = null;
-        this.motes = [];
 
         if (!this.camp && !this.stopped) {
             const mojave = state.miles >= rules.mojaveMile;
 
             if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) {
                 this.weather = 'dust';
-                // Wind-blown streaks and grit: long thin ones fast, short ones slower
-                this.motes = Array.from({ length: 70 }, () => ({
-                    x: rand(WIDTH), y: randRange(10, 175), speed: randRange(120, 260), length: randRange(3, 12), grit: rand(4) === 0,
-                }));
+            } else if (rand(100) < (mojave ? rules.rainChanceMojave : rules.rainChanceCalifornia)) {
+                this.weather = 'rain';
+            } else if (mojave && rand(100) < rules.radstormChanceMojave) {
+                this.weather = 'radstorm';
             } else if (mojave && rand(100) < rules.heatChanceMojave) {
                 this.weather = 'heat';
             }
+        }
+
+        this.air = new Weather(this.weather);
+        // Storms bring more cloud
+        this.clouds = this.clouds.slice(0, CLOUD_STARTS.length);
+        if (this.air.stormy) {
+            this.clouds.push(...CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x: x + 70, y: y - 6, shape: (shape + 1) % 3, speed: speed * 1.4 })));
         }
 
         this.region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
@@ -472,12 +479,7 @@ export class Scene {
             this.smoke = this.smoke.filter((puff) => puff.age < 5);
         }
 
-        for (const mote of this.motes) {
-            mote.x -= mote.speed * seconds;
-            mote.y += mote.speed * seconds * 0.04;
-            if (mote.y > 178) mote.y = randRange(10, 60);
-            if (mote.x < -8) mote.x = WIDTH + 4;
-        }
+        this.air.update(seconds, !this.camp && !this.stopped);
 
         for (const spark of this.sparks) {
             spark.y -= 18 * seconds;
@@ -550,21 +552,26 @@ export class Scene {
         context.fillStyle = sky;
         context.fillRect(0, 0, WIDTH, HEIGHT);
 
-        if (light.stars > 0.05 && this.weather !== 'dust') {
+        if (light.stars > 0.05 && this.weather !== 'dust' && !this.air.stormy) {
             context.globalAlpha = light.stars;
             STARS.forEach(([x, y], index) => drawFrame(context, 'star', 8, 8, (Math.floor(frame / (12 + (index % 5) * 3)) + index) % 2, x, y));
             context.globalAlpha = 1;
         }
 
         this.drawGlow(context, sun, light, 1);
+        // Through storm clouds the sun or moon is only a pale smudge
+        context.globalAlpha = this.air.stormy ? 0.2 : 1;
         drawFrameHD(context, 'sun_moon_hd', 32, 32, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
+        context.globalAlpha = 1;
         this.drawClouds(light);
+        this.air.drawOvercast(context);
 
         if (sun.day && !this.camp) this.drawBirds(context, light);
 
         // Land, from far to near. Farther layers fade into the haze.
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_ridge', scroll.ridge), 1, light);
         this.drawGraded((layer) => this.drawLayer(layer, this.far, scroll.far), 0.72, light);
+        this.air.drawFar(context, light, scroll.far);
 
         const approach = this.approach();
 
@@ -600,6 +607,7 @@ export class Scene {
         this.rims = [];
         this.drawGraded((layer) => {
             this.drawLayer(layer, this.near, scroll.near);
+            this.air.drawGround(layer, light, scroll.near);
             this.drawCaravan(layer, frame);
         }, 0, light, flicker);
         this.drawRims(context, light);
@@ -612,8 +620,8 @@ export class Scene {
 
         this.drawRays(context, sun, light);
 
-        if (this.weather === 'dust') this.drawDust(context);
         if (this.weather === 'heat') this.drawShimmer(context);
+        this.air.drawAir(context, light);
 
         this.drawVignette(context);
 
@@ -714,26 +722,6 @@ export class Scene {
             context.drawImage(band, 0, (y - top) * SCALE, WIDTH * SCALE, 2 * SCALE, offset, y * SCALE, WIDTH * SCALE, 2 * SCALE);
         }
         context.restore();
-    }
-
-    // A dust storm: a bank of dust rolling over the ground, and streaks racing past
-    drawDust(context) {
-        const bank = context.createLinearGradient(0, 70, 0, 200);
-        bank.addColorStop(0, 'rgba(196, 160, 110, 0)');
-        bank.addColorStop(0.5, 'rgba(196, 160, 110, 0.28)');
-        bank.addColorStop(1, 'rgba(176, 140, 96, 0.42)');
-        context.fillStyle = bank;
-        context.fillRect(0, 70, WIDTH, 130);
-
-        for (const mote of this.motes) {
-            if (mote.grit) {
-                context.fillStyle = 'rgba(120, 96, 70, 0.8)';
-                context.fillRect(mote.x, mote.y, 1, 0.5);
-            } else {
-                context.fillStyle = 'rgba(226, 200, 156, 0.45)';
-                context.fillRect(mote.x, mote.y + Math.sin(this.time * 3 + mote.y) * 0.5, mote.length, 0.5);
-            }
-        }
     }
 
     // Darkened edges, like an old lens, which also help the HUD text stand out

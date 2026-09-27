@@ -44,6 +44,8 @@ export const CAMP = {
 const WEATHER = {
     dust: { haze: [190, 150, 104], hazeAmount: 0.85, sky: 0.7, extra: 0.3 },
     heat: { haze: [240, 226, 190], hazeAmount: 0.6, sky: 0.2, extra: 0.1 },
+    rain: { haze: [128, 136, 150], hazeAmount: 0.55, sky: 0.75, extra: 0.16, dim: 0.22 },
+    radstorm: { haze: [120, 160, 70], hazeAmount: 0.6, sky: 0.8, extra: 0.2, dim: 0.26 },
 };
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -85,6 +87,9 @@ export function withWeather(light, weather) {
         skyBottom: mixColor(light.skyBottom, air.haze, air.sky),
         extraHaze: air.extra,
         rays: light.rays * (1 - air.sky),
+        dark: Math.min(light.dark + (air.dim || 0), 0.9),
+        glow: light.glow * (1 - (air.dim || 0) * 3),
+        lightAmount: light.lightAmount * (1 - (air.dim || 0) * 2),
     };
 }
 
