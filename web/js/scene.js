@@ -1150,6 +1150,16 @@ export class Scene {
         this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
 
         if (moving) {
+            // Dust kicked up by the brahmin's hooves, a puff at a time, fading as it drifts back
+            for (const beast of brahmin) {
+                const age = (frame + beast.index * 9) % 20;
+                if (age < 14) {
+                    context.globalAlpha = 0.55 * (1 - age / 14);
+                    drawFrame(context, 'dust', 8, 8, 0, beast.x + 6 - age * 0.7, beast.y + 26 - age / 5);
+                    context.globalAlpha = 1;
+                }
+            }
+
             // Dust kicked up behind the wheels
             for (let index = 0; index < 3; ++index) {
                 const age = (frame + index * 8) % 24;

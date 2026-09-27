@@ -611,7 +611,7 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0):
             draw.point((x0 + w, y), fill=rgba(darker(cloth, 0.7)))
 
     # The NCR bear, painted on the side
-    draw_ncr_bear(cell, 50, 7, rng, 0.01 + wear * 0.05)
+    draw_ncr_bear(cell, 50, 7, rng, wear * 0.05)
 
     # Dust and grime climbing up from the bottom, worse as it wears
     px = cell.load()
@@ -688,6 +688,26 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0):
         draw.point((x + 1, 44), fill=rgba(iron_lit))
         draw.point((x + 1, 50), fill=rgba(iron_lit))
         draw.point((x + 1, 55), fill=rgba(iron_lit))
+
+    # The canvas hem, rolled over the top of the bed rail
+    draw.line([(38, 42), (126, 42)], fill=rgba(canvas_mid))
+    draw.line([(38, 43), (126, 43)], fill=rgba(canvas_deep))
+    for x in range(40, 126, 4):
+        draw.point((x, 42), fill=rgba(canvas_lit))
+
+    # The brake: a lever by the seat side of the back wheel, and the shoe against its rim
+    draw.line([(70, 38), (67, 58)], fill=rgba((96, 66, 44)), width=2)
+    draw.line([(71, 38), (68, 57)], fill=rgba(wood_lit))
+    draw.rectangle((69, 36, 72, 38), fill=rgba((70, 64, 62)))                    # the handle
+    draw.rectangle((65, 57, 68, 63), fill=rgba((58, 50, 46)))                    # the shoe
+
+    # A water bucket hanging under the back, swinging
+    bx = 29 + sway
+    draw.line([(29, 55), (bx, 61)], fill=rgba((70, 66, 64)))
+    draw.polygon([(bx - 4, 61), (bx + 4, 61), (bx + 3, 68), (bx - 3, 68)], fill=rgba((116, 84, 56)))
+    draw.line([(bx - 4, 61), (bx + 4, 61)], fill=rgba((150, 112, 76)))
+    draw.line([(bx - 3, 64), (bx + 3, 64)], fill=rgba((66, 62, 60)))               # an iron hoop
+    draw.line([(bx + 3, 62), (bx + 2, 67)], fill=rgba((84, 60, 40)))
 
     # Ropes tying the canvas down to the bed rail
     for x in seams[:-1]:
@@ -944,8 +964,9 @@ ROPE = (164, 130, 88)
 def draw_pack(cell, load):
     """What a brahmin carries: a saddle pad, a blanket, and a load lashed on top."""
     draw = ImageDraw.Draw(cell)
-    blanket_colors = {'barrels': (98, 112, 70), 'crates': (120, 86, 62), 'hay': (84, 98, 116),
-                      'sacks': (110, 104, 70), 'mixed': (140, 70, 56)}
+    # Blankets in colors that stand off the brahmin's red hide
+    blanket_colors = {'barrels': (98, 112, 70), 'crates': (74, 112, 108), 'hay': (84, 84, 94),
+                      'sacks': (116, 108, 72), 'mixed': (82, 100, 138)}
     blanket = blanket_colors[load]
     lit, dark = mix(blanket, (255, 255, 230), 0.22), darker(blanket, 0.74)
 
