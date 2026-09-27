@@ -1516,45 +1516,96 @@ def make_enemies():
 
 def make_cover():
     image = Image.new('RGBA', (64, 32 * 3), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
     rng = random.Random(52)
-    lit, mid, shade, dark = (206, 170, 132), (170, 134, 104), (132, 100, 80), (96, 72, 60)
+    stone = ((214, 180, 140), (176, 140, 108), (138, 106, 84), (100, 76, 62))
 
-    # Two boulders, lit from the upper left, cracked, with scrub at their feet.
+    def part(cell, shape, palette, scales=False):
+        mask = Image.new('L', (64, 44), 0)                    # taller, so the buried bottom isn't an edge
+        shape(ImageDraw.Draw(mask))
+        for x in range(64):
+            if mask.getpixel((x, 31)):
+                ImageDraw.Draw(mask).line([(x, 32), (x, 43)], fill=255)
+        cell.alpha_composite(shade_part(mask, palette, scales).crop((0, 0, 64, 32)))
+
+    # Two boulders, lit from the upper left, with strata, cracks, lichen and scrub.
     # Their bottoms are cut off flat: they're half buried.
     for frame, lumps in enumerate((((30, 22, 26, 18), (48, 26, 14, 10)), ((24, 24, 20, 14), (42, 20, 20, 16)))):
-        oy = frame * 32
+        cell = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
         for cx, cy, rx, ry in lumps:
-            for y in range(int(cy - ry), 32):
-                for x in range(int(cx - rx), int(cx + rx) + 1):
-                    dx, dy = (x - cx) / rx, (y - cy) / ry
-                    if dx * dx + dy * dy <= 1:
-                        light = dx * 0.7 + dy
-                        color = lit if light < -0.55 else mid if light < 0.2 else shade if light < 0.75 else dark
-                        draw.point((x, oy + y), fill=rgba(color))
+            part(cell, lambda d, cx=cx, cy=cy, rx=rx, ry=ry: d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255), stone)
+        draw = ImageDraw.Draw(cell)
+        px = cell.load()
+        for y in range(32):                                    # faint strata
+            for x in range(64):
+                if px[x, y][3] and (y + x // 9) % 6 == 0 and rng.random() < 0.6:
+                    px[x, y] = rgba(darker(px[x, y], 0.9))
         for _ in range(3):
-            x, y = rng.randint(18, 46), rng.randint(10, 20)
-            draw.line([(x, oy + y), (x + rng.choice((-2, 2)), oy + y + 4), (x + rng.choice((-1, 1)), oy + y + 7)], fill=rgba(dark))
+            x, y = rng.randint(18, 46), rng.randint(10, 18)
+            pts = [(x, y), (x + rng.choice((-2, 2)), y + 4), (x + rng.choice((-1, 1)), y + 8)]
+            draw.line(pts, fill=rgba(stone[3]))
+            draw.line([(p[0] - 1, p[1]) for p in pts], fill=rgba(stone[0]))
+        for _ in range(9):                                     # lichen
+            x, y = rng.randint(10, 54), rng.randint(6, 22)
+            if px[x, y][3] and px[x, y][:3] != stone[3]:
+                draw.point((x, y), fill=rgba((150, 156, 96)))
+                draw.point((x + 1, y), fill=rgba((122, 130, 78)))
+        for x in (3, 58, 61):                                  # pebbles
+            draw.ellipse((x, 28, x + 3, 31), fill=rgba(stone[2]))
+            draw.point((x + 1, 28), fill=rgba(stone[0]))
         for x in range(6, 60, 5):
             h = rng.randint(2, 5)
-            draw.line([(x, oy + 31), (x + rng.choice((-1, 1)), oy + 31 - h)], fill=rgba((110, 116, 70)))
-        outline(image, (0, oy, 64, oy + 32))
+            lean = rng.choice((-1, 1))
+            draw.line([(x, 31), (x + lean, 31 - h)], fill=rgba((110, 116, 70)))
+            draw.point((x + lean, 31 - h), fill=rgba((150, 150, 90)))
+        outline(cell, (0, 0, 64, 32))
+        image.alpha_composite(cell, (0, frame * 32))
 
-    # A burned-out car, rusted through, windows gone, sitting on flat tires
-    oy = 64
-    rust, rust_dark, rust_lit = (156, 88, 56), (106, 58, 42), (192, 118, 76)
-    draw.polygon([(4, oy + 18), (12, oy + 14), (18, oy + 6), (44, oy + 6), (52, oy + 14), (60, oy + 16), (60, oy + 26), (4, oy + 26)], fill=rgba(rust))
-    draw.polygon([(18, oy + 6), (44, oy + 6), (48, oy + 12), (14, oy + 12)], fill=rgba(rust_lit))
-    draw.rectangle((4, oy + 22, 60, oy + 26), fill=rgba(rust_dark))
-    for x0, x1 in ((20, 30), (32, 44)):
-        draw.polygon([(x0, oy + 8), (x1, oy + 8), (x1 + 2, oy + 13), (x0 - 2, oy + 13)], fill=rgba((52, 44, 42)))
-    for x, y in ((10, 18), (26, 20), (40, 17), (54, 21)):
-        draw.point((x, oy + y), fill=rgba((60, 40, 34)))
-    draw.line([(6, oy + 16), (58, oy + 17)], fill=rgba(rust_dark))
-    for cx in (15, 49):
-        draw.ellipse((cx - 6, oy + 22, cx + 6, oy + 31), fill=rgba((44, 40, 40)))
-        draw.ellipse((cx - 2, oy + 25, cx + 2, oy + 28), fill=rgba((110, 104, 100)))
-    outline(image, (0, oy, 64, oy + 32))
+    # A pre-war car, rounded and finned, rusted through with its old paint flaking off,
+    # windows smashed, sitting on flat tires
+    cell = Image.new('RGBA', (64, 32), (0, 0, 0, 0))
+    rust = ((200, 124, 78), (160, 90, 58), (118, 62, 44), (80, 44, 34))
+    paint = (132, 170, 160)
+    tire = ((70, 64, 60), (50, 46, 44), (36, 32, 32), (26, 22, 22))
+    part(cell, lambda d: d.chord((14, 3, 48, 29), 180, 360, fill=255), rust)                         # cabin
+    part(cell, lambda d: (d.rounded_rectangle((2, 13, 62, 27), 6, fill=255),
+                          d.polygon([(2, 16), (3, 11), (14, 14)], fill=255)), rust)                     # body and fin
+    draw = ImageDraw.Draw(cell)
+    px = cell.load()
+    # Flaking paint over the rust
+    for y in range(4, 26):
+        for x in range(3, 62):
+            if px[x, y][3] and math.sin(x * 0.7 + y * 0.3) + math.sin(x * 0.23 - y * 0.9) > -0.3 and y < 22:
+                c = px[x, y][:3]
+                bright = sum(c) / sum(rust[1])
+                px[x, y] = rgba(tuple(min(255, int(v * bright)) for v in paint))
+    # Smashed windows, with glass teeth
+    for x0, x1 in ((19, 30), (33, 44)):
+        draw.polygon([(x0, 7), (x1, 7), (x1 + 2, 13), (x0 - 2, 13)], fill=rgba((40, 34, 34)))
+        draw.polygon([(x0, 7), (x0 + 3, 7), (x0 + 1, 10)], fill=rgba((170, 200, 200)))
+        draw.point((x1, 8), fill=rgba((170, 200, 200)))
+    draw.line([(31, 7), (32, 13)], fill=rgba(rust[2]))
+    # Chrome: a bumper, a trim line, a headlight and a tail light
+    draw.line([(4, 18), (60, 18)], fill=rgba((196, 196, 188)))
+    draw.line([(4, 19), (60, 19)], fill=rgba((120, 116, 110)))
+    draw.rectangle((58, 22, 63, 24), fill=rgba((170, 168, 160)))
+    draw.point((59, 22), fill=rgba((236, 236, 226)))
+    draw.ellipse((57, 14, 61, 18), fill=rgba((150, 148, 140)))
+    draw.point((58, 15), fill=rgba((240, 236, 210)))
+    draw.rectangle((2, 15, 3, 17), fill=rgba((170, 60, 50)))
+    # Rust holes
+    for x, y in ((12, 21), (26, 23), (41, 16), (50, 22), (34, 24)):
+        draw.point((x, y), fill=rgba((40, 26, 22)))
+        draw.point((x + 1, y), fill=rgba((40, 26, 22)))
+        draw.point((x, y - 1), fill=rgba(rust[0]))
+    # Wheel wells and flat tires
+    for cx in (14, 50):
+        draw.chord((cx - 8, 19, cx + 8, 35), 180, 360, fill=rgba((34, 26, 24)))
+        part(cell, lambda d, cx=cx: d.ellipse((cx - 6, 23, cx + 6, 33), fill=255), tire)
+        draw = ImageDraw.Draw(cell)
+        draw.ellipse((cx - 2, 25, cx + 2, 29), fill=rgba((140, 110, 86)))
+        draw.point((cx - 1, 26), fill=rgba((200, 170, 130)))
+    outline(cell, (0, 0, 64, 32))
+    image.alpha_composite(cell, (0, 64))
 
     image.save(os.path.join(IMG_OUT, 'cover_hd.png'))
 
@@ -1832,37 +1883,72 @@ FIRE_FRAMES = 6
 
 
 def draw_fire(image, oy, frame):
-    draw = ImageDraw.Draw(image)
-    cx, base = 32, oy + 56
+    cell = Image.new('RGBA', (FIRE_SIZE, FIRE_SIZE), (0, 0, 0, 0))
+    cx, base = 32, 54
     phase = frame / FIRE_FRAMES * math.pi * 2
 
-    # Crossed logs, glowing where they burn
-    for x0, y0, x1, y1 in ((14, base + 2, 46, base - 6), (18, base - 6, 50, base + 2)):
-        draw.line([(x0, y0), (x1, y1)], fill=rgba((96, 62, 40)), width=4)
-        draw.line([(x0, y0 - 1), (x1, y1 - 1)], fill=rgba((128, 86, 54)), width=1)
-    for x in range(24, 42, 3):
-        draw.point((x, base - 2 + (x % 2)), fill=rgba((255, 150, 60) if (x + frame) % 2 else (220, 80, 40)))
+    def part(shape, palette):
+        mask = Image.new('L', cell.size, 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(shade_part(mask, palette, False))
 
-    # Flames: layered tongues, swaying and changing height every frame
-    layers = ((36, 13, (214, 70, 36)), (27, 10, (246, 136, 48)), (18, 6, (255, 206, 90)), (9, 3, (255, 244, 200)))
-    for height, half, color in layers:
-        for tongue in range(3):
-            offset = (tongue - 1) * half * 0.55
-            sway = math.sin(phase + tongue * 2.1) * 2.5
-            tall = height * (0.8 + 0.25 * math.sin(phase * 1 + tongue * 1.7 + height))
-            tip = (cx + offset + sway, base - 4 - tall)
-            left = (cx + offset - half * 0.55, base - 4)
-            right = (cx + offset + half * 0.55, base - 4)
-            mid_l = (cx + offset - half * 0.45 + sway * 0.5, base - 4 - tall * 0.5)
-            mid_r = (cx + offset + half * 0.45 + sway * 0.5, base - 4 - tall * 0.5)
-            draw.polygon([left, mid_l, tip, mid_r, right], fill=rgba(color))
+    # A bed of embers
+    draw = ImageDraw.Draw(cell)
+    draw.ellipse((16, base - 5, 48, base + 3), fill=rgba((70, 34, 26)))
+    for i in range(22):
+        x, y = 18 + (i * 7) % 29, base - 3 + (i * 5) % 5
+        hot = (i + frame) % 3
+        draw.point((x, y), fill=rgba(((255, 190, 90), (236, 110, 44), (160, 54, 30))[hot]))
 
-    # A ring of stones around it all
-    for x, dy in ((10, 0), (18, 3), (28, 4), (38, 4), (48, 3), (55, 0)):
-        draw.ellipse((x - 5, base + dy - 4, x + 4, base + dy + 3), fill=rgba((126, 118, 112)))
-        draw.ellipse((x - 4, base + dy - 4, x + 1, base + dy - 1), fill=rgba((166, 156, 146)))
+    # Crossed logs: bark on top, charred and glowing where they burn
+    bark = ((150, 108, 70), (112, 76, 48), (82, 54, 36), (54, 36, 26))
+    for (x0, y0), (x1, y1) in (((13, base + 1), (44, base - 8)), ((51, base + 1), (20, base - 8))):
+        part(lambda d, x0=x0, y0=y0, x1=x1, y1=y1: limb(d, [(x0, y0), (x1, y1)], (3.2, 2.6)), bark)
+        draw = ImageDraw.Draw(cell)
+        draw.ellipse((x0 - 3, y0 - 3, x0 + 3, y0 + 3), fill=rgba((176, 136, 92)))            # cut end
+        draw.ellipse((x0 - 1, y0 - 1, x0 + 1, y0 + 1), fill=rgba((120, 84, 54)))
+        for t in (0.55, 0.7, 0.85):
+            x, y = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            draw.point((round(x), round(y)), fill=rgba((40, 28, 24)))
+            draw.point((round(x) + 1, round(y) - 1), fill=rgba((250, 140, 50) if (frame + int(t * 10)) % 2 else (200, 70, 36)))
 
-    outline(image, (0, oy, FIRE_SIZE, oy + FIRE_SIZE))
+    # A ring of stones, their tops warmed by the firelight
+    stone = ((214, 180, 150), (150, 140, 132), (112, 104, 100), (78, 72, 70))
+    for x, dy in ((9, -1), (17, 3), (27, 5), (37, 5), (47, 3), (55, -1)):
+        part(lambda d, x=x, dy=dy: d.ellipse((x - 5, base + dy - 4, x + 4, base + dy + 3), fill=255), stone)
+    outline(cell, (0, 0, FIRE_SIZE, FIRE_SIZE))
+
+    # The flames: a flickering field, hottest low in the middle, licking up in tongues.
+    # Drawn after the outline: fire has no dark edge.
+    flame = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+    fp = flame.load()
+    colors = ((255, 250, 214), (255, 216, 104), (250, 146, 52), (218, 72, 38))
+    for y in range(4, base):
+        h = base - 3 - y
+        for x in range(8, 56):
+            sway = math.sin(phase + h * 0.18) * h * 0.08
+            dx = x - cx - sway
+            top = 30 + 7 * math.sin(x * 0.42 + phase) + 4 * math.sin(x * 0.9 - phase * 2) + 3 * math.cos(x * 0.21 + phase * 3)
+            if h < 0 or h > top:
+                continue
+            width = 13 * (1 - h / (top + 6)) ** 0.8
+            heat = 1 - abs(dx) / max(width, 0.5) - 0.55 * h / top
+            heat += 0.12 * math.sin(x * 1.3 + y * 0.7 + phase * 2)
+            dither = BAYER4[(y % 4) * 4 + x % 4] / 16 * 0.14
+            for level, edge in enumerate((0.72, 0.5, 0.28, 0.06)):
+                if heat + dither > edge:
+                    fp[x, y] = rgba(colors[level])
+                    break
+    # Wisps breaking off the top, rising a little each frame
+    for i in range(3):
+        rise = (frame * 3 + i * 7) % 14
+        x = round(cx - 6 + i * 6 + math.sin(phase + i) * 2)
+        y = round(base - 36 - rise)
+        if 0 <= y < FIRE_SIZE - 1:
+            fp[x, y] = rgba(colors[2 if rise < 7 else 3])
+            fp[x, y + 1] = rgba(colors[3])
+    cell.alpha_composite(flame)
+    image.alpha_composite(cell, (0, oy))
 
 
 def make_fire():
