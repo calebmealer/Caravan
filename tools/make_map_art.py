@@ -1,9 +1,10 @@
 """
-Paints the overworld map of the route in the style of the classic Fallout world map: dark
-brown shaded relief under a faint survey grid, amber pictograms and ink, the NCR's
-border in green and the Legion's in red, and a frame of ruler ticks.
+Paints the land for the map of the route, like the Pip-Boy world map in Fallout 3 and
+New Vegas: a monochrome, satellite-like relief in the Pip-Boy's amber, bright ridges and dark
+valleys, dry lakes, farm fields, the roads in pale lines and every town as a cluster of
+little buildings. The game draws the markers, names and the caravan over it (web/js/map.js).
 
-    web/assets/img/map.png     the map, 400x150, drawn at twice that size in the game
+    web/assets/img/map.png     the land, 800x300 (twice the 400x150 the stops are placed on)
     web/data/map_route.js      where each stop sits on the map, and the road between them
                                as a line of points (the game moves the caravan along it)
 
@@ -27,7 +28,8 @@ IMG_OUT = os.path.join(ROOT, 'web', 'assets', 'img')
 DATA_OUT = os.path.join(ROOT, 'web', 'data')
 
 W, H = 400, 150                 # the whole map, parchment and all
-MARGIN = 8                      # the frame around the land
+MARGIN = 0                      # the land fills the whole map
+DETAIL = 2                      # the land is painted this many times finer than the map's grid
 BORDER_X = 248                  # California / Nevada
 
 # Every stop, in trail order: its name (as in trail.js), where it sits, and what's drawn there
@@ -144,26 +146,32 @@ def distance_to_road(x, y, road):
 
 # Mountain ranges as ridge lines: points and height
 RANGES = [
-    ([(12, 8), (20, 40), (14, 78), (20, 120)], 0.55),           # the coast ranges, west of Shady Sands
-    ([(96, 20), (110, 60), (100, 84)], 0.5),                    # the Tehachapis, between the farms and the ruins
-    ([(150, 70), (170, 60), (206, 54)], 0.42),                  # hills north of the Hub
-    ([(160, 136), (200, 132), (230, 128)], 0.4),
-    ([(236, 20), (246, 46), (256, 62)], 0.6),                   # the Clark Mountains, over the border
-    ([(300, 88), (316, 100), (320, 128)], 0.45),                # the McCulloughs
-    ([(318, 10), (326, 26), (340, 30)], 0.35),
-    ([(376, 70), (384, 100), (380, 130)], 0.5),                 # the River Mountains, east of Vegas
+    ([(12, 8), (20, 40), (14, 78), (20, 120), (14, 150)], 0.6),  # the coast ranges, west of Shady Sands
+    ([(96, 10), (110, 60), (100, 84)], 0.55),                   # the Tehachapis, between the farms and the ruins
+    ([(150, 70), (170, 60), (206, 54)], 0.45),                  # hills north of the Hub
+    ([(160, 146), (200, 142), (236, 140)], 0.42),
+    ([(236, 10), (246, 46), (256, 62)], 0.65),                  # the Clark Mountains, over the border
+    ([(300, 92), (316, 104), (320, 150)], 0.5),                 # the McCulloughs
+    ([(318, 4), (330, 22), (346, 26)], 0.45),                   # the Spring Mountains
+    ([(386, 60), (394, 100), (390, 150)], 0.5),                 # the River Mountains, over the Colorado
 ]
 
-LAKES = [((200, 80), 16, 5), ((274, 88), 10, 4), ((150, 132), 12, 3)]   # Soda Lake, Ivanpah, a salt flat
+LAKES = [((200, 82), 16, 5), ((274, 92), 10, 4), ((150, 138), 12, 3)]   # Soda Lake, Ivanpah, a salt flat
+RIVER = [(388, 0), (381, 30), (388, 58), (380, 92), (386, 120), (382, 150)]   # the Colorado
 
-# The classic Fallout map: dark brown relief, amber ink
-DARK = (30, 23, 16)
-RELIEF = [(44, 34, 24), (58, 45, 31), (74, 57, 39), (92, 71, 48), (112, 87, 59)]
-AMBER = (242, 176, 84)
-AMBER_DIM = (170, 122, 62)
-ROAD = (196, 164, 112)
-NCR_GREEN = (112, 164, 72)
-LEGION_RED = (178, 54, 40)
+# Old highways leading off the map
+SIDE_ROADS = [
+    [(46, 38), (30, 18), (6, 4)], [(46, 38), (70, 10), (88, 0)], [(130, 114), (126, 132), (120, 150)],
+    [(192, 102), (210, 128), (214, 150)], [(282, 114), (300, 128), (330, 150)], [(362, 32), (376, 20), (400, 12)],
+    [(282, 114), (318, 96), (350, 70), (362, 32)],             # Highway 95, Novac up to Vegas
+]
+
+# How big a cluster of buildings each stop is on the map
+TOWN_SIZE = {'farms': 16, 'ruins': 14, 'walls': 14, 'thermometer': 5, 'statues': 5, 'dinosaur': 7, 'coaster': 8,
+             'village': 5, 'quarry': 3, 'strip': 30}
+
+# Amber, from black to the brightest glow
+RAMP = [(0.0, (6, 4, 2)), (0.25, (58, 34, 10)), (0.5, (140, 88, 30)), (0.75, (214, 146, 58)), (1.0, (255, 214, 142))]
 
 
 def ridge_height(x, y):
@@ -178,209 +186,139 @@ def ridge_height(x, y):
     return height
 
 
-def mix(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def tint(value):
+    value = max(0.0, min(1.0, value))
+    for (a, ca), (b, cb) in zip(RAMP, RAMP[1:]):
+        if value <= b:
+            t = (value - a) / (b - a)
+            return tuple(int(ca[i] + (cb[i] - ca[i]) * t) for i in range(3))
+    return RAMP[-1][1]
 
 
-def heights(width, height, road):
-    base = fractal(width, height, 3)
-    rugged = fractal(width, height, 13, cells=(9, 5, 3), weights=(0.5, 0.3, 0.2))
-    out = [[0.0] * width for _ in range(height)]
-    for y in range(height):
-        for x in range(width):
-            h = base[y][x] * 0.4 + ridge_height(x, y) * (0.55 + 0.9 * rugged[y][x])
-            d = distance_to_road(x, y, road)
+def road_distance(road):
+    """How far each point of the map's grid is from the road."""
+    return [[distance_to_road(x, y, road) for x in range(W)] for y in range(H)]
+
+
+def heights(road):
+    w, h = W * DETAIL, H * DETAIL
+    base = fractal(w, h, 3, cells=(80, 36, 16, 8), weights=(0.5, 0.28, 0.15, 0.07))
+    rugged = fractal(w, h, 13, cells=(18, 9, 5, 3), weights=(0.4, 0.3, 0.2, 0.1))
+    crests = fractal(w, h, 29, cells=(12, 6, 3), weights=(0.5, 0.3, 0.2))
+    near = road_distance(road)
+    ridges = [[ridge_height(x, y) for x in range(W)] for y in range(H)]
+    out = [[0.0] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            gx, gy = min(x // DETAIL, W - 1), min(y // DETAIL, H - 1)
+            ridge = ridges[gy][gx]
+            crest = 1 - abs(crests[y][x] * 2 - 1)                     # sharp crests and gullies
+            v = base[y][x] * 0.35 + ridge * (0.4 + 0.9 * rugged[y][x]) + ridge * crest * 0.45 + crest * 0.04
+            d = near[gy][gx]
             if d < 10:
-                h *= 0.55 + 0.45 * d / 10                    # the road keeps to the valleys
-            out[y][x] = h
+                v *= 0.55 + 0.45 * d / 10                    # the road keeps to the valleys
+            out[y][x] = v
     return out
 
 
-def paint_relief(width, height, h):
-    """Shaded relief in a few browns, lit from the northwest, like an old survey map."""
-    land = Image.new('RGBA', (width, height))
-    px = land.load()
-    for y in range(height):
-        for x in range(width):
-            level = min(h[y][x] / 0.7, 1) * 2.2
-            if 0 < x < width - 1 and 0 < y < height - 1:
-                level += max(-1.6, min(1.8, (h[y - 1][x - 1] - h[y + 1][x + 1]) * -26))
-            level += (BAYER4[(y % 4) * 4 + x % 4] / 16 - 0.5) * 0.45
-            px[x, y] = RELIEF[max(0, min(len(RELIEF) - 1, round(level + 1)))] + (255,)
-    return land
+def paint_relief(h):
+    """Brightness from the land's height and the light on its slopes, with a fine grain of
+    washes and gullies, like the Pip-Boy's satellite relief."""
+    w, hh = W * DETAIL, H * DETAIL
+    grain = fractal(w, hh, 41, cells=(6, 3, 2), weights=(0.5, 0.3, 0.2))
+    light = [[0.0] * w for _ in range(hh)]
+    for y in range(hh):
+        for x in range(w):
+            v = 0.1 + h[y][x] * 0.6
+            if 0 < x < w - 1 and 0 < y < hh - 1:
+                v += max(-0.32, min(0.4, (h[y - 1][x - 1] - h[y + 1][x + 1]) * -11))
+            v += (grain[y][x] - 0.5) * 0.14
+            light[y][x] = max(0.0, v) ** 1.25                            # deep valleys, bright crests
+    return light
 
 
-def line(draw, points, color, width=1, dash=None):
-    if dash is None:
-        draw.line(points, fill=color, width=width)
-        return
-    on, off = dash
-    travelled = 0.0
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        length = math.hypot(x1 - x0, y1 - y0)
-        steps = max(int(length), 1)
-        for s in range(steps):
-            if (travelled + s) % (on + off) < on:
-                t = s / steps
-                draw.point((round(x0 + (x1 - x0) * t), round(y0 + (y1 - y0) * t)), fill=color)
-        travelled += steps
+def paint_marks(light):
+    """The things on the land, painted into the brightness: dry lakes, the river, fields,
+    roads and towns."""
+    w, hh = W * DETAIL, H * DETAIL
+    canvas = Image.new('L', (w, hh))
+    canvas.putdata([int(max(0, min(1, v)) * 255) for row in light for v in row])
+    draw = ImageDraw.Draw(canvas)
+    d = DETAIL
+    rng = random.Random(8)
 
+    def scaled(points):
+        return [(x * d, y * d) for x, y in points]
 
-def paint_map_marks(land, road):
-    draw = ImageDraw.Draw(land)
-    lw, lh = land.size
-
-    # A faint survey grid
-    grid = mix(RELIEF[1], AMBER, 0.14)
-    for x in range(0, lw, 24):
-        line(draw, [(x, 0), (x, lh)], grid, dash=(1, 1))
-    for y in range(0, lh, 24):
-        line(draw, [(0, y), (lw, y)], grid, dash=(1, 1))
-
-    # Dry lakes: dark flats ringed in faint ink
+    # Dry lakes: flat and pale, a darker rim
     for (cx, cy), rx, ry in LAKES:
-        draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=DARK, outline=mix(DARK, AMBER, 0.35))
+        draw.ellipse(((cx - rx - 1) * d, (cy - ry - 1) * d, (cx + rx + 1) * d, (cy + ry + 1) * d), fill=70)
+        draw.ellipse(((cx - rx) * d, (cy - ry) * d, (cx + rx) * d, (cy + ry) * d), fill=150)
+        for _ in range(rx * 2):
+            x, y = cx + rng.uniform(-rx + 2, rx - 2), cy + rng.uniform(-ry + 1, ry - 1)
+            draw.line([(x * d, y * d), ((x + rng.choice((-1.5, 1.5))) * d, (y + 0.6) * d)], fill=128)
 
-    # The Colorado, winding down the far east
-    river = [(378, 0), (372, 30), (378, 58), (370, 90), (376, 118), (372, lh)]
-    line(draw, river, (112, 120, 110), width=2)
+    # The Colorado: dark water between pale banks
+    draw.line(scaled(RIVER), fill=110, width=4)
+    draw.line(scaled(RIVER), fill=12, width=2)
 
-    # Old highways leading off the map, faint
-    for path in ([(46, 38), (30, 18), (10, 4)], [(130, 114), (126, 130), (120, lh)], [(46, 38), (70, 10), (88, 0)],
-                 [(282, 114), (300, 126), (330, lh)], [(362, 32), (376, 20), (lw, 12)], [(192, 102), (210, 128), (214, lh)]):
-        line(draw, path, mix(RELIEF[2], ROAD, 0.45), dash=(2, 1))
+    # NCR farmland round Shady Sands: a patchwork of fields
+    for fx in range(24, 76, 5):
+        for fy in range(20, 64, 4):
+            if math.hypot(fx - 46, fy - 40) > 19 or rng.random() < 0.35:
+                continue
+            tone = rng.choice((110, 125, 140, 155))
+            draw.rectangle((fx * d, fy * d, (fx + 4) * d, (fy + 3) * d), fill=tone)
+            for row in range(fy * d, (fy + 3) * d, 2):
+                draw.line([(fx * d, row), ((fx + 4) * d, row)], fill=tone - 16)
 
-    # Borders: the NCR's, green, round California and its Mojave outposts; the Legion's,
-    # red, across the river
-    ncr = [(214, 0), (226, 22), (232, 60), (256, 96), (300, 108), (340, 104), (356, 80), (368, 50), (366, 0)]
-    line(draw, ncr, NCR_GREEN, dash=(3, 2))
-    legion = [(lw - 4, 0), (lw - 6, 40), (lw - 3, 80), (lw - 5, lh)]
-    line(draw, legion, LEGION_RED, dash=(3, 2))
+    # Side roads, faint; Interstate 15, pale and clear
+    for path in SIDE_ROADS:
+        draw.line(scaled(path), fill=150, width=1)
+    road, _ = route()
+    draw.line(scaled(road), fill=40, width=4)
+    draw.line(scaled(road), fill=222, width=2)
 
-    # The state line
-    line(draw, [(BORDER_X, 0), (BORDER_X, lh)], mix(RELIEF[2], AMBER, 0.3), dash=(1, 3))
-
-    # Interstate 15, in pale ink
-    for (x0, y0), (x1, y1) in zip(road, road[1:]):
-        draw.line([(x0, y0), (x1, y1)], fill=ROAD, width=1)
-
-
-def glyph(draw, points, fill=AMBER):
-    draw.polygon(points, fill=fill)
-
-
-def paint_icons(land):
-    """An amber pictogram at every stop, in the old map's style."""
-    draw = ImageDraw.Draw(land)
-    a = AMBER
+    # Every town a cluster of little buildings, bright roofs and dark shadows
     for name, (x, y), kind in STOPS:
-        x, y = x, y - 6                                     # icons sit just above the road
-        if kind == 'farms':
-            # A walled town: houses and a water tower
-            draw.rectangle((x - 6, y - 1, x + 5, y + 2), fill=a)
-            for dx in (-5, -1, 3):
-                glyph(draw, [(dx + x - 1, y - 1), (dx + x + 1, y - 3), (dx + x + 3, y - 1)])
-            draw.rectangle((x + 5, y - 6, x + 7, y - 4), fill=a)
-            draw.line([(x + 6, y - 4), (x + 6, y + 2)], fill=a)
-        elif kind == 'ruins':
-            for dx, top in ((-5, -3), (-2, -6), (1, -4), (4, -2)):
-                draw.rectangle((x + dx, y + top, x + dx + 1, y + 2), fill=a)
-            draw.point((x - 1, y - 7), fill=a)
-        elif kind == 'walls':
-            draw.rectangle((x - 6, y - 3, x + 6, y + 2), outline=a)
-            draw.rectangle((x - 3, y - 1, x + 3, y + 2), fill=a)
-            draw.rectangle((x - 1, y - 7, x + 1, y - 3), fill=a)
-        elif kind == 'thermometer':
-            draw.rectangle((x, y - 7, x + 1, y + 1), fill=a)
-            draw.ellipse((x - 1, y, x + 2, y + 3), fill=a)
-            draw.rectangle((x - 5, y - 1, x - 2, y + 2), fill=a)
-        elif kind == 'statues':
-            for dx in (-4, 3):
-                draw.rectangle((x + dx, y - 5, x + dx + 1, y + 2), fill=a)
-                draw.point((x + dx, y - 6), fill=a)
-                draw.point((x + dx + 1, y - 6), fill=a)
-            draw.line([(x - 2, y - 3), (x + 2, y - 3)], fill=a)
-        elif kind == 'dinosaur':
-            glyph(draw, [(x - 5, y + 2), (x - 2, y - 2), (x + 1, y - 3), (x + 3, y - 7), (x + 5, y - 7), (x + 4, y - 4),
-                         (x + 3, y + 2), (x + 1, y + 2), (x + 1, y), (x - 2, y + 2)])
-        elif kind == 'coaster':
-            draw.arc((x - 5, y - 6, x + 1, y), 180, 360, fill=a)
-            draw.arc((x, y - 4, x + 6, y + 2), 180, 360, fill=a)
-            draw.rectangle((x - 6, y + 1, x + 6, y + 2), fill=a)
-        elif kind == 'village':
-            glyph(draw, [(x - 4, y - 1), (x, y - 5), (x + 4, y - 1)])
-            draw.rectangle((x - 3, y - 1, x + 3, y + 2), fill=a)
-            draw.point((x, y + 1), fill=DARK)
-        elif kind == 'quarry':
-            draw.line([(x - 4, y + 2), (x + 3, y - 5)], fill=a)
-            draw.arc((x - 2, y - 7, x + 6, y - 1), 200, 340, fill=a)
-            draw.line([(x - 4, y + 2), (x + 3, y - 5)], fill=a, width=2)
-        elif kind == 'strip':
-            # The Strip's skyline, the Lucky 38 over everything
-            for dx, top in ((-7, -3), (-4, -5), (2, -4), (5, -2)):
-                draw.rectangle((x + dx, y + top, x + dx + 1, y + 2), fill=a)
-            draw.rectangle((x - 1, y - 9, x + 1, y + 2), fill=a)
-            draw.ellipse((x - 2, y - 12, x + 2, y - 8), fill=a)
-            draw.point((x, y - 13), fill=a)
-
-
-def paint_emblems(land):
-    """The factions' emblems: the NCR's two-headed bear, and the Legion's bull."""
-    draw = ImageDraw.Draw(land)
-    # The bear, walking left, two heads, in the NCR's box
-    bx, by = 150, 20
-    glyph(draw, [(bx - 6, by + 3), (bx - 5, by - 1), (bx - 2, by - 3), (bx + 4, by - 3), (bx + 6, by), (bx + 6, by + 3),
-                 (bx + 4, by + 3), (bx + 4, by + 1), (bx - 3, by + 1), (bx - 3, by + 3)], fill=AMBER_DIM)
-    draw.ellipse((bx - 9, by - 3, bx - 5, by + 1), fill=AMBER_DIM)
-    draw.ellipse((bx - 8, by - 5, bx - 4, by - 1), fill=AMBER_DIM)
-    # The bull, over the river
-    ux, uy = 358, 128
-    glyph(draw, [(ux - 5, uy + 3), (ux - 4, uy - 1), (ux + 3, uy - 2), (ux + 5, uy - 4), (ux + 6, uy), (ux + 4, uy + 3),
-                 (ux + 3, uy + 1), (ux - 3, uy + 1)], fill=mix(LEGION_RED, AMBER, 0.3))
-    draw.line([(ux + 4, uy - 4), (ux + 3, uy - 6)], fill=mix(LEGION_RED, AMBER, 0.3))
-    draw.line([(ux + 6, uy - 4), (ux + 7, uy - 6)], fill=mix(LEGION_RED, AMBER, 0.3))
-
-
-# ---- The frame --------------------------------------------------------------------------------
-
-def frame(land):
-    """The land in a dark frame with ruler ticks down every side, like the old map."""
-    sheet = Image.new('RGBA', (W, H), DARK + (255,))
-    sheet.alpha_composite(land, (MARGIN, MARGIN))
-    draw = ImageDraw.Draw(sheet)
-    draw.rectangle((MARGIN - 1, MARGIN - 1, W - MARGIN, H - MARGIN), outline=AMBER_DIM)
-    # Long dashes along the top and bottom, short ticks down the sides
-    for x in range(2, W - 2, 12):
-        draw.rectangle((x, 2, x + 6, 4), fill=AMBER)
-        draw.rectangle((x, H - 5, x + 6, H - 3), fill=AMBER)
-    for y in range(MARGIN, H - MARGIN, 5):
-        long = (y - MARGIN) % 25 == 0
-        draw.line([(2, y), (4 + (2 if long else 0), y)], fill=AMBER if long else AMBER_DIM)
-        draw.line([(W - 3 - (2 if long else 0), y), (W - 3, y)], fill=AMBER if long else AMBER_DIM)
-    return sheet
+        count = TOWN_SIZE[kind]
+        spread = 3 + count ** 0.5 * 1.6
+        for _ in range(count):
+            bx = x + rng.gauss(0, spread / 2)
+            by = y + rng.gauss(0, spread / 2.6) - 2
+            bw, bh = rng.choice(((2, 2), (3, 2), (2, 3), (4, 3))) if kind != 'ruins' else (2, 2)
+            box = (bx * d, by * d, (bx + bw) * d - 1, (by + bh) * d - 1)
+            draw.rectangle((box[0] + 1, box[1] + 2, box[2] + 1, box[3] + 2), fill=20)        # shadow
+            draw.rectangle(box, fill=235 if kind != 'ruins' else 160)
+        if kind == 'strip':
+            # The Lucky 38 stands over everything
+            draw.rectangle(((x - 1) * d, (y - 12) * d, (x + 1) * d, (y + 1) * d), fill=250)
+            draw.ellipse(((x - 2.5) * d, (y - 15) * d, (x + 2.5) * d, (y - 10) * d), fill=255)
+    return canvas
 
 
 def main():
     road, stop_index = route()
-    lw, lh = W - 2 * MARGIN, H - 2 * MARGIN
-    h = heights(lw, lh, road)
-    land = paint_relief(lw, lh, h)
-    paint_map_marks(land, road)
-    paint_emblems(land)
-    paint_icons(land)
-    sheet = frame(land)
-    sheet.save(os.path.join(IMG_OUT, 'map.png'))
+    h = heights(road)
+    light = paint_relief(h)
+    canvas = paint_marks(light)
 
-    # Where things are on the map, for the game (the land sits MARGIN in from the edge)
+    # Tint it amber, in a limited number of steps, like a phosphor screen
+    ramp = [tint(i / 255) for i in range(256)]
+    image = Image.new('RGBA', canvas.size)
+    image.putdata([ramp[(v // 12) * 12] + (255,) for v in canvas.get_flattened_data()])
+    image.save(os.path.join(IMG_OUT, 'map.png'))
+
+    # Where things are on the map, for the game
     data = {
         'width': W, 'height': H,
         'road': [[round(x + MARGIN, 1), round(y + MARGIN, 1)] for x, y in road],
-        'stops': [{'name': name, 'x': x + MARGIN, 'y': y + MARGIN, 'road': index, 'label': LABELS.get(name, 'above')}
-                  for (name, (x, y), _), index in zip(STOPS, stop_index)],
+        'stops': [{'name': name, 'x': x + MARGIN, 'y': y + MARGIN, 'road': index, 'label': LABELS.get(name, 'above'), 'icon': kind}
+                  for (name, (x, y), kind), index in zip(STOPS, stop_index)],
         'regions': [
-            {'name': 'NEW CALIFORNIA REPUBLIC', 'x': 150 + MARGIN, 'y': 32 + MARGIN, 'box': True},
-            {'name': 'MOJAVE', 'x': 272 + MARGIN, 'y': 12 + MARGIN},
-            {'name': "CAESAR'S LEGION", 'x': 290 + MARGIN, 'y': 132 + MARGIN, 'color': 'legion'},
+            {'name': 'NEW CALIFORNIA', 'x': 150, 'y': 22},
+            {'name': 'MOJAVE WASTELAND', 'x': 296, 'y': 142},
+            {'name': 'LEGION', 'x': 394, 'y': 40, 'vertical': True},
         ],
     }
     with open(os.path.join(DATA_OUT, 'map_route.js'), 'w') as out:

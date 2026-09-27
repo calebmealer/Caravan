@@ -98,9 +98,11 @@ export const menuMap = "Look at the map";
 export const mapHeading = "The Long 15";
 export const mapWhere = "Mile {miles} of {total} · Next stop: {name}, {n} mi";
 export const mapWhereAt = "Mile {miles} of {total} · {name}";
-export const mapKeyTrail = "Your trail";
-export const mapKeyAhead = "The road ahead";
-export const mapKeyNext = "Next stop";
+export const mapTown = "Town · trade, repairs, a doctor";
+export const mapSight = "Sight";
+export const mapAhead = "{n} mi ahead";
+export const mapHere = "You are here";
+export const mapBehind = "Visited";
 export const currently = "Currently: ";
 export const travelingHint = "Tap to stop";
 
