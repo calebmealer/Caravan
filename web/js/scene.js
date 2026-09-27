@@ -1020,8 +1020,23 @@ export class Scene {
     }
 
     // Draws a caravan sprite and remembers where it is, so its rim can catch the light
-    drawLit(context, name, width, height, frame, x, y, flip = false) {
-        drawFrameHD(context, name, width, height, frame, x, y, flip);
+    // `shade` darkens it a little, for things further back
+    drawLit(context, name, width, height, frame, x, y, flip = false, shade = 0) {
+        if (shade > 0 && images[name]?.complete) {
+            if (!this.shadeCanvas) this.shadeCanvas = document.createElement('canvas');
+            const off = this.shadeCanvas;
+            off.width = width;
+            off.height = height;
+            const c = off.getContext('2d');
+            c.imageSmoothingEnabled = false;
+            c.drawImage(images[name], 0, frame * height, width, height, 0, 0, width, height);
+            c.globalCompositeOperation = 'source-atop';
+            c.fillStyle = `rgba(52, 40, 46, ${shade})`;
+            c.fillRect(0, 0, width, height);
+            drawFrameHD(context, off, width, height, 0, x, y, flip);
+        } else {
+            drawFrameHD(context, name, width, height, frame, x, y, flip);
+        }
         this.rims.push({ name, width, height, frame, x, y, flip });
     }
 
@@ -1149,14 +1164,16 @@ export class Scene {
             // Standing about, now and then one flicks its tail and dips a head
             if (pose === 5 && cycle(this.time * 2 + beast.index * 3, 7) === 0) pose = 7;
             const hide = state.hides[beast.index] ?? 0;
-            this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, hide * BRAHMIN_POSES + pose, beast.x, beast.y);
+            // The one walking behind the others is a little darker, further back
+            const back = beast.y < 122 ? 0.2 : 0;
+            this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, hide * BRAHMIN_POSES + pose, beast.x, beast.y, false, back);
             // Its load, in the same pose, on top
             const load = state.loads[beast.index] ?? 0;
             if (load === LOAD_WITH_LANTERN) {
                 const sway = pose < 4 ? [0, 0.5, 0, -0.5][pose] : 0;
                 this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5) + sway, y: beast.y + (pose === 6 ? 8.5 : 3.5) + (pose === 1 || pose === 3 ? 0.5 : 0) });
             }
-            this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * BRAHMIN_POSES + pose, beast.x, beast.y);
+            this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * BRAHMIN_POSES + pose, beast.x, beast.y, false, back);
 
             // Hitched up: a leather trace along its flank, from the collar back to the hip,
             // and a short chain from there to the brahmin or wagon behind

@@ -45,10 +45,11 @@ export function drawFrame(context, name, width, height, frame, x, y, flip = fals
 
 // Draws a frame from a sheet drawn at the finer resolution: the frame is
 // width x height in the picture and fills half that in the layout.
+// `name` can also be a canvas, for a sprite that's been prepared first
 export function drawFrameHD(context, name, width, height, frame, x, y, flip = false) {
-    const image = images[name];
+    const image = typeof name === 'string' ? images[name] : name;
 
-    if (!image || !image.complete) return;
+    if (!image || image.complete === false) return;
 
     x = Math.round(x * 2) / 2;
     y = Math.round(y * 2) / 2;
