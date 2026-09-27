@@ -4,7 +4,7 @@ const IMAGES = [
     'bg_mid_california', 'bg_mid_mojave', 'bg_near_california', 'bg_near_mojave', 'bg_front', 'framing', 'dust', 'landmarks',
     'star', 'clouds_big', 'bg_ridge', 'bg_far_mojave', 'bg_far_california', 'spark', 'portraits_large', 'hud_icons', 'vault_gear', 'logo',
     'crew_hd', 'wagon_hd', 'brahmin_hd',
-    'crew_hd_rim_l', 'crew_hd_rim_r', 'wagon_hd_rim_l', 'wagon_hd_rim_r', 'brahmin_hd_rim_l', 'brahmin_hd_rim_r', 'brahmin_loads_hd', 'brahmin_loads_hd_rim_l', 'brahmin_loads_hd_rim_r', 'fire_hd', 'enemies_hd', 'cover_hd', 'creatures_hd', 'specials_hd', 'deathclaw_hd', 'deathclaw_hd_lights', 'mrhandy_hd', 'mrhandy_hd_lights', 'sun_moon_hd', 'banner_icons_hd', 'marks_hd',
+    'crew_hd_rim_l', 'crew_hd_rim_r', 'wagon_hd_rim_l', 'wagon_hd_rim_r', 'wagon_glow', 'brahmin_hd_rim_l', 'brahmin_hd_rim_r', 'brahmin_loads_hd', 'brahmin_loads_hd_rim_l', 'brahmin_loads_hd_rim_r', 'fire_hd', 'enemies_hd', 'cover_hd', 'creatures_hd', 'specials_hd', 'deathclaw_hd', 'deathclaw_hd_lights', 'mrhandy_hd', 'mrhandy_hd_lights', 'sun_moon_hd', 'banner_icons_hd', 'marks_hd',
     'bg_far_vegas', 'bg_mid_vegas', 'vegas_skyline', 'vegas_skyline_lights', 'welcome_sign', 'welcome_sign_lights',
     'landmark_outpost', 'landmark_baker', 'landmark_baker_lights', 'landmark_primm', 'landmark_primm_lights',
     'landmark_necropolis', 'landmark_necropolis_lights',

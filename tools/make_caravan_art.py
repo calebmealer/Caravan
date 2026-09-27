@@ -774,6 +774,42 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     image.alpha_composite(cell, (0, oy))
 
 
+def make_wagon_glow():
+    """The light of a lantern inside the wagon showing through its canvas at night: warm,
+    brightest low in the middle, fading toward the edges of the bonnet."""
+    glow = Image.new('RGBA', (WAGON_W, WAGON_H), (0, 0, 0, 0))
+    px = glow.load()
+    seams = [36, 56, 76, 96, 117]
+    for x in range(30, 128):
+        for y in range(4, 44):
+            # Inside the bonnet, roughly: between the back end and the front opening
+            if x < 33 and (y < 10 or y > 40):
+                continue
+            dx, dy = (x - 80) / 48, (y - 30) / 22
+            d = dx * dx + dy * dy
+            if d > 1:
+                continue
+            strength = (1 - d) ** 1.5
+            if any(abs(x - h) <= 0 for h in seams):
+                strength *= 0.45                      # the hoops cast faint lines
+            px[x, y] = (255, int(170 + 40 * strength), int(90 + 50 * strength), int(255 * strength))
+    # Paint and patches block the light: the bear and star stand out dark against it, and
+    # so do the patches of heavier cloth and the spare wheel strapped to the side
+    paint = Image.new('RGBA', (WAGON_W, WAGON_H), (0, 0, 0, 0))
+    draw_ncr_bear(paint, 50, 7, random.Random(1), 0)
+    ppx = paint.load()
+    for y in range(WAGON_H):
+        for x in range(WAGON_W):
+            blocked = ppx[x, y][3] > 0
+            blocked |= (x - 46) ** 2 + (y - 32) ** 2 <= 100                            # the spare wheel
+            blocked |= any(x0 <= x <= x0 + w and y0 <= y <= y0 + h
+                           for x0, y0, w, h in ((108, 24, 7, 8), (40, 10, 8, 7), (107, 9, 6, 6)))
+            blocked |= x > 115                                                        # the open front
+            if blocked and px[x, y][3]:
+                px[x, y] = px[x, y][:3] + (int(px[x, y][3] * 0.12),)
+    glow.save(os.path.join(IMG_OUT, 'wagon_glow.png'))
+
+
 def make_wagon():
     """Frames: for each wear (clean, worn, battered), for each swing of the lantern and
     pots, the 4 wheel positions; then the 3 wears parked at camp, unhitched."""
@@ -787,6 +823,7 @@ def make_wagon():
     # Then one more for each wear, parked at camp with the tongue down
     for wear in range(WAGON_WEARS):
         draw_wagon(image, (count + wear) * WAGON_H, 0, wear, 0, unhitched=True)
+    make_wagon_glow()
     image.save(os.path.join(IMG_OUT, 'wagon_hd.png'))
 
 
@@ -1004,7 +1041,7 @@ BRAHMIN_LOADS = ('barrels', 'crates', 'hay', 'sacks', 'mixed')
 ROPE = (164, 130, 88)
 
 
-def draw_pack(cell, load):
+def draw_pack(cell, load, sway=0):
     """What a brahmin carries: a saddle pad, a blanket, and a load lashed on top."""
     draw = ImageDraw.Draw(cell)
     # Blankets in colors that stand off the brahmin's red hide
@@ -1086,10 +1123,11 @@ def draw_pack(cell, load):
         draw.line([(16, 12), (50, 12)], fill=rgba(ROPE))
         # A pole lashed on, with a lantern hanging off the end
         draw.line([(40, 15), (16, 1)], fill=rgba((110, 78, 48)), width=2)
-        draw.line([(15, 1), (15, 4)], fill=rgba((60, 58, 56)))
-        draw.rectangle((13, 4, 17, 10), fill=rgba((70, 66, 62)))
-        draw.rectangle((14, 5, 16, 9), fill=rgba((255, 214, 110)))
-        draw.point((15, 6), fill=rgba((255, 248, 210)))
+        lx = 15 + sway
+        draw.line([(15, 1), (lx, 4)], fill=rgba((60, 58, 56)))
+        draw.rectangle((lx - 2, 4, lx + 2, 10), fill=rgba((70, 66, 62)))
+        draw.rectangle((lx - 1, 5, lx + 1, 9), fill=rgba((255, 214, 110)))
+        draw.point((lx, 6), fill=rgba((255, 248, 210)))
     elif load == 'mixed':
         crate(17, 5, 29, 15, (150, 110, 70))
         barrel(40, 8, 6)
@@ -1101,8 +1139,9 @@ def draw_pack(cell, load):
         for x in (25, 38):
             draw.line([(x, 0), (x, 5)], fill=rgba(ROPE))
         # A tin cup and a canteen hanging off the side
-        draw.ellipse((47, 16, 51, 21), fill=rgba((90, 110, 90)))
-        draw.point((48, 17), fill=rgba((150, 170, 140)))
+        draw.line([(49, 14), (49 + sway, 16)], fill=rgba((80, 60, 40)))
+        draw.ellipse((47 + sway, 16, 51 + sway, 21), fill=rgba((90, 110, 90)))
+        draw.point((48 + sway, 17), fill=rgba((150, 170, 140)))
 
 
 def make_brahmin_loads():
@@ -1111,7 +1150,7 @@ def make_brahmin_loads():
     for n, load in enumerate(BRAHMIN_LOADS):
         for frame in range(BRAHMIN_FRAMES):
             cell = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H), (0, 0, 0, 0))
-            draw_pack(cell, load)
+            draw_pack(cell, load, (0, 1, 0, -1)[frame] if frame < 4 else 0)
             if frame == 4:
                 # Grazing, the brahmin is drawn 2 pixels further back
                 shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))

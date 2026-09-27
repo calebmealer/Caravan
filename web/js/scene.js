@@ -1001,6 +1001,11 @@ export class Scene {
         if (glow < 0.08 || !this.lanterns) return;
 
         context.globalCompositeOperation = 'lighter';
+        if (this.wagonGlow && images.wagon_glow?.complete) {
+            context.globalAlpha = 0.32 * glow;
+            drawFrameHD(context, 'wagon_glow', 144, 80, 0, this.wagonGlow.x, this.wagonGlow.y);
+            context.globalAlpha = 1;
+        }
         for (const lamp of this.lanterns) {
             const halo = context.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 16);
             halo.addColorStop(0, `rgba(255, 190, 110, ${0.42 * glow})`);
@@ -1130,6 +1135,8 @@ export class Scene {
         // Lanterns, for their glow at night: the wagon's (swinging with the frame) and any
         // hanging off a brahmin's load
         this.lanterns = [{ x: wagon.x + 63 + [0, 0.5, 0, -0.5][swing], y: wagon.y + 9.5 + rock }];
+        // At camp, a lamp lit inside the wagon glows through the canvas
+        this.wagonGlow = this.camp ? { x: wagon.x, y: wagon.y } : null;
 
         // Brahmin farther back are drawn first
         const drawBrahmin = (beast) => {
@@ -1143,7 +1150,10 @@ export class Scene {
             this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, hide * BRAHMIN_POSES + pose, beast.x, beast.y);
             // Its load, in the same pose, on top
             const load = state.loads[beast.index] ?? 0;
-            if (load === LOAD_WITH_LANTERN) this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5), y: beast.y + (pose === 6 ? 8.5 : 3.5) });
+            if (load === LOAD_WITH_LANTERN) {
+                const sway = pose < 4 ? [0, 0.5, 0, -0.5][pose] : 0;
+                this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5) + sway, y: beast.y + (pose === 6 ? 8.5 : 3.5) + (pose === 1 || pose === 3 ? 0.5 : 0) });
+            }
             this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * BRAHMIN_POSES + pose, beast.x, beast.y);
 
             // Hitched up: a leather trace along its flank, from the collar back to the hip,
