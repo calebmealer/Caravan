@@ -5,6 +5,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
+    brahmin_loads_hd.png  the same 6 frames for each load a brahmin can carry, drawn on top:
+                    barrels, crates, hay, sacks (with a lantern on a pole), mixed
     deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
                     deathclaw_hd_lights.png, its eyes, which glow at night)
     mrhandy_hd.png  88x88 frames: hovering, attacking, broken, serving (and
@@ -629,35 +631,6 @@ def draw_brahmin(image, oy, pose, step=0):
     # The far head, behind and a little higher
     profile_head(far_head[0], far_head[1], BRAHMIN_FAR, True)
 
-    # The pack: a padded saddle frame, a green blanket draped over it, two yellow barrels roped on
-    draw.rounded_rectangle((15, 20, 51, 31), 4, fill=rgba((164, 160, 150)))          # the fleece pad
-    for x in range(16, 51, 2):
-        draw.point((x, 29 + (x % 3 == 0)), fill=rgba((206, 202, 190)))
-        draw.point((x + 1, 30), fill=rgba((120, 116, 110)))
-    blanket = [(18, 14), (48, 14), (51, 18), (50, 27), (46, 29), (40, 27), (33, 29), (26, 27), (20, 29), (16, 27), (15, 18)]
-    draw.polygon(blanket, fill=rgba((98, 112, 70)))
-    draw.line([(18, 14), (48, 14)], fill=rgba((134, 148, 98)))
-    draw.line([(16, 17), (16, 26)], fill=rgba((122, 136, 88)))
-    for x0, x1 in ((24, 26), (33, 33), (42, 40)):                                          # folds
-        draw.line([(x0, 18), (x1, 27)], fill=rgba((72, 82, 52)))
-        draw.line([(x0 + 1, 18), (x1 + 1, 26)], fill=rgba((118, 132, 86)))
-    draw.line([(20, 30), (20, 40)], fill=rgba((96, 64, 42)), width=2)                      # belly straps
-    draw.line([(46, 30), (46, 40)], fill=rgba((96, 64, 42)), width=2)
-    barrel = ((232, 212, 128), (204, 174, 76), (172, 140, 56), (136, 106, 42), (98, 76, 32))
-    for bx in (25, 41):
-        # A barrel lying across the back: its flat round end faces us, its side shows behind
-        draw.rectangle((bx - 1, 1, bx + 8, 14), fill=rgba(barrel[3]))                      # the side
-        draw.line([(bx + 3, 1), (bx + 3, 14)], fill=rgba(barrel[4]))                       # a hoop
-        draw.ellipse((bx - 7, 1, bx + 7, 15), fill=rgba(barrel[2]))                        # the end
-        draw.ellipse((bx - 6, 2, bx + 5, 13), fill=rgba(barrel[1]))
-        draw.arc((bx - 6, 2, bx + 5, 13), 150, 260, fill=rgba(barrel[0]))                  # light on the rim
-        draw.arc((bx - 7, 1, bx + 7, 15), 330, 80, fill=rgba(barrel[4]))
-        draw.ellipse((bx - 2, 6, bx + 1, 9), fill=rgba(barrel[3]))                         # the bung
-        draw.point((bx - 1, 7), fill=rgba(barrel[0]))
-    # Rope lashed over the barrels and down to the frame
-    draw.line([(17, 14), (27, 1), (37, 1), (49, 14)], fill=rgba((164, 130, 88)))
-    draw.line([(18, 14), (18, 8)], fill=rgba((164, 130, 88)))
-
     # The near head, lower and in front
     profile_head(near_head[0], near_head[1], BRAHMIN_HIDE, False, k=1.15)
     draw = ImageDraw.Draw(cell)
@@ -673,6 +646,127 @@ def draw_brahmin(image, oy, pose, step=0):
         cell = shifted
     outline(cell, (0, 0, size_w, size_h))
     image.alpha_composite(cell, (0, oy))
+
+
+BRAHMIN_LOADS = ('barrels', 'crates', 'hay', 'sacks', 'mixed')
+ROPE = (164, 130, 88)
+
+
+def draw_pack(cell, load):
+    """What a brahmin carries: a saddle pad, a blanket, and a load lashed on top."""
+    draw = ImageDraw.Draw(cell)
+    blanket_colors = {'barrels': (98, 112, 70), 'crates': (120, 86, 62), 'hay': (84, 98, 116),
+                      'sacks': (110, 104, 70), 'mixed': (140, 70, 56)}
+    blanket = blanket_colors[load]
+    lit, dark = mix(blanket, (255, 255, 230), 0.22), darker(blanket, 0.74)
+
+    draw.rounded_rectangle((15, 20, 51, 31), 4, fill=rgba((164, 160, 150)))          # the fleece pad
+    for x in range(16, 51, 2):
+        draw.point((x, 29 + (x % 3 == 0)), fill=rgba((206, 202, 190)))
+        draw.point((x + 1, 30), fill=rgba((120, 116, 110)))
+    shape = [(18, 14), (48, 14), (51, 18), (50, 27), (46, 29), (40, 27), (33, 29), (26, 27), (20, 29), (16, 27), (15, 18)]
+    draw.polygon(shape, fill=rgba(blanket))
+    draw.line([(18, 14), (48, 14)], fill=rgba(lit))
+    draw.line([(16, 17), (16, 26)], fill=rgba(lit))
+    for x0, x1 in ((24, 26), (33, 33), (42, 40)):                                          # folds
+        draw.line([(x0, 18), (x1, 27)], fill=rgba(dark))
+        draw.line([(x0 + 1, 18), (x1 + 1, 26)], fill=rgba(lit))
+    if load == 'mixed':                                                                    # a woven stripe
+        draw.line([(16, 22), (50, 22)], fill=rgba((214, 180, 90)))
+    draw.line([(20, 30), (20, 40)], fill=rgba((96, 64, 42)), width=2)                      # belly straps
+    draw.line([(46, 30), (46, 40)], fill=rgba((96, 64, 42)), width=2)
+
+    def barrel(bx, by=7, r=7):
+        colors = ((232, 212, 128), (204, 174, 76), (172, 140, 56), (136, 106, 42), (98, 76, 32))
+        draw.rectangle((bx - 1, by - 6, bx + 8, by + 7), fill=rgba(colors[3]))            # the side
+        draw.line([(bx + 3, by - 6), (bx + 3, by + 7)], fill=rgba(colors[4]))              # a hoop
+        draw.ellipse((bx - r, by - r + 1, bx + r, by + r + 1), fill=rgba(colors[2]))       # the round end
+        draw.ellipse((bx - r + 1, by - r + 2, bx + r - 2, by + r - 1), fill=rgba(colors[1]))
+        draw.arc((bx - r + 1, by - r + 2, bx + r - 2, by + r - 1), 150, 260, fill=rgba(colors[0]))
+        draw.arc((bx - r, by - r + 1, bx + r, by + r + 1), 330, 80, fill=rgba(colors[4]))
+        draw.ellipse((bx - 2, by - 1, bx + 1, by + 2), fill=rgba(colors[3]))               # the bung
+        draw.point((bx - 1, by), fill=rgba(colors[0]))
+
+    def crate(x0, y0, x1, y1, wood=(158, 114, 68)):
+        lit_, dark_ = mix(wood, (255, 240, 200), 0.25), darker(wood, 0.68)
+        draw.rectangle((x0, y0, x1, y1), fill=rgba(wood))
+        for y in range(y0 + 3, y1, 3):                                                     # planks
+            draw.line([(x0 + 1, y), (x1 - 1, y)], fill=rgba(dark_))
+        draw.rectangle((x0, y0, x0 + 1, y1), fill=rgba(dark_))                             # corner posts
+        draw.rectangle((x1 - 1, y0, x1, y1), fill=rgba(dark_))
+        draw.line([(x0 + 2, y0), (x1 - 2, y0)], fill=rgba(lit_))
+        draw.line([(x0 + 2, y1 - 1), (x1 - 2, y0 + 1)], fill=rgba(darker(wood, 0.8)))     # a brace
+        for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+            draw.point((x, y), fill=rgba((196, 196, 190)))                                 # nails
+
+    if load == 'barrels':
+        for bx in (25, 41):
+            barrel(bx)
+        draw.line([(17, 14), (27, 1), (37, 1), (49, 14)], fill=rgba(ROPE))
+        draw.line([(18, 14), (18, 8)], fill=rgba(ROPE))
+    elif load == 'crates':
+        crate(16, 2, 32, 15)
+        crate(31, 5, 49, 15, (140, 104, 66))
+        draw.line([(16, 15), (22, 2), (40, 5), (49, 15)], fill=rgba(ROPE))
+        draw.point((24, 8), fill=rgba((200, 60, 50)))                                      # a red painted mark
+        draw.point((25, 8), fill=rgba((200, 60, 50)))
+    elif load == 'hay':
+        straw, straw_lit, straw_dark = (214, 184, 92), (240, 214, 130), (170, 138, 60)
+        for x0, x1, y0 in ((17, 33, 4), (32, 49, 5), (24, 40, 0)):
+            y1 = y0 + 9 if y0 else 6
+            draw.rounded_rectangle((x0, y0, x1, y1 + (1 if y0 else 0)), 2, fill=rgba(straw))
+            draw.line([(x0 + 2, y0), (x1 - 2, y0)], fill=rgba(straw_lit))
+            for i, x in enumerate(range(x0 + 2, x1 - 1, 2)):                               # stalks
+                draw.line([(x, y0 + 2 + i % 2), (x + 1, y1 - 1)], fill=rgba(straw_dark if i % 3 else straw_lit))
+            for tx in (x0 + 4, x1 - 4):                                                    # twine
+                draw.line([(tx, y0), (tx, y1)], fill=rgba((126, 84, 50)))
+        for x in (18, 26, 44):                                                             # stray wisps
+            draw.point((x, 3 + x % 3), fill=rgba(straw_lit))
+    elif load == 'sacks':
+        sack, sack_lit, sack_dark = (186, 170, 126), (214, 200, 156), (140, 124, 88)
+        for x0, x1, y0 in ((17, 31, 5), (29, 43, 4), (40, 50, 7)):
+            draw.ellipse((x0, y0, x1, 16), fill=rgba(sack))
+            draw.arc((x0, y0, x1, 16), 190, 280, fill=rgba(sack_lit))
+            draw.arc((x0, y0, x1, 16), 10, 100, fill=rgba(sack_dark))
+            cx_ = (x0 + x1) // 2
+            draw.line([(cx_ - 1, y0), (cx_ + 1, y0 - 2)], fill=rgba(sack_dark))            # the tied neck
+        draw.line([(16, 12), (50, 12)], fill=rgba(ROPE))
+        # A pole lashed on, with a lantern hanging off the end
+        draw.line([(40, 15), (16, 1)], fill=rgba((110, 78, 48)), width=2)
+        draw.line([(15, 1), (15, 4)], fill=rgba((60, 58, 56)))
+        draw.rectangle((13, 4, 17, 10), fill=rgba((70, 66, 62)))
+        draw.rectangle((14, 5, 16, 9), fill=rgba((255, 214, 110)))
+        draw.point((15, 6), fill=rgba((255, 248, 210)))
+    elif load == 'mixed':
+        crate(17, 5, 29, 15, (150, 110, 70))
+        barrel(40, 8, 6)
+        # A rolled-up bedroll across the top, tied at both ends
+        draw.rounded_rectangle((20, 0, 44, 5), 2, fill=rgba((150, 64, 50)))
+        draw.line([(21, 1), (43, 1)], fill=rgba((186, 96, 76)))
+        draw.ellipse((42, 0, 47, 5), fill=rgba((120, 50, 40)))
+        draw.arc((43, 1, 46, 4), 0, 300, fill=rgba((186, 96, 76)))
+        for x in (25, 38):
+            draw.line([(x, 0), (x, 5)], fill=rgba(ROPE))
+        # A tin cup and a canteen hanging off the side
+        draw.ellipse((47, 16, 51, 21), fill=rgba((90, 110, 90)))
+        draw.point((48, 17), fill=rgba((150, 170, 140)))
+
+
+def make_brahmin_loads():
+    """Every load in every brahmin pose: 6 frames per load, in BRAHMIN_LOADS order."""
+    image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES * len(BRAHMIN_LOADS)), (0, 0, 0, 0))
+    for n, load in enumerate(BRAHMIN_LOADS):
+        for frame in range(BRAHMIN_FRAMES):
+            cell = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H), (0, 0, 0, 0))
+            draw_pack(cell, load)
+            if frame == 4:
+                # Grazing, the brahmin is drawn 2 pixels further back
+                shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+                shifted.alpha_composite(cell.crop((2, 0, BRAHMIN_W, BRAHMIN_H)), (0, 0))
+                cell = shifted
+            outline(cell, (0, 0, BRAHMIN_W, BRAHMIN_H))
+            image.alpha_composite(cell, (0, (n * BRAHMIN_FRAMES + frame) * BRAHMIN_H))
+    image.save(os.path.join(IMG_OUT, 'brahmin_loads_hd.png'))
 
 
 def make_brahmin():
@@ -1649,6 +1743,7 @@ if __name__ == '__main__':
     make_crew()
     make_wagon()
     make_brahmin()
+    make_brahmin_loads()
     make_fire()
     make_enemies()
     make_cover()
@@ -1657,6 +1752,6 @@ if __name__ == '__main__':
     make_specials()
     make_deathclaw()
     make_mr_handy()
-    for sheet in ('crew_hd', 'wagon_hd', 'brahmin_hd'):
+    for sheet in ('crew_hd', 'wagon_hd', 'brahmin_hd', 'brahmin_loads_hd'):
         make_rims(sheet)
     print('Caravan art written to web/assets/img/')

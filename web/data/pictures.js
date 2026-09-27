@@ -25,6 +25,8 @@
  *     y:      where their feet are; 56 is the front of the road, smaller is farther back
  *     flip:   true to face left (everyone faces right unless flipped)
  *     stealthy: with the stealth effect, this one is barely visible
+ *     load:   for a brahmin, what it carries: 0 barrels, 1 crates, 2 hay, 3 sacks
+ *             with a lantern, 4 a mixed pile (leave it out to pick one)
  */
 
 export const pictures = {

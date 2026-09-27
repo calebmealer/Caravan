@@ -96,6 +96,11 @@ function drawActor(context, actor, lights = false) {
 
     if (actor.faint) context.globalAlpha = actor.faint;
     drawFrameHD(context, sheet, width, height, frame, x, y, Boolean(actor.flip));
+    if (actor.who === 'brahmin' && !lights) {
+        // Its load: the one asked for, or one picked by where it stands
+        const load = actor.load ?? Math.floor(actor.x / 7) % 5;
+        drawFrameHD(context, 'brahmin_loads_hd', width, height, load * 6 + frame, x, y, Boolean(actor.flip));
+    }
     context.globalAlpha = 1;
 
     if (actor.tilt) context.restore();

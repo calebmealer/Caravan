@@ -10,6 +10,13 @@ import { rand, randRange } from './util.js';
 
 export const trailLength = landmarks[landmarks.length - 1].mile;
 
+// How many different loads a brahmin can carry, in brahmin_loads_hd.png: barrels,
+// crates, hay, sacks with a lantern, and a mixed pile
+export const BRAHMIN_LOADS = 5;
+
+// A load for each brahmin, picked at random at the start of a journey
+export const newLoads = () => [0, 1, 2].map(() => rand(BRAHMIN_LOADS));
+
 export function newCaravan() {
     return {
         day: 1,
@@ -23,6 +30,7 @@ export function newCaravan() {
         stimpaks: 0,
         radaway: 0,
         brahmin: 0,
+        loads: newLoads(),              // which load each brahmin carries (see BRAHMIN_LOADS)
         parts: 0,
         wagon: 100,                     // condition, 0 to 100
         goods: goods.map(() => 0),      // crates of each trade good

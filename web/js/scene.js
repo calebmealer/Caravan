@@ -9,7 +9,7 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { milesToNextLandmark, dailyMiles } from './caravan.js';
+import { milesToNextLandmark, dailyMiles, newLoads } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 
@@ -1011,6 +1011,8 @@ export class Scene {
 
     drawCaravan(context, frame) {
         const state = this.state;
+        // Journeys saved before brahmin carried different loads get theirs now
+        if (!state.loads) state.loads = newLoads();
         const moving = !this.camp && !this.stopped;
         const wagon = this.camp ? CAMP_WAGON : WAGON;
         const brahminCount = Math.min(state.brahmin, 3);
@@ -1051,6 +1053,9 @@ export class Scene {
             if (moving) pose = (Math.floor(this.time * 6) + beast.index) % 4;
             else if (this.camp || this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
             this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
+            // Its load, in the same pose, on top
+            const load = state.loads[beast.index] ?? 0;
+            this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * 6 + pose, beast.x, beast.y);
         };
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 

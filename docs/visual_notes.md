@@ -248,6 +248,16 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
 - Grazing: both heads tip down to the ground.
 - Same 80x64 frames as before, so the harness and reins still meet the yoke and the head.
 
+## Brahmin loads
+
+- The pack is its own sheet now (`brahmin_loads_hd.png`, drawn on top of the brahmin in the same
+  pose), with five loads, each on its own blanket color: two barrels; stacked crates; hay bales
+  with twine; sacks with a lantern hanging off a pole; and a mixed pile (a crate, a barrel, a
+  rolled bedroll, a canteen).
+- Each brahmin's load is picked at random at the start of a journey (`loads` in the saved
+  game), so every trip's herd looks different. Older saves get theirs the first time they load.
+- In event pictures, a brahmin can be given a load with `load: 0`-`4`, or left to pick one.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
