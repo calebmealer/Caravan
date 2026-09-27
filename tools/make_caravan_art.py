@@ -1817,11 +1817,16 @@ def draw_radscorpion(cell, step, attack):
         sw = -1 if (i + step) % 2 else 2
         creature_part(cell, lambda d, x=x, sw=sw: limb(d, [(x, 38), (x - 2 + sw, 34), (x - 8 + sw, 45)], (1.4, 1.3, 0.9)), legs)
     creature_part(cell, lambda d: limb(d, [(44, 35), (48 + reach, 36), (51 + reach, 32)], (2.2, 2, 2.6)), legs)
-    px_, py_ = 53 + reach, 31
+    px_, py_ = 52 + reach, 31
+    claw_shell = ((222, 130, 86), (184, 96, 60), (138, 64, 44), (96, 42, 32))
     creature_part(cell, lambda d: (d.ellipse((px_ - 5, py_ - 4, px_ + 4, py_ + 4), fill=255),
-                                   d.polygon([(px_, py_ - 4), (px_ + 8, py_ - 2), (px_ + 3, py_)], fill=255),
-                                   d.polygon([(px_, py_ + 1), (px_ + 7, py_ + 3), (px_ + 1, py_ + 4)], fill=255)), shell)
+                                   d.polygon([(px_ - 1, py_ - 4), (px_ + 10, py_ - 4), (px_ + 11, py_ - 2), (px_ + 3, py_ - 1)], fill=255),
+                                   d.polygon([(px_ - 1, py_ + 2), (px_ + 9, py_ + 2), (px_ + 9, py_ + 4), (px_ + 1, py_ + 4)], fill=255)),
+                  claw_shell)
     draw = ImageDraw.Draw(cell)
+    for x in range(px_ + 3, px_ + 10):
+        draw.point((x, py_), fill=(0, 0, 0, 0))                                                     # the open jaw
+        draw.point((x, py_ + 1), fill=(0, 0, 0, 0))
     draw.point((46, 31), fill=rgba((230, 60, 40)))                                               # eyes
     draw.point((44, 30), fill=rgba((230, 60, 40)))
 
