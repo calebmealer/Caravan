@@ -96,6 +96,12 @@ export function startDay(state, sheltered = false) {
     state.weatherDay = state.day;
     state.weather = coming;
 
+    // A tally for the end of the journey
+    if (coming) {
+        state.weatherLog = state.weatherLog || {};
+        state.weatherLog[coming] = (state.weatherLog[coming] || 0) + 1;
+    }
+
     if (state.weather === 'radstorm' && sheltered) return { message: text.weatherRadstormSheltered, icon: 'radiation' };
 
     if (state.weather === 'rain') {
@@ -114,6 +120,18 @@ export function startDay(state, sheltered = false) {
     if (state.weather === 'dust') return { message: text.weatherDust, icon: null };
     if (state.weather === 'heat') return { message: text.weatherHeat, icon: 'water' };
     return none;
+}
+
+// "3 dust storms, a day of rain and a radstorm", for the end of the journey, or ''
+export function weatherTally(state) {
+    const parts = Object.entries(text.weatherTallyNames)
+        .filter(([kind]) => state.weatherLog?.[kind])
+        .map(([kind, [one, many]]) => (state.weatherLog[kind] === 1 ? one : fill(many, { n: state.weatherLog[kind] })));
+
+    if (!parts.length) return '';
+
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+    return fill(text.weatherTally, { list });
 }
 
 export function dailyMiles(state) {

@@ -126,6 +126,13 @@ export const weatherRadstorm = "A radstorm. The Geiger counters won't stop click
 export const weatherHeat = "A heat wave. The crew drinks twice as fast today.";
 export const weatherRadstormSheltered = "A radstorm passes over. The crew sits it out under the tarps.";
 
+// At the journey's end: "You came through 3 dust storms and a radstorm."
+export const weatherTally = "You came through {list}.";
+export const weatherTallyNames = {
+    dust: ["a dust storm", "{n} dust storms"], rain: ["a day of rain", "{n} days of rain"],
+    radstorm: ["a radstorm", "{n} radstorms"], heat: ["a heat wave", "{n} heat waves"],
+};
+
 // The trail menu's look at the sky: the weather coming today
 export const forecastLabel = "Sky";
 export const forecasts = {

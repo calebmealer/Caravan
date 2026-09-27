@@ -80,6 +80,7 @@ export class Weather {
     // camp: the crew is camped for the night, off the road (no puddles).
     constructor(kind, { wet = false, camp = false } = {}) {
         this.kind = kind;
+        this.wet = wet && !camp && kind !== 'rain';
         this.time = 0;
         this.motes = [];
         this.drops = [];
@@ -188,6 +189,25 @@ export class Weather {
                 if (this.thunderWait <= 0) audio.play('thunder');
             }
         }
+    }
+
+    // The morning after rain, a rainbow stands opposite the sun, fading by midday
+    drawRainbow(context, sun, dayProgress) {
+        if (!this.wet || !sun.day) return;
+
+        const strength = Math.max(0, 1 - Math.max(dayProgress - 0.12, 0) / 0.35) * 0.32;
+
+        if (strength < 0.02) return;
+
+        const colors = [[236, 80, 70], [246, 160, 70], [244, 226, 110], [120, 200, 110], [90, 150, 220], [140, 110, 200]];
+        const cx = WIDTH - sun.x;
+        context.lineWidth = 1.5;
+        colors.forEach((color, band) => {
+            context.strokeStyle = rgba(color, strength);
+            context.beginPath();
+            context.arc(cx, 132, 86 - band * 1.5, Math.PI, Math.PI * 2);
+            context.stroke();
+        });
     }
 
     // A darker, heavier sky for rain and radstorms, over the sky and clouds

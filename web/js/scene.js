@@ -523,7 +523,12 @@ export class Scene {
             member = pick(living);
         }
 
-        if (member >= 0) this.say(member, pick(this.lines[member]));
+        if (member < 0) return;
+
+        // Someone who's fine mostly talks about the weather, if there is any
+        const weather = crewData.sayWeather[this.weather || (this.air.puddles.length ? 'wet' : '')];
+        const fine = this.lines[member] === crewData.say.fine;
+        this.say(member, pick(fine && weather && rand(100) < 70 ? weather : this.lines[member]));
     }
 
     // Where the sun (or moon) is, going by the time of day
@@ -563,6 +568,7 @@ export class Scene {
         context.globalAlpha = this.air.stormy ? 0.2 : 1;
         drawFrameHD(context, 'sun_moon_hd', 32, 32, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
         context.globalAlpha = 1;
+        this.air.drawRainbow(context, sun, this.dayProgress);
         this.drawClouds(light);
         this.air.drawOvercast(context);
 

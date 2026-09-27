@@ -75,6 +75,15 @@ export const say = {
     ],
 };
 
+// What a crew member with nothing wrong says about the day's weather, most of the time
+export const sayWeather = {
+    rain: ["Rain! Actual rain!", "Open your mouth!", "Wagon's leaking.", "Smells like wet dirt.", "Watch the mud."],
+    dust: ["Can't see a thing.", "*cough* Dust...", "Bandana up.", "Grit in my teeth.", "Stay close!"],
+    radstorm: ["Geiger's going nuts.", "Don't drink the rain!", "Sky's gone green...", "Cover up!"],
+    heat: ["It's an oven.", "Save the water.", "Sun's cooking me.", "Hottest day yet."],
+    wet: ["Mind the puddles.", "Road's still wet.", "Smells clean, for once."],
+};
+
 // ---- Deaths ---------------------------------------------------------------
 // How each cause of death is announced, Oregon Trail style.
 

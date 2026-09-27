@@ -13,7 +13,7 @@ import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
-import { advanceDay, forecast, startDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
+import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
 import { runEvent } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
@@ -725,13 +725,14 @@ async function ending(state, result) {
         const html = `<header class="panel-head"><h1>${escapeHtml(text.scoreHeading)}</h1><div class="caps">${state.day - 1} days on the trail</div></header>` +
             `<div class="panel-body"><dl class="status score">${rows.map(([label, points]) => `<div><dt>${label}</dt><dd>${points}</dd></div>`).join('')}` +
             `<div class="total"><dt>Final score</dt><dd>${total}</dd></div></dl></div>` +
-            `<footer class="panel-foot"><button type="button" class="continue" data-first>${escapeHtml(text.playAgain)} ›</button></footer>`;
+            `<footer class="panel-foot"><p class="weathered">${escapeHtml(weatherTally(state))}</p><button type="button" class="continue" data-first>${escapeHtml(text.playAgain)} ›</button></footer>`;
         await ui.screen(html, (element, done) => element.querySelector('.continue').addEventListener('click', () => done()));
     } else {
         audio.music(null);
         audio.play('toll');
         const page = { died: text.died, stranded: text.stranded, noBrahmin: text.noBrahmin }[result] || text.died;
-        await ui.pages(page.heading, `${page.body}\n\n${dateText(state.day - 1)}, mile ${state.miles}, on the road to New Vegas.`);
+        const weathered = weatherTally(state) ? `\n\n${weatherTally(state)}` : '';
+        await ui.pages(page.heading, `${page.body}\n\n${dateText(state.day - 1)}, mile ${state.miles}, on the road to New Vegas.${weathered}`);
     }
 }
 
