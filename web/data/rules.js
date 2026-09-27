@@ -63,7 +63,7 @@ export const radstormChanceMojave = 6;    // green skies, green lightning, a Gei
 export const weatherMiles = { dust: 90, rain: 95, radstorm: 90, heat: 100 };
 export const rainWater = 2;               // bottles collected per living crew member on a rainy day
 export const radstormRads = [10, 25];     // rads each crew member takes in a radstorm (lowest, highest)
-export const heatThirst = 1;              // extra bottles each person drinks on a heat wave day
+export const heatThirst = 1;              // extra bottle each person drinks on a heat wave day (resting too)
 export const mojaveMile = 300;
 
 // From here (Sloan) the Strip rises on the horizon and the road runs through

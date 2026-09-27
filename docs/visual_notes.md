@@ -367,7 +367,7 @@ animation briefly pointed at a frame that doesn't exist.
   it in and applies it once. The scene only draws what the state says.
 - Effects, all in rules.js: rain fills canteens (`rainWater` per person); radstorms give
   `radstormRads` unless the crew rests (sheltered under the tarps); dust, rain and radstorms
-  slow the day (`weatherMiles`); heat waves make everyone drink `heatThirst` more.
+  slow the day (`weatherMiles`); heat waves make everyone drink `heatThirst` more, resting too.
   Balance, from 5,000+ simulated journeys: about half a day slower on average and roughly 3
   percentage points fewer arrivals than before (60% vs 63% for the sim's random player).
 - Event pictures show the day's weather (rain and puddles, dust, radstorm, heat) unless the

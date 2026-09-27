@@ -403,6 +403,7 @@ async function travel(state) {
     await ui.fadeOut();
     ui.hidePanel();
     const weather = startDay(state);
+    save.store(state);                  // the day's weather is set; reloading can't change it
     const scene = new Scene(canvas, hud, state);
     let dayTime = 0;
     let result = null;
@@ -437,6 +438,7 @@ async function travel(state) {
             if (result.stop) return false;
 
             const weather = startDay(state);
+            save.store(state);
             scene.newDay(state);
             scene.showBanner(weather.message, weather.icon);
         }

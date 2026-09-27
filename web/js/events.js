@@ -195,6 +195,7 @@ export function parseEvents(source) {
                     if (event.minMile > event.maxMile) fail(lineNumber, 'The first mile number should be the smaller one.');
                 }
             } else if (name === 'weather') {
+                if (!value) fail(lineNumber, `Write "weather:" as one or more of: ${WEATHERS.join(', ')}.`);
                 for (const kind of value.toLowerCase().split(',').map((word) => word.trim()).filter(Boolean)) {
                     if (!WEATHERS.includes(kind)) fail(lineNumber, `Write "weather:" as one or more of: ${WEATHERS.join(', ')}.`);
                     event.weather.push(kind);

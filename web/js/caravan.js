@@ -58,7 +58,7 @@ export const milesToNextLandmark = (state) => landmarks[state.nextLandmark].mile
 export const todaysWeather = (state) => (state.weatherDay === state.day ? state.weather : null);
 
 // Whether the road is still wet from yesterday's rain (puddles, but no rain)
-export const groundWet = (state) => state.weatherDay === state.day && state.yesterday === 'rain' && state.weather !== 'rain';
+export const groundWet = (state) => state.weatherDay === state.day && state.yesterday === 'rain' && !state.weather;
 
 function rollWeather(state) {
     const mojave = state.miles >= rules.mojaveMile;
@@ -180,7 +180,7 @@ export function advanceDay(state, resting) {
     // Eating and drinking
     const mouths = crew.living(state);
     const foodNeeded = mouths * ration.food;
-    const thirst = !resting && todaysWeather(state) === 'heat' ? rules.heatThirst : 0;
+    const thirst = todaysWeather(state) === 'heat' ? rules.heatThirst : 0;          // even resting in the shade
     const waterNeeded = mouths * ((resting ? 1 : pace.water) + thirst);
     const starving = state.food < foodNeeded;
     const parched = state.water < waterNeeded;

@@ -123,7 +123,7 @@ export const msgWeaker = "Your crew is getting weaker.";
 export const weatherRain = "Rain! Everyone sets out pots and canteens. Water +{n}";
 export const weatherDust = "A dust storm. The caravan crawls along, bandanas up.";
 export const weatherRadstorm = "A radstorm. The Geiger counters won't stop clicking. Rads +{n}";
-export const weatherHeat = "A heat wave. The crew drinks twice as fast today.";
+export const weatherHeat = "A heat wave. Everyone's drinking more today.";
 export const weatherRadstormSheltered = "A radstorm passes over. The crew sits it out under the tarps.";
 
 // At the journey's end: "You came through 3 dust storms and a radstorm."
