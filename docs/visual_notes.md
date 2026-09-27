@@ -289,6 +289,39 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
 - Brahmin and load rims are worked out together (`make_brahmin_rims`), so the brahmin's back
   under the pack never lights up.
 
+## Wagon and brahmin polish (an hour's pass)
+
+Wagon:
+- Depth: the far-side wheels peek out behind the near ones, in shadow, with dark running gear,
+  axles and a reach pole underneath.
+- Wheels redrawn: an iron tire over a thick wooden rim with its segment joints, twelve tapered
+  spokes shaded on the side away from the light, a turned hub with an iron band.
+- A rolled canvas hem over the bed rail, a brake lever and shoe by the back wheel, a water bucket
+  swinging under the back, and a small NCR flag streaming off a pole at the back.
+- Paint flakes off the bear in chips as the wagon wears, rather than single specks.
+- Parked at camp, the tongue rests on the ground, and a lamp inside lights the canvas from
+  within, the painted bear dark against it (`wagon_glow.png`).
+- The lantern glows at night on the road and at camp.
+
+Brahmin:
+- Legs rebuilt with joints: a muscled forearm, a knee and a slim cannon bone in front; a heavy
+  thigh and a backward-bending hock behind; cloven hooves. A proper walk: diagonal pairs, the
+  passing leg lifted and bent. The far legs sit a little apart from the near ones so all four read.
+- The body and its load dip a pixel at full stride.
+- Three hides, red, brown and pink, picked at random per journey like the loads (`hides`).
+- Shorter, curved horns; a deeper muzzle on the pink hide.
+- Blankets in colors that stand off the hide (green, teal, charcoal, khaki, denim).
+- At camp they lie down to rest, one getting up now and then; standing about, one sometimes
+  flicks its tail and dips a head. Sack lanterns and canteens swing as they walk, and the lanterns
+  glow at night.
+- Hitched: a leather trace down each flank from the collar to the hip, and a chain back to the
+  brahmin or the wagon behind.
+- The one walking behind the others is shaded a little darker, for depth.
+- Soft, round dust puffs from the hooves and the wheels.
+
+Fixes: a start-of-day glitch where the clock dipped below zero and the wagon and lantern
+animation briefly pointed at a frame that doesn't exist.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.

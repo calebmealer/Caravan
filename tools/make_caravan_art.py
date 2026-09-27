@@ -1006,6 +1006,8 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
         layer(face, palette, inner=not far)
         d = ImageDraw.Draw(cell)
         muzzle = (178, 104, 100) if far else (214, 138, 126)
+        if hide == 2:
+            muzzle = (150, 80, 86) if far else (188, 100, 106)          # deeper, to show on a pink hide
         d.polygon([turn(9, -3), turn(11, -3), turn(13, 0), turn(12, 4), turn(9, 4)], fill=rgba(muzzle))
         d.point(turn(12, -1), fill=rgba((56, 30, 32)))                            # nostril
         d.line([turn(7, 4), turn(11, 4)], fill=rgba(darker(muzzle, 0.7)))         # mouth
