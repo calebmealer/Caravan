@@ -5,7 +5,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
                     8 walking, standing, sitting on the wagon seat, standing by the fire
     wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
                     lantern and pots x 4 with the wheels turning
-    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down
+    brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down; the 7 again for
+                    each hide (red, brown, pink)
     brahmin_loads_hd.png  the same 7 frames for each load a brahmin can carry, drawn on top:
                     barrels, crates, hay, sacks (with a lantern on a pole), mixed
     deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
@@ -787,8 +788,14 @@ BRAHMIN_FRAMES = 7        # 0-3 walking, 4 grazing, 5 standing, 6 lying down to 
 REST_DROP = 10            # how far a resting brahmin sinks
 
 
-BRAHMIN_HIDE = ((214, 122, 88), (180, 82, 58), (136, 52, 42), (94, 34, 34))
-BRAHMIN_FAR = tuple(darker(c, 0.74) for c in BRAHMIN_HIDE)
+# Hides a brahmin can have, after the user's references: Mojave red, a darker brown, and a
+# pale pinkish one. brahmin_hd.png has every pose for each, in this order.
+BRAHMIN_HIDES = (
+    ((214, 122, 88), (180, 82, 58), (136, 52, 42), (94, 34, 34)),       # red
+    ((176, 116, 80), (138, 84, 56), (102, 60, 42), (70, 40, 32)),       # brown
+    ((236, 170, 150), (206, 130, 116), (160, 94, 86), (116, 64, 62)),   # pink
+)
+BRAHMIN_HIDE = BRAHMIN_HIDES[0]
 
 
 def mottle(cell, mask, strength=1.0):
@@ -810,8 +817,10 @@ def mottle(cell, mask, strength=1.0):
             px[x, y] = rgba(color)
 
 
-def draw_brahmin(image, oy, pose, step=0):
+def draw_brahmin(image, oy, pose, step=0, hide=0):
     size_w, size_h = BRAHMIN_W, BRAHMIN_H
+    HIDE = BRAHMIN_HIDES[hide]
+    FAR = tuple(darker(c, 0.74) for c in HIDE)
     cell = Image.new('RGBA', (size_w, size_h), (0, 0, 0, 0))
     hoof = (50, 42, 44)
     horn, horn_shade = (104, 104, 108), (62, 62, 68)
@@ -873,12 +882,12 @@ def draw_brahmin(image, oy, pose, step=0):
     resting = pose == 'rest'
     # The far legs, in shadow
     if not resting:
-        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in FAR_LEGS], BRAHMIN_FAR)
+        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in FAR_LEGS], FAR)
         hooves(FAR_LEGS, darker(hoof, 0.8))
 
     # The tail, hanging from the rump with a dark tuft
     tail = [(10, 24), (6 + swish, 34), (6 + swish, 44)]
-    layer(lambda d: limb(d, tail, (2, 1.5, 1.2)), BRAHMIN_HIDE, texture=False)
+    layer(lambda d: limb(d, tail, (2, 1.5, 1.2)), HIDE, texture=False)
     draw = ImageDraw.Draw(cell)
     draw.ellipse((3 + swish, 42, 9 + swish, 50), fill=rgba((52, 30, 30)))
 
@@ -886,7 +895,7 @@ def draw_brahmin(image, oy, pose, step=0):
     def body(d):
         d.ellipse((6, 20, 62, 50), fill=255)
         d.ellipse((38, 16, 66, 46), fill=255)
-    layer(body, BRAHMIN_HIDE)
+    layer(body, HIDE)
 
     if not resting:
         # The udder, pink and veined, and the near legs
@@ -896,18 +905,18 @@ def draw_brahmin(image, oy, pose, step=0):
         draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
         for x in (32, 35, 38):
             draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
-        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], BRAHMIN_HIDE, inner=True)
+        layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], HIDE, inner=True)
         hooves(NEAR_LEGS, hoof)
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'
     far_head = (65, 11 + bob) if not graze else (72, 44)
     near_head = (62, 30 - bob) if not graze else (62, 49)
-    layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), BRAHMIN_FAR)
-    layer(lambda d: limb(d, [(52, 30), (near_head[0] - 3, near_head[1])], (10, 6.5)), BRAHMIN_HIDE)
+    layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), FAR)
+    layer(lambda d: limb(d, [(52, 30), (near_head[0] - 3, near_head[1])], (10, 6.5)), HIDE)
     draw = ImageDraw.Draw(cell)
     for i in range(3):                                   # folds of skin down the neck
-        draw.arc((50 + i * 3, 24 + i * 3, 60 + i * 3, 34 + i * 3), 80, 170, fill=rgba(BRAHMIN_HIDE[2]))
+        draw.arc((50 + i * 3, 24 + i * 3, 60 + i * 3, 34 + i * 3), 80, 170, fill=rgba(HIDE[2]))
 
     def profile_head(hx, hy, palette, far, k=1.0):
         """A long cow's face in profile, looking ahead, or tipped down to graze.
@@ -945,10 +954,10 @@ def draw_brahmin(image, oy, pose, step=0):
         claw(d, turn(1, -4), -1.75 + angle, 5.5 * k, hc, darker(hc, 0.65), width=1.8 * k, curl=1.9)
 
     # The far head, behind and a little higher
-    profile_head(far_head[0], far_head[1], BRAHMIN_FAR, True)
+    profile_head(far_head[0], far_head[1], FAR, True)
 
     # The near head, lower and in front
-    profile_head(near_head[0], near_head[1], BRAHMIN_HIDE, False, k=1.15)
+    profile_head(near_head[0], near_head[1], HIDE, False, k=1.15)
     draw = ImageDraw.Draw(cell)
 
     # A leather collar round the necks, where the harness hooks on
@@ -965,7 +974,7 @@ def draw_brahmin(image, oy, pose, step=0):
         d = ImageDraw.Draw(mask)
         limb(d, [(50, 52), (57, 57), (66, 59)], (4, 3, 2.5))       # a foreleg folded forward
         limb(d, [(16, 54), (24, 59), (34, 60)], (5, 3, 2.5))       # a hind leg tucked under
-        tucked.alpha_composite(shade_part(mask, BRAHMIN_HIDE, scales=False))
+        tucked.alpha_composite(shade_part(mask, HIDE, scales=False))
         tucked.alpha_composite(cell)
         cell = tucked
         draw = ImageDraw.Draw(cell)
@@ -1108,13 +1117,15 @@ def make_brahmin_loads():
 
 
 def make_brahmin():
-    image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES), (0, 0, 0, 0))
+    image = Image.new('RGBA', (BRAHMIN_W, BRAHMIN_H * BRAHMIN_FRAMES * len(BRAHMIN_HIDES)), (0, 0, 0, 0))
 
-    for step in range(4):
-        draw_brahmin(image, step * BRAHMIN_H, 'walk', step)
-    draw_brahmin(image, 4 * BRAHMIN_H, 'graze')
-    draw_brahmin(image, 5 * BRAHMIN_H, 'stand')
-    draw_brahmin(image, 6 * BRAHMIN_H, 'rest')
+    for hide in range(len(BRAHMIN_HIDES)):
+        base = hide * BRAHMIN_FRAMES
+        for step in range(4):
+            draw_brahmin(image, (base + step) * BRAHMIN_H, 'walk', step, hide)
+        draw_brahmin(image, (base + 4) * BRAHMIN_H, 'graze', 0, hide)
+        draw_brahmin(image, (base + 5) * BRAHMIN_H, 'stand', 0, hide)
+        draw_brahmin(image, (base + 6) * BRAHMIN_H, 'rest', 0, hide)
 
     image.save(os.path.join(IMG_OUT, 'brahmin_hd.png'))
 
@@ -2095,11 +2106,12 @@ def make_brahmin_rims():
         body_rim = Image.new('RGBA', body.size, (0, 0, 0, 0))
         load_rim = Image.new('RGBA', loads.size, (0, 0, 0, 0))
         brp, lrp = body_rim.load(), load_rim.load()
-        for frame in range(BRAHMIN_FRAMES):
+        for frame in range(BRAHMIN_FRAMES * len(BRAHMIN_HIDES)):
             oy = frame * frame_h
+            pose_frame = frame % BRAHMIN_FRAMES
             for y in range(frame_h):
                 for x in range(w):
-                    covered_by_all = all(loads.getpixel((x, (n * BRAHMIN_FRAMES + frame) * frame_h + y))[3] for n in range(count))
+                    covered_by_all = all(loads.getpixel((x, (n * BRAHMIN_FRAMES + pose_frame) * frame_h + y))[3] for n in range(count))
 
                     def open_(p, px_, py_, load_oy=None):
                         if not (0 <= px_ < w and 0 <= py_ < frame_h):
@@ -2114,9 +2126,11 @@ def make_brahmin_rims():
                     if solid(bpx, x, oy + y) and not covered_by_all:
                         if open_(bpx, x + dx, y) or open_(bpx, x + dx, y - 1) and open_(bpx, x, y - 1):
                             brp[x, oy + y] = warm
-                    # Each load: only edges with nothing behind them, brahmin or load
+                    # Each load (once, against the first hide): only edges with nothing behind them
+                    if frame >= BRAHMIN_FRAMES:
+                        continue
                     for n in range(count):
-                        loy = (n * BRAHMIN_FRAMES + frame) * frame_h
+                        loy = (n * BRAHMIN_FRAMES + pose_frame) * frame_h
                         if not solid(lpx, x, loy + y):
                             continue
                         if open_(lpx, x + dx, y, loy) or open_(lpx, x + dx, y - 1, loy) and open_(lpx, x, y - 1, loy):

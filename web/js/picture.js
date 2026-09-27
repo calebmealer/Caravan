@@ -95,7 +95,9 @@ function drawActor(context, actor, lights = false) {
     }
 
     if (actor.faint) context.globalAlpha = actor.faint;
-    drawFrameHD(context, sheet, width, height, frame, x, y, Boolean(actor.flip));
+    // A brahmin's hide: the one asked for, or one picked by where it stands
+    const hide = actor.who === 'brahmin' ? actor.hide ?? Math.floor(actor.x / 11) % 3 : 0;
+    drawFrameHD(context, sheet, width, height, frame + (lights ? 0 : hide * 7), x, y, Boolean(actor.flip));
     if (actor.who === 'brahmin' && !lights) {
         // Its load: the one asked for, or one picked by where it stands
         const load = actor.load ?? Math.floor(actor.x / 7) % 5;

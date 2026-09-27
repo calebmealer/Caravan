@@ -28,6 +28,7 @@
  *     stealthy: with the stealth effect, this one is barely visible
  *     load:   for a brahmin, what it carries: 0 barrels, 1 crates, 2 hay, 3 sacks
  *             with a lantern, 4 a mixed pile (leave it out to pick one)
+ *     hide:   for a brahmin, its color: 0 red, 1 brown, 2 pink (leave it out to pick one)
  */
 
 export const pictures = {

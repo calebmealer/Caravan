@@ -9,7 +9,7 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { milesToNextLandmark, dailyMiles, newLoads } from './caravan.js';
+import { milesToNextLandmark, dailyMiles, newLoads, newHides } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 
@@ -35,7 +35,7 @@ const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_
 // wagon_hd.png holds, for each wear (clean, worn, battered), 4 swings of the lantern and
 // pots, each with the 4 wheel frames
 const WAGON_SWINGS = 4;
-const BRAHMIN_POSES = 7;                                              // frames per load in brahmin_loads_hd.png
+const BRAHMIN_POSES = 7;                                              // frames per hide and per load
 const LOAD_WITH_LANTERN = 3;                                          // sacks, with a lantern on a pole
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
@@ -1068,6 +1068,7 @@ export class Scene {
         const state = this.state;
         // Journeys saved before brahmin carried different loads get theirs now
         if (!state.loads) state.loads = newLoads();
+        if (!state.hides) state.hides = newHides();
         const moving = !this.camp && !this.stopped;
         const wagon = this.camp ? CAMP_WAGON : WAGON;
         const brahminCount = Math.min(state.brahmin, 3);
@@ -1117,7 +1118,8 @@ export class Scene {
             // they stand about and graze
             else if (this.camp) pose = (Math.floor(this.time / 4) + beast.index) % 5 === 0 ? 5 : 6;
             else if (this.stopped) pose = (Math.floor(this.time / 3) + beast.index) % 3 === 0 ? 4 : 5;
-            this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
+            const hide = state.hides[beast.index] ?? 0;
+            this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, hide * BRAHMIN_POSES + pose, beast.x, beast.y);
             // Its load, in the same pose, on top
             const load = state.loads[beast.index] ?? 0;
             if (load === LOAD_WITH_LANTERN) this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5), y: beast.y + (pose === 6 ? 8.5 : 3.5) });

@@ -17,6 +17,10 @@ export const BRAHMIN_LOADS = 5;
 // A load for each brahmin, picked at random at the start of a journey
 export const newLoads = () => [0, 1, 2].map(() => rand(BRAHMIN_LOADS));
 
+// And a hide for each: red, brown, or pink, in brahmin_hd.png
+export const BRAHMIN_HIDES = 3;
+export const newHides = () => [0, 1, 2].map(() => rand(BRAHMIN_HIDES));
+
 export function newCaravan() {
     return {
         day: 1,
@@ -31,6 +35,7 @@ export function newCaravan() {
         radaway: 0,
         brahmin: 0,
         loads: newLoads(),              // which load each brahmin carries (see BRAHMIN_LOADS)
+        hides: newHides(),              // each brahmin's color: red, brown, or pink
         parts: 0,
         wagon: 100,                     // condition, 0 to 100
         goods: goods.map(() => 0),      // crates of each trade good
