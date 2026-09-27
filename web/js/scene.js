@@ -32,6 +32,9 @@ const scroll = { ridge: 0, far: 0, mid: 0, near: 0, front: 0 };
 // and Juno scouts out front.
 const WAGON = { x: 136, y: 118 };
 const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_hd.png
+// wagon_hd.png holds, for each wear (clean, worn, battered), 4 swings of the lantern and
+// pots, each with the 4 wheel frames
+const WAGON_SWINGS = 4;
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
 export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
@@ -1044,7 +1047,11 @@ export class Scene {
             context.stroke();
         }
 
-        const wagonFrame = moving ? Math.floor(this.time * 16) % WAGON_SIZE.frames : 0;
+        const wheel = moving ? Math.floor(this.time * 16) % WAGON_SIZE.frames : 0;
+        const swing = moving ? Math.floor(this.time * 3) % WAGON_SWINGS : 0;
+        // The wagon looks as worn as it is: clean, then worn, then battered
+        const wear = state.wagon >= 67 ? 0 : state.wagon >= 34 ? 1 : 2;
+        const wagonFrame = (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
         const rock = moving && Math.floor(frame / 14) % 3 === 0 ? -0.5 : 0;
 
         // Brahmin farther back are drawn first

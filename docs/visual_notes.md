@@ -258,6 +258,24 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   game), so every trip's herd looks different. Older saves get theirs the first time they load.
 - In event pictures, a brahmin can be given a load with `load: 0`-`4`, or left to pick one.
 
+## The wagon, reworked
+
+- The NCR's two-headed bear, with the flag's red star and stripe, painted on the canvas in place
+  of the Vault-Tec gear (drawn from shapes at 4x and shrunk, with a gap cut between the heads).
+- The canvas has depth: it sags between five hoops, each bay lit on its left and shaded on its
+  right, ribs showing through, patches of other cloth stitched on, dust climbing up from the
+  bottom, rope tie-downs to the rail.
+- A scavenged build: planks of different woods with knots, iron brackets and rivets, a faded
+  red truck tailgate bolted on the back with its license plate, a spare wheel strapped to the
+  side, one replacement spoke in the back wheel, crates glimpsed inside the front opening.
+- Gear: a frying pan and a pot on hooks, a shovel, two canteens, a string of bottlecaps, and a
+  hunting rifle by the seat.
+- It wears with the wagon's condition: clean (67% and up), worn (a tear, a loose rope, more dust,
+  paint flaking), battered (below 34%: a ragged hole showing the cargo, a hanging flap, a
+  plank broken out).
+- The lantern, pots and canteens sway as it rolls. 48 frames: 3 wears x 4 swings x 4 wheels.
+- In pictures the wagon can be `worn` or `broken`; the broken-wagon event uses the battered one.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.

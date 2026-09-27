@@ -3,7 +3,8 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
 
     crew_hd.png     32x64 frames, 11 per crew member (crew.js order):
                     8 walking, standing, sitting on the wagon seat, standing by the fire
-    wagon_hd.png    144x80 frames: 4 with the wheels turning
+    wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
+                    lantern and pots x 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
     brahmin_loads_hd.png  the same 6 frames for each load a brahmin can carry, drawn on top:
                     barrels, crates, hay, sacks (with a lantern on a pole), mixed
@@ -400,89 +401,285 @@ def draw_wheel(draw, cx, cy, r, turn):
     draw.arc((cx - r, cy - r, cx + r, cy + r), 200, 250, fill=rgba((120, 114, 110)))
 
 
-def draw_wagon(image, oy, frame):
-    draw = ImageDraw.Draw(image)
-    turn = frame * math.pi / 24
-    canvas_lit, canvas_mid, canvas_shade = (234, 222, 196), (212, 198, 170), (170, 154, 128)
-    wood, wood_lit, wood_dark = (126, 88, 56), (156, 112, 72), (86, 58, 40)
+WAGON_WEARS = 3            # clean, worn, battered: follows the wagon's condition
+WAGON_SWINGS = 4          # the lantern and pots swaying as it rolls
 
-    # Running gear under the bed
-    draw.rectangle((30, oy + 58, 112, oy + 60), fill=rgba(wood_dark))
-    draw.rectangle((112, oy + 56, 143, oy + 58), fill=rgba(wood_dark))     # tongue out front
+NCR_BROWN, NCR_RED = (112, 66, 42), (168, 52, 42)
 
-    # Cover: canvas stretched over hoops, flaring out at both ends
-    top = [(20, oy + 14), (26, oy + 8), (44, oy + 5), (72, oy + 4), (100, oy + 5), (116, oy + 8), (122, oy + 14)]
-    cover = [(14, oy + 44)] + [(x - 6 if i == 0 else x, y) for i, (x, y) in enumerate(top)] + [(128, oy + 44)]
-    draw.polygon(cover, fill=rgba(canvas_mid))
-    # Light on the upper part, shade low down and at the ends
-    draw.polygon([(24, oy + 12), (44, oy + 6), (100, oy + 6), (116, oy + 10), (110, oy + 20), (30, oy + 20)],
-                 fill=rgba(canvas_lit))
-    draw.polygon([(14, oy + 44), (20, oy + 34), (122, oy + 34), (128, oy + 44)], fill=rgba(canvas_shade))
-    # Hoops showing through as soft ribs, with sagging canvas between
-    for x in (32, 50, 70, 90, 108):
-        draw.line([(x, oy + 7), (x - 1, oy + 43)], fill=rgba(canvas_shade))
-        draw.line([(x + 1, oy + 7), (x, oy + 43)], fill=rgba(lighter(canvas_lit, 1.02)))
-    # Stains and a patch
-    for x, y, w, h in ((38, 30, 7, 5), (96, 16, 6, 4), (58, 38, 9, 3)):
-        draw.ellipse((x, oy + y, x + w, oy + y + h), fill=rgba((188, 164, 124)))
-    draw.rectangle((100, oy + 26, 110, oy + 34), fill=rgba((196, 180, 150)))
-    for x in range(100, 111, 2):
-        draw.point((x, oy + 26), fill=rgba(canvas_shade))
-        draw.point((x, oy + 34), fill=rgba(canvas_shade))
 
-    # The Vault-Tec gear, painted on the side
-    gx, gy = 70, oy + 24
-    blue, blue_dark = (60, 92, 156), (40, 64, 116)
-    for tooth in range(10):
-        angle = tooth * math.pi / 5
-        tx, ty = gx + math.cos(angle) * 9, gy + math.sin(angle) * 8
-        draw.rectangle((tx - 1, ty - 1, tx + 1, ty + 1), fill=rgba(blue))
-    draw.ellipse((gx - 8, gy - 7, gx + 8, gy + 7), fill=rgba(blue))
-    draw.ellipse((gx - 5, gy - 4, gx + 5, gy + 4), fill=rgba(canvas_lit))
-    draw.ellipse((gx - 3, gy - 2, gx + 3, gy + 2), fill=rgba(blue_dark))
-    for side in (-1, 1):
-        for dy in (-3, 0, 3):
-            draw.line([(gx + side * 11, gy + dy), (gx + side * 16, gy + dy)], fill=rgba(blue))
+def ncr_bear_mask():
+    """The NCR's two-headed bear walking left, 46x24: drawn from shapes at four times the
+    size, then shrunk, so the silhouette comes out clean. A gap is cut round the near head
+    so the two heads read apart."""
+    k, w, h = 4, 46, 24
+    big = Image.new('L', (w * k, h * k), 0)
+    d = ImageDraw.Draw(big)
 
-    # The dark opening at the front, with the driver's bench
-    draw.polygon([(116, oy + 10), (122, oy + 14), (128, oy + 44), (118, oy + 44), (114, oy + 20)], fill=rgba((58, 46, 40)))
-    draw.rectangle((118, oy + 38, 134, oy + 40), fill=rgba(wood))
-    draw.rectangle((130, oy + 40, 132, oy + 50), fill=rgba(wood_dark))
-    draw.rectangle((126, oy + 50, 138, oy + 51), fill=rgba(wood_dark))     # footboard
+    def e(x0, y0, x1, y1, v=255):
+        d.ellipse((x0 * k, y0 * k, x1 * k, y1 * k), fill=v)
 
-    # The wagon bed: planks, a lit top rail, iron straps
-    draw.rectangle((12, oy + 42, 130, oy + 57), fill=rgba(wood))
-    draw.rectangle((12, oy + 42, 130, oy + 43), fill=rgba(wood_lit))
-    for y in (47, 52):
-        draw.line([(12, oy + y), (130, oy + y)], fill=rgba(wood_dark))
-    for x in (22, 48, 74, 100, 124):
-        draw.rectangle((x, oy + 42, x + 1, oy + 57), fill=rgba((70, 64, 62)))
-        draw.point((x, oy + 45), fill=rgba((150, 146, 140)))
-        draw.point((x, oy + 54), fill=rgba((150, 146, 140)))
+    def poly(pts, v=255):
+        d.polygon([(x * k, y * k) for x, y in pts], fill=v)
+
+    e(15, 6, 41, 17)                                   # body
+    e(15, 2, 29, 13)                                   # shoulder hump
+    e(32, 5, 44, 16)                                   # rump
+    for x0 in (15, 21.5, 32, 38):                      # four legs, paws forward
+        d.rounded_rectangle((x0 * k, 12 * k, (x0 + 4) * k, 21 * k), k, fill=255)
+        e(x0 - 1.8, 19, x0 + 3.6, 22)
+    poly([(43, 7), (45.5, 8.5), (43.5, 10)])           # tail
+    poly([(19, 4), (11, 3), (10, 8.5), (19, 10)])      # the far head, up and behind
+    e(6, 1, 14, 8.5)
+    e(1, 3.5, 9, 7.5)
+    e(10, 0, 13, 3)
+    e(2, 6.5, 15, 18, 0)                               # the gap
+    e(-2, 9.5, 10, 16.5, 0)
+    poly([(19, 11), (13, 11.5), (13, 16), (19, 16)])   # the near head
+    e(4, 9, 12, 16)
+    e(-1, 11.5, 7, 15.5)
+    e(8.5, 8, 11.5, 11)
+    return big.resize((w, h), Image.BOX).point(lambda v: 255 if v > 118 else 0)
+
+
+def draw_ncr_bear(cell, x0, y0, rng, fade):
+    """The bear painted on the canvas, with the flag's red star and red stripe, and some
+    of the paint flaked away (more as the wagon wears)."""
+    paint = Image.new('RGBA', (56, 30), (0, 0, 0, 0))
+    px = paint.load()
+    mask = ncr_bear_mask()
+    for y in range(24):
+        for x in range(46):
+            if mask.getpixel((x, y)):
+                px[x + 8, y + 2] = NCR_BROWN + (255,)
+    d = ImageDraw.Draw(paint)
+    d.rectangle((4, 27, 54, 28), fill=NCR_RED + (255,))                     # the stripe
+    star = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        r = 3.8 if i % 2 == 0 else 1.6
+        star.append((4 + math.cos(a) * r, 4 + math.sin(a) * r))
+    d.polygon(star, fill=NCR_RED + (255,))
+    for y in range(30):
+        for x in range(56):
+            if px[x, y][3] and rng.random() < fade:
+                px[x, y] = (0, 0, 0, 0)
+    cell.alpha_composite(paint, (x0, y0))
+
+
+def draw_wagon(image, oy, wheel, wear=0, swing=0):
+    cell = Image.new('RGBA', (WAGON_W, WAGON_H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(cell)
+    rng = random.Random(7 + wear * 31)
+    turn = wheel * math.pi / 24
+    sway = (0, 1, 0, -1)[swing]
+    canvas_lit, canvas_mid, canvas_shade, canvas_deep = (238, 228, 202), (216, 202, 172), (178, 162, 134), (140, 124, 100)
+    wood, wood_lit, wood_dark = (126, 88, 56), (158, 114, 74), (82, 56, 40)
+    iron, iron_lit = (64, 60, 62), (150, 146, 140)
+
+    # Running gear under the bed, and the tongue out front
+    draw.rectangle((30, 58, 112, 60), fill=rgba(wood_dark))
+    draw.rectangle((112, 56, 143, 58), fill=rgba(wood_dark))
+    draw.line([(112, 56), (143, 56)], fill=rgba(wood))
+
+    # ---- The canvas cover: stretched over five hoops, sagging in the bays between them
+    hoops = [30, 50, 70, 90, 108]
+    sag = 2 + wear
+
+    def top_at(x):
+        if x < 20:
+            return 14 - (x - 14) * 0.4
+        if x > 122:
+            return 14
+        near = min(abs(x - h) for h in hoops)
+        base = 5 + abs(x - 72) * 0.035
+        if x < 26 or x > 116:
+            base = 8 + (6 if x < 22 or x > 120 else 2)
+        return base + min(near / 9, 1) * sag * 0.6
+
+    for x in range(14, 129):
+        top = int(round(top_at(x)))
+        bottom = 44
+        if x < 20:
+            top = max(top, 44 - (x - 14) * 5)
+        if x > 122:
+            top = max(top, 14 + (x - 122) * 5)
+        # Which bay we're in, and where across it: bays bulge, lit on the left, shaded on the right
+        left = max([h for h in hoops if h <= x], default=14)
+        right = min([h for h in hoops if h > x], default=128)
+        t = (x - left) / max(right - left, 1)
+        for y in range(top, bottom + 1):
+            v = (y - top) / max(bottom - top, 1)
+            level = 0.2 + v * 0.55 + (t - 0.4) * 0.5
+            if x < 22 or x > 118:
+                level += 0.25                                     # the gathered ends in shadow
+            threshold = (BAYER4[(y % 4) * 4 + x % 4] + 0.5) / 16 * 0.2
+            level += threshold - 0.1
+            color = canvas_lit if level < 0.25 else canvas_mid if level < 0.55 else canvas_shade if level < 0.85 else canvas_deep
+            cell.putpixel((x, y), rgba(color))
+    # The hoops: ribs under the canvas, a lit edge and a shadowed one
+    for h in hoops:
+        t_ = int(round(top_at(h)))
+        draw.line([(h, t_), (h - 1, 43)], fill=rgba(canvas_deep))
+        draw.line([(h + 1, t_ + 1), (h, 43)], fill=rgba(canvas_lit))
+    # The top edge catches the sky
+    for x in range(22, 118):
+        cell.putpixel((x, int(round(top_at(x)))), rgba((246, 240, 220)))
+
+    # Patches of other cloth, stitched on
+    for x0, y0, w, h, cloth in ((102, 22, 9, 9, (196, 184, 150)), (22, 11, 8, 7, (150, 160, 170)), (104, 9, 7, 6, (170, 140, 104))):
+        draw.rectangle((x0, y0, x0 + w, y0 + h), fill=rgba(cloth))
+        draw.line([(x0, y0), (x0 + w, y0)], fill=rgba(mix(cloth, (255, 255, 255), 0.3)))
+        for x in range(x0, x0 + w + 1, 2):
+            draw.point((x, y0 + h), fill=rgba(darker(cloth, 0.7)))
+        for y in range(y0, y0 + h + 1, 2):
+            draw.point((x0, y), fill=rgba(darker(cloth, 0.7)))
+            draw.point((x0 + w, y), fill=rgba(darker(cloth, 0.7)))
+
+    # The NCR bear, painted on the side
+    draw_ncr_bear(cell, 46, 9, rng, 0.02 + wear * 0.05)
+
+    # Dust and grime climbing up from the bottom, worse as it wears
+    px = cell.load()
+    reach = 8 + wear * 5
+    for x in range(14, 129):
+        for y in range(44 - reach, 45):
+            if px[x, y][3] and BAYER4[(y % 4) * 4 + x % 4] < (y - (44 - reach)) / reach * (9 + wear * 3):
+                px[x, y] = rgba(mix(px[x, y][:3], (150, 118, 84), 0.45))
+    for x, y, w, h in ((38, 30, 7, 5), (84, 36, 6, 4)) + (((112, 18, 5, 8), (26, 20, 6, 6)) if wear else ()):
+        draw.ellipse((x, y, x + w, y + h), fill=rgba((184, 158, 118)))
+
+    if wear >= 1:
+        # A tear, and a rope come loose
+        draw.line([(62, 14), (66, 20), (64, 23)], fill=rgba((70, 56, 46)), width=1)
+        draw.line([(63, 14), (67, 20)], fill=rgba(canvas_lit))
+    if wear >= 2:
+        # A big ragged hole, the hoop and dark cargo showing through, and a flap hanging down
+        hole = [(80, 10), (88, 9), (92, 14), (90, 22), (84, 24), (79, 18)]
+        draw.polygon(hole, fill=rgba((52, 42, 38)))
+        draw.line([(90, 9), (89, 24)], fill=rgba(wood_dark))                     # the hoop inside
+        draw.rectangle((81, 17, 87, 23), fill=rgba((84, 66, 50)))                # a crate inside
+        draw.polygon([(84, 24), (90, 22), (91, 31), (87, 33)], fill=rgba(canvas_shade))
+        draw.line([(87, 33), (91, 31)], fill=rgba(canvas_deep))
+        # Patches of the old paint gone grey, and the canvas stained dark
+        for x, y in ((50, 30), (104, 12), (34, 36)):
+            draw.ellipse((x, y, x + 6, y + 4), fill=rgba((160, 140, 112)))
+
+    # ---- The spare wheel, strapped to the side at the back
+    draw_wheel(draw, 30, 32, 9, 0.3)
+    draw.line([(24, 25), (36, 39)], fill=rgba((96, 64, 42)), width=2)
+
+    # ---- The front: the dark opening with cargo inside, the driver's bench and a rifle
+    draw.polygon([(116, 10), (122, 14), (128, 44), (118, 44), (114, 20)], fill=rgba((52, 42, 38)))
+    draw.rectangle((117, 30, 123, 38), fill=rgba((82, 64, 48)))                  # crates glimpsed inside
+    draw.line([(117, 30), (123, 30)], fill=rgba((110, 88, 64)))
+    draw.rectangle((119, 24, 124, 29), fill=rgba((70, 76, 64)))
+    draw.rectangle((118, 38, 134, 40), fill=rgba(wood))
+    draw.line([(118, 38), (134, 38)], fill=rgba(wood_lit))
+    draw.rectangle((130, 40, 132, 50), fill=rgba(wood_dark))
+    draw.rectangle((126, 50, 138, 51), fill=rgba(wood_dark))                     # footboard
+    # A hunting rifle leaning by the seat
+    draw.line([(135, 22), (131, 40)], fill=rgba((60, 58, 60)), width=1)
+    draw.line([(131, 34), (130, 41)], fill=rgba((110, 72, 44)), width=2)        # the stock
+    draw.point((135, 21), fill=rgba((120, 118, 118)))
+
+    # ---- The bed: salvaged planks of different woods, iron brackets, and a truck tailgate
+    for i, (y0, y1) in enumerate(((42, 46), (47, 51), (52, 57))):
+        tone = (wood, (118, 84, 58), (134, 94, 58))[i]
+        draw.rectangle((12, y0, 130, y1), fill=rgba(tone))
+        draw.line([(12, y0), (130, y0)], fill=rgba(mix(tone, (255, 230, 190), 0.2)))
+        draw.line([(12, y1), (130, y1)], fill=rgba(darker(tone, 0.7)))
+        for kx in (30 + i * 17, 88 - i * 9):                                        # knots
+            draw.point((kx, y0 + 2), fill=rgba(darker(tone, 0.65)))
+    if wear >= 2:
+        # A plank broken out, the dark inside showing
+        draw.rectangle((60, 48, 78, 51), fill=rgba((40, 32, 30)))
+        draw.line([(78, 48), (80, 51)], fill=rgba(wood_lit))
+    # The tailgate off an old truck, bolted over the back of the bed: faded red, rusting,
+    # with its license plate still on
+    draw.rectangle((13, 43, 44, 56), fill=rgba((150, 64, 52)))
+    draw.line([(13, 43), (44, 43)], fill=rgba((188, 104, 84)))
+    draw.line([(13, 49), (44, 49)], fill=rgba((116, 48, 42)))
+    for x, y in ((18, 54), (40, 46), (33, 55), (22, 45)) + (((27, 52), (43, 53), (15, 47)) if wear else ()):
+        draw.point((x, y), fill=rgba((122, 76, 44)))
+        draw.point((x + 1, y), fill=rgba((150, 96, 52)))
+    draw.rectangle((24, 50, 33, 54), fill=rgba((32, 32, 36)))                    # the plate
+    for x in (25, 27, 29, 31):
+        draw.point((x, 52), fill=rgba((230, 196, 70)))
+    for x in (13, 44):
+        draw.point((x, 44), fill=rgba(iron_lit))
+        draw.point((x, 55), fill=rgba(iron_lit))
+    # Iron brackets with rivets
+    for x in (48, 74, 100, 124):
+        draw.rectangle((x, 42, x + 2, 57), fill=rgba(iron))
+        draw.point((x + 1, 44), fill=rgba(iron_lit))
+        draw.point((x + 1, 50), fill=rgba(iron_lit))
+        draw.point((x + 1, 55), fill=rgba(iron_lit))
+
+    # Ropes tying the canvas down to the bed rail
+    for x in hoops[:-1]:
+        draw.line([(x + 6, 43), (x + 3, 45), (x + 10, 45), (x + 7, 43)], fill=rgba((170, 138, 96)))
+    if wear >= 1:
+        draw.line([(96, 43), (99, 47), (98, 50)], fill=rgba((170, 138, 96)))       # one hanging loose
+
+    # ---- Gear hanging off the side: a frying pan and a pot swinging from hooks, a shovel,
+    # canteens, and a string of bottlecaps
+    for hx, kind in ((56, 'pan'), (66, 'pot')):
+        bx, by = hx + sway, 48
+        draw.line([(hx, 43), (bx, by)], fill=rgba(iron))
+        if kind == 'pan':
+            draw.line([(bx, by), (bx, by + 3)], fill=rgba((40, 38, 40)), width=1)
+            draw.ellipse((bx - 3, by + 3, bx + 3, by + 8), fill=rgba((46, 44, 46)))
+            draw.point((bx - 1, by + 4), fill=rgba((110, 108, 108)))
+        else:
+            draw.rectangle((bx - 3, by, bx + 3, by + 5), fill=rgba((110, 112, 110)))
+            draw.line([(bx - 3, by), (bx + 3, by)], fill=rgba((170, 172, 168)))
+            draw.line([(bx + 3, by), (bx + 3, by + 5)], fill=rgba((76, 78, 76)))
+    draw.line([(80, 47), (101, 45)], fill=rgba((126, 92, 60)))                     # the shovel's handle
+    draw.polygon([(101, 43), (107, 44), (107, 47), (101, 48)], fill=rgba((120, 118, 116)))
+    draw.line([(101, 43), (107, 44)], fill=rgba((180, 178, 172)))
+    for cx_, color in ((110, (86, 104, 80)), (116, (120, 110, 90))):             # canteens
+        draw.line([(cx_, 43), (cx_ + sway, 45)], fill=rgba((80, 60, 40)))
+        draw.ellipse((cx_ - 2 + sway, 45, cx_ + 2 + sway, 50), fill=rgba(color))
+        draw.point((cx_ - 1 + sway, 46), fill=rgba(mix(color, (255, 255, 255), 0.4)))
+    for i, x in enumerate(range(86, 106, 3)):                                      # bottlecaps on a string
+        y = 41 + (1 if 88 < x < 102 else 0)
+        draw.point((x, y), fill=rgba(((200, 60, 50), (210, 190, 90), (150, 160, 170))[i % 3]))
+    draw.line([(86, 40), (96, 42), (106, 40)], fill=rgba((110, 100, 90)))
 
     # A water barrel strapped to the back, and a crate
-    draw.rectangle((4, oy + 36, 14, oy + 54), fill=rgba((110, 78, 52)))
-    draw.rectangle((4, oy + 36, 6, oy + 54), fill=rgba((140, 100, 66)))
+    draw.rectangle((4, 36, 14, 54), fill=rgba((110, 78, 52)))
+    draw.rectangle((4, 36, 6, 54), fill=rgba((146, 104, 68)))
     for y in (40, 50):
-        draw.line([(4, oy + y), (14, oy + y)], fill=rgba((66, 62, 60)))
-    draw.rectangle((112, oy + 30, 118, oy + 36), fill=rgba((150, 118, 80)))
-    # A lantern hanging at the front
-    draw.line([(126, oy + 12), (126, oy + 16)], fill=rgba((60, 56, 54)))
-    draw.rectangle((124, oy + 16, 128, oy + 21), fill=rgba((230, 180, 90)))
-    draw.point((126, oy + 18), fill=rgba((255, 236, 170)))
+        draw.line([(4, y), (14, y)], fill=rgba((66, 62, 60)))
+    draw.rectangle((112, 30, 118, 36), fill=rgba((150, 118, 80)))
 
-    draw_wheel(draw, 34, oy + 63, 15, turn)
-    draw_wheel(draw, 108, oy + 65, 13, turn * 15 / 13)
+    # The lantern hanging at the front, swinging
+    lx = 126 + sway
+    draw.line([(126, 12), (lx, 16)], fill=rgba((60, 56, 54)))
+    draw.rectangle((lx - 2, 16, lx + 2, 21), fill=rgba((70, 64, 58)))
+    draw.rectangle((lx - 1, 17, lx + 1, 20), fill=rgba((244, 196, 100)))
+    draw.point((lx, 18), fill=rgba((255, 242, 190)))
 
-    outline(image, (0, oy, WAGON_W, oy + WAGON_H))
+    # The wheels: the back one an odd replacement, darker, with one new pale spoke
+    draw_wheel(draw, 34, 63, 15, turn)
+    a = turn + math.pi / 6 * 2
+    draw.line([(34, 63), (34 + math.cos(a) * 12, 63 + math.sin(a) * 12)], fill=rgba((176, 136, 92)))
+    draw_wheel(draw, 108, 65, 13, turn * 15 / 13)
+
+    outline(cell, (0, 0, WAGON_W, WAGON_H))
+    image.alpha_composite(cell, (0, oy))
 
 
 def make_wagon():
-    image = Image.new('RGBA', (WAGON_W, WAGON_H * WAGON_FRAMES), (0, 0, 0, 0))
-
-    for frame in range(WAGON_FRAMES):
-        draw_wagon(image, frame * WAGON_H, frame)
-
+    """Frames: for each wear (clean, worn, battered), for each swing of the lantern and
+    pots, the 4 wheel positions."""
+    count = WAGON_WEARS * WAGON_SWINGS * WAGON_FRAMES
+    image = Image.new('RGBA', (WAGON_W, WAGON_H * count), (0, 0, 0, 0))
+    for wear in range(WAGON_WEARS):
+        for swing in range(WAGON_SWINGS):
+            for wheel in range(WAGON_FRAMES):
+                frame = (wear * WAGON_SWINGS + swing) * WAGON_FRAMES + wheel
+                draw_wagon(image, frame * WAGON_H, wheel, wear, swing)
     image.save(os.path.join(IMG_OUT, 'wagon_hd.png'))
 
 
