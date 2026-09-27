@@ -490,81 +490,180 @@ BRAHMIN_W, BRAHMIN_H = 80, 64
 BRAHMIN_FRAMES = 6        # 0-3 walking, 4 grazing, 5 standing
 
 
+BRAHMIN_HIDE = ((214, 122, 88), (180, 82, 58), (136, 52, 42), (94, 34, 34))
+BRAHMIN_FAR = tuple(darker(c, 0.74) for c in BRAHMIN_HIDE)
+
+
+def mottle(cell, mask, strength=1.0):
+    """Blotchy, wrinkled mutant hide: darker patches, paler lumps, the odd fold."""
+    px, m = cell.load(), mask.load()
+    w, h = cell.size
+    for y in range(h):
+        for x in range(w):
+            if not m[x, y] or px[x, y][3] == 0:
+                continue
+            n = math.sin(x * 0.71 + y * 0.33) + math.sin(x * 0.23 - y * 0.87 + 1.3) + math.sin((x + y) * 0.41 + 2.1)
+            color = px[x, y][:3]
+            if n > 1.7:
+                color = mix(color, (110, 40, 52), 0.35 * strength)       # a purplish bruise
+            elif n < -2.0:
+                color = mix(color, (232, 150, 112), 0.35 * strength)     # a pale lump
+            elif abs(n - 0.4) < 0.05:
+                color = darker(color, 0.85)                              # a wrinkle
+            px[x, y] = rgba(color)
+
+
 def draw_brahmin(image, oy, pose, step=0):
-    draw = ImageDraw.Draw(image)
-    # Mojave red, like the brahmin in New Vegas
-    hide, hide_lit, hide_shade = (176, 66, 46), (204, 96, 64), (124, 44, 36)
-    spot = (140, 50, 38)
-    hoof = (58, 46, 40)
-    horn, horn_shade = (232, 218, 188), (180, 164, 136)
-    ground = oy + 62
+    size_w, size_h = BRAHMIN_W, BRAHMIN_H
+    cell = Image.new('RGBA', (size_w, size_h), (0, 0, 0, 0))
+    hoof = (50, 42, 44)
+    horn, horn_shade = (104, 104, 108), (62, 62, 68)
+    ground = 62
 
-    # Legs: diagonal pairs step together
-    stride = (0, 3, 0, -3)[step] if pose == 'walk' else 0
-    for x, phase, near in ((20, 1, False), (52, -1, False), (24, -1, True), (56, 1, True)):
+    def layer(draw_shape, palette, texture=True, inner=False):
+        mask = Image.new('L', (size_w, size_h), 0)
+        draw_shape(ImageDraw.Draw(mask))
+        behind = cell.copy().load()
+        cell.alpha_composite(shade_part(mask, palette, scales=False))
+        if texture:
+            mottle(cell, mask)
+        if inner:
+            # A dark edge where this part overlaps what's behind it
+            m, px = mask.load(), cell.load()
+            for y in range(1, size_h - 1):
+                for x in range(1, size_w - 1):
+                    if m[x, y] and behind[x, y][3] and any(not m[x + dx, y + dy] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                        px[x, y] = rgba(palette[3])
+        return mask
+
+    walking = pose == 'walk'
+    stride = (0, 3, 0, -3)[step] if walking else 0
+    bob = (0, -1, 0, 1)[step] if walking else 0
+    swish = (0, 1, 0, -1)[step] if walking else 0
+
+    def leg(d, x, phase):
         offset = stride * phase
-        color = hide_shade if not near else hide
-        top_y = oy + 40
-        foot_x = x + offset
-        lift = 2 if pose == 'walk' and offset * phase > 0 and step % 2 else 0
-        thick_line(draw, [(x, top_y), (x + offset // 2, oy + 52), (foot_x, ground - 3 - lift)], color, 5)
-        draw.rectangle((foot_x - 2, ground - 3 - lift, foot_x + 2, ground - lift), fill=rgba(hoof))
+        lift = 2 if walking and offset * phase > 0 and step % 2 else 0
+        limb(d, [(x, 36), (x + offset // 2, 50), (x + offset, ground - 3 - lift)], (5, 3.4, 3))
 
-    # Tail with a tuft
-    swish = (0, 1, 0, -1)[step] if pose == 'walk' else 0
-    thick_line(draw, [(10, oy + 26), (6 + swish, oy + 36), (7 + swish, oy + 44)], hide_shade, 2)
-    draw.ellipse((4 + swish, oy + 43, 10 + swish, oy + 49), fill=rgba((52, 34, 32)))
+    def hooves(xs_phases, color):
+        draw = ImageDraw.Draw(cell)
+        for x, phase in xs_phases:
+            offset = stride * phase
+            lift = 2 if walking and offset * phase > 0 and step % 2 else 0
+            fx = x + offset
+            draw.rectangle((fx - 3, ground - 3 - lift, fx + 3, ground - lift), fill=rgba(color))
+            draw.line([(fx, ground - 2 - lift), (fx, ground - lift)], fill=rgba((24, 20, 22)))
 
-    # Body: a heavy barrel with a hump over the shoulders
-    draw.ellipse((8, oy + 20, 64, oy + 48), fill=rgba(hide))
-    draw.ellipse((42, oy + 16, 66, oy + 42), fill=rgba(hide))
-    draw.ellipse((12, oy + 21, 58, oy + 32), fill=rgba(hide_lit))
-    draw.chord((8, oy + 30, 64, oy + 50), 0, 180, fill=rgba(hide_shade))
-    # Ribs showing through the hide
-    for x in (40, 45, 50):
-        draw.line([(x, oy + 30), (x - 2, oy + 42)], fill=rgba(spot))
-    draw.ellipse((12, oy + 24, 20, oy + 29), fill=rgba(spot))
+    # The far legs, in shadow
+    layer(lambda d: (leg(d, 20, 1), leg(d, 52, -1)), BRAHMIN_FAR)
+    hooves([(20, 1), (52, -1)], darker(hoof, 0.8))
 
-    # Pack saddle: canvas bags over the back, held by a strap
-    draw.rectangle((24, oy + 16, 42, oy + 20), fill=rgba((110, 84, 60)))
-    draw.rectangle((22, oy + 20, 34, oy + 34), fill=rgba((104, 110, 78)))
-    draw.rectangle((22, oy + 20, 24, oy + 34), fill=rgba((128, 134, 96)))
-    draw.rectangle((34, oy + 20, 44, oy + 32), fill=rgba((92, 98, 70)))
-    draw.line([(32, oy + 18), (32, oy + 44)], fill=rgba((78, 58, 40)), width=2)
+    # The tail, hanging from the rump with a dark tuft
+    tail = [(10, 24), (6 + swish, 34), (6 + swish, 44)]
+    layer(lambda d: limb(d, tail, (2, 1.5, 1.2)), BRAHMIN_HIDE, texture=False)
+    draw = ImageDraw.Draw(cell)
+    draw.ellipse((3 + swish, 42, 9 + swish, 50), fill=rgba((52, 30, 30)))
 
-    # Two heads on two necks: the far one higher, further forward, and in shadow
-    lowered = pose == 'graze'
-    for far in (True, False):
-        nx, ny = (54, oy + 22) if far else (56, oy + 28)
-        hx, hy = (66, oy + 15) if far else (63, oy + 26)
-        if lowered:
-            hy += 22 if not far else 20
-            hx += 2
-        bob = (0, -1, 0, 1)[step] if pose == 'walk' else 0
-        hy += bob * (1 if far else -1)
-        color = hide_shade if far else hide
-        muzzle = (170, 98, 96) if far else (222, 138, 128)
-        thick_line(draw, [(nx, ny), (hx - 2, hy + 1)], color, 8)
-        # Head, with a long muzzle pointing forward and down
-        draw.ellipse((hx - 6, hy - 6, hx + 5, hy + 5), fill=rgba(color))
-        draw.polygon([(hx + 1, hy - 4), (hx + 10, hy + 1), (hx + 10, hy + 6), (hx + 1, hy + 5)], fill=rgba(color))
-        draw.rectangle((hx + 7, hy + 2, hx + 10, hy + 6), fill=rgba(muzzle))
-        draw.point((hx + 9, hy + 3), fill=rgba((60, 40, 36)))
-        draw.point((hx + 2, hy - 2), fill=rgba((30, 24, 22)))
-        # An ear, and one short horn curving up and forward
-        draw.polygon([(hx - 5, hy - 2), (hx - 10, hy - 1), (hx - 5, hy + 1)], fill=rgba(darker(color, 0.85)))
-        horn_color = horn_shade if far else horn
-        draw.line([(hx - 2, hy - 5), (hx - 3, hy - 9), (hx, hy - 12)], fill=rgba(horn_color), width=2)
-        draw.point((hx + 1, hy - 12), fill=rgba(horn_color))
-        # A dark tuft of hair on top of the head
-        tuft = (46, 30, 30) if far else (66, 42, 40)
-        draw.ellipse((hx - 6, hy - 8, hx - 1, hy - 4), fill=rgba(tuft))
+    # The body: a deep, heavy barrel, higher at the shoulders
+    def body(d):
+        d.ellipse((6, 20, 62, 50), fill=255)
+        d.ellipse((38, 16, 66, 46), fill=255)
+    layer(body, BRAHMIN_HIDE)
 
-    # The yoke across the necks
-    draw.rectangle((54, oy + 18, 58, oy + 34), fill=rgba((96, 66, 44)))
-    draw.rectangle((52, oy + 17, 60, oy + 19), fill=rgba((120, 84, 56)))
+    # The udder, pink and veined, and the near legs
+    draw = ImageDraw.Draw(cell)
+    draw.ellipse((29, 43, 40, 51), fill=rgba((170, 96, 104)))
+    draw.ellipse((30, 43, 37, 47), fill=rgba((192, 118, 122)))
+    draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
+    for x in (32, 35, 38):
+        draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
+    layer(lambda d: (leg(d, 24, -1), leg(d, 56, 1)), BRAHMIN_HIDE)
+    hooves([(24, -1), (56, 1)], hoof)
 
-    outline(image, (0, oy, BRAHMIN_W, oy + BRAHMIN_H))
+    # The necks, thick and wrinkled, reaching forward to the two heads
+    graze = pose == 'graze'
+    far_head = (65, 11 + bob) if not graze else (72, 44)
+    near_head = (60, 27 - bob) if not graze else (62, 49)
+    layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), BRAHMIN_FAR)
+    layer(lambda d: limb(d, [(54, 30), (near_head[0] - 2, near_head[1] - 2)], (10, 6)), BRAHMIN_HIDE)
+    draw = ImageDraw.Draw(cell)
+    for i in range(3):                                   # folds of skin down the neck
+        draw.arc((50 + i * 3, 24 + i * 3, 60 + i * 3, 34 + i * 3), 80, 170, fill=rgba(BRAHMIN_HIDE[2]))
+
+    def profile_head(hx, hy, palette, far):
+        """A long cow's face in profile, looking ahead, or tipped down to graze."""
+        angle = 1.25 if graze else 0.3                   # which way the muzzle points
+        ca, sa = math.cos(angle), math.sin(angle)
+
+        def turn(dx, dy):
+            return (hx + dx * ca - dy * sa, hy + dx * sa + dy * ca)
+
+        def face(d):
+            d.ellipse((hx - 5, hy - 5, hx + 5, hy + 5), fill=255)
+            d.polygon([turn(0, -4), turn(11, -3), turn(13, 0), turn(12, 4), turn(0, 5)], fill=255)
+        layer(face, palette, inner=not far)
+        d = ImageDraw.Draw(cell)
+        muzzle = (178, 104, 100) if far else (214, 138, 126)
+        d.polygon([turn(9, -3), turn(11, -3), turn(13, 0), turn(12, 4), turn(9, 4)], fill=rgba(muzzle))
+        d.point(turn(12, -1), fill=rgba((56, 30, 32)))                            # nostril
+        d.line([turn(7, 4), turn(11, 4)], fill=rgba(darker(muzzle, 0.7)))         # mouth
+        d.point(turn(2, -2), fill=rgba((24, 30, 38)))                             # eye
+        d.point(turn(2, -3), fill=rgba(darker(palette[2], 0.8)))                  # a heavy lid
+        d.point(turn(5, 1), fill=rgba((70, 70, 76)))                              # a stud of bone
+        # An ear flopping back, and a dark horn curving up and forward
+        d.polygon([turn(-3, -3), turn(-9, -2), turn(-8, 1), turn(-3, 1)], fill=rgba(palette[1]))
+        d.point(turn(-7, -1), fill=rgba((150, 80, 80) if not far else (110, 60, 60)))
+        hc = horn_shade if far else horn
+        claw(d, turn(-1, -4), -1.9 + angle, 8, hc, darker(hc, 0.65), width=1.6, curl=1.3)
+
+    # The far head, behind and a little higher
+    profile_head(far_head[0], far_head[1], BRAHMIN_FAR, True)
+
+    # The pack: a padded saddle frame, a green blanket draped over it, two yellow barrels roped on
+    draw.rounded_rectangle((15, 20, 51, 31), 4, fill=rgba((164, 160, 150)))          # the fleece pad
+    for x in range(16, 51, 2):
+        draw.point((x, 29 + (x % 3 == 0)), fill=rgba((206, 202, 190)))
+        draw.point((x + 1, 30), fill=rgba((120, 116, 110)))
+    blanket = [(18, 14), (48, 14), (51, 18), (50, 27), (46, 29), (40, 27), (33, 29), (26, 27), (20, 29), (16, 27), (15, 18)]
+    draw.polygon(blanket, fill=rgba((98, 112, 70)))
+    draw.line([(18, 14), (48, 14)], fill=rgba((134, 148, 98)))
+    draw.line([(16, 17), (16, 26)], fill=rgba((122, 136, 88)))
+    for x0, x1 in ((24, 26), (33, 33), (42, 40)):                                          # folds
+        draw.line([(x0, 18), (x1, 27)], fill=rgba((72, 82, 52)))
+        draw.line([(x0 + 1, 18), (x1 + 1, 26)], fill=rgba((118, 132, 86)))
+    draw.line([(20, 30), (20, 40)], fill=rgba((96, 64, 42)), width=2)                      # belly straps
+    draw.line([(46, 30), (46, 40)], fill=rgba((96, 64, 42)), width=2)
+    barrel = ((232, 212, 128), (204, 174, 76), (172, 140, 56), (136, 106, 42), (98, 76, 32))
+    for bx in (25, 41):
+        # A barrel lying across the back: its flat round end faces us, its side shows behind
+        draw.rectangle((bx - 1, 1, bx + 8, 14), fill=rgba(barrel[3]))                      # the side
+        draw.line([(bx + 3, 1), (bx + 3, 14)], fill=rgba(barrel[4]))                       # a hoop
+        draw.ellipse((bx - 7, 1, bx + 7, 15), fill=rgba(barrel[2]))                        # the end
+        draw.ellipse((bx - 6, 2, bx + 5, 13), fill=rgba(barrel[1]))
+        draw.arc((bx - 6, 2, bx + 5, 13), 150, 260, fill=rgba(barrel[0]))                  # light on the rim
+        draw.arc((bx - 7, 1, bx + 7, 15), 330, 80, fill=rgba(barrel[4]))
+        draw.ellipse((bx - 2, 6, bx + 1, 9), fill=rgba(barrel[3]))                         # the bung
+        draw.point((bx - 1, 7), fill=rgba(barrel[0]))
+    # Rope lashed over the barrels and down to the frame
+    draw.line([(17, 14), (27, 1), (37, 1), (49, 14)], fill=rgba((164, 130, 88)))
+    draw.line([(18, 14), (18, 8)], fill=rgba((164, 130, 88)))
+
+    # The near head, lower and in front
+    profile_head(near_head[0], near_head[1], BRAHMIN_HIDE, False)
+    draw = ImageDraw.Draw(cell)
+
+    # A leather collar round the necks, where the harness hooks on
+    draw.line([(52, 22), (56, 38)], fill=rgba((92, 60, 40)), width=3)
+    draw.point((55, 30), fill=rgba((200, 186, 150)))                                      # the ring
+
+    if graze:
+        # Both heads down reach further forward, so nudge the whole animal back a little
+        shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+        shifted.alpha_composite(cell.crop((2, 0, size_w, size_h)), (0, 0))
+        cell = shifted
+    outline(cell, (0, 0, size_w, size_h))
+    image.alpha_composite(cell, (0, oy))
 
 
 def make_brahmin():

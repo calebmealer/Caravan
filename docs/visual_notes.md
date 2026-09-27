@@ -234,6 +234,19 @@ Everything the player sees in the scene is now at the finer resolution, apart fr
   smoke, a sputtering jet); serve (a cocktail on a tray). The jet, pilot light and fire glow at
   night.
 
+## The brahmin, redrawn
+
+- From the user's references (`docs/references/brahmin_*`): hairless, wrinkled, mottled red hide
+  with purplish bruises and pale lumps, folds down the neck, a pink udder, thick legs with dark
+  hooves, a tufted tail.
+- Two heads, both facing forward in profile: the far one higher and further ahead, in shadow;
+  the near one lower, with a dark edge to keep it apart. Long cow faces, pink muzzles, floppy
+  ears, dark horns curving up, little studs of bone.
+- The pack: a fleece-edged saddle pad, a draped green canvas blanket with folds, belly straps,
+  and two mustard-yellow barrels lying across the back (their round ends facing us), roped on.
+- Grazing: both heads tip down to the ground.
+- Same 80x64 frames as before, so the harness and reins still meet the yoke and the head.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.
