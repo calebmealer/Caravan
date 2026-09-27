@@ -1581,95 +1581,207 @@ def legs(draw, points, color, step, width=3):
         thick_line(draw, [(x, top), (x + swing, bottom)], color, width)
 
 
-def draw_gecko(draw, step, attack):
-    lit, mid, shade = (184, 194, 104), (150, 160, 80), (108, 116, 58)
-    legs(draw, [(22, 34, 44), (38, 34, 44)], shade, step)
-    thick_line(draw, [(18, 34), (8, 36), (2, 32 + step * 2)], mid, 4)
-    blob(draw, 30, 32, 14, 6, lit, mid, shade)
-    for x in range(20, 42, 3):
-        draw.polygon([(x, 27), (x + 2, 23), (x + 3, 27)], fill=rgba((214, 120, 60)))
-    lift = -3 if attack else 0
-    blob(draw, 47, 29 + lift, 7, 5, lit, mid, shade)
-    draw.polygon([(50, 26 + lift), (58, 29 + lift), (50, 32 + lift)], fill=rgba(mid))
-    draw.point((49, 27 + lift), fill=rgba((240, 200, 60)))
+def creature_part(cell, shape, palette, scales=False):
+    mask = Image.new('L', cell.size, 0)
+    shape(ImageDraw.Draw(mask))
+    cell.alpha_composite(shade_part(mask, palette, scales))
+
+
+def draw_gecko(cell, step, attack):
+    """A gecko, as in New Vegas: hunched on its hind legs, a long tail, a frill of orange
+    spines down its back, bulging yellow eyes."""
+    skin = ((200, 204, 116), (160, 168, 86), (118, 126, 62), (82, 88, 44))
+    far = tuple(darker(c, 0.75) for c in skin)
+    belly = (224, 214, 164)
+    lunge = 4 if attack else 0
+    # The far leg, the tail, the body
+    stride = (4, -4)[step]
+    creature_part(cell, lambda d: limb(d, [(24, 30), (29 - stride, 38), (24 - stride, 45), (29 - stride, 46)], (4, 3, 2, 2)), far)
+    creature_part(cell, lambda d: limb(d, [(22, 30), (12, 34), (4, 34), (0, 30 + step * 2)], (5, 4, 2.5, 1.2)), skin)
+    creature_part(cell, lambda d: limb(d, [(22, 29), (32 + lunge // 2, 23), (40 + lunge, 19)], (7, 6.5, 5)), skin)
+    draw = ImageDraw.Draw(cell)
+    draw.polygon([(26, 32), (36, 27), (40 + lunge, 24), (38 + lunge, 27), (28, 34)], fill=rgba(belly))     # pale belly
+    # Spines down the back, from the neck to the tail
+    for i, (x, y) in enumerate(((38 + lunge, 16), (34, 18), (30, 20), (26, 22), (22, 24), (17, 28), (12, 30))):
+        tall = 4 if i < 5 else 3
+        draw.polygon([(x - 2, y + 2), (x, y - tall), (x + 2, y + 2)], fill=rgba((222, 118, 54)))
+        draw.point((x, y - tall + 1), fill=rgba((250, 170, 90)))
+    # The near leg
+    creature_part(cell, lambda d: limb(d, [(22, 31), (28 + stride, 38), (22 + stride, 45), (28 + stride, 46)], (4.5, 3.5, 2, 2)), skin)
+    # Little arms with claws
+    creature_part(cell, lambda d: limb(d, [(38 + lunge, 24), (42 + lunge, 29), (45 + lunge, 28)], (2, 1.6, 1.2)), skin)
+    # The head: bulging eye, a wide mouth that gapes when it attacks
+    hx, hy = 47 + lunge, 18
+    creature_part(cell, lambda d: (d.ellipse((hx - 6, hy - 5, hx + 5, hy + 5), fill=255),
+                                   d.polygon([(hx, hy - 4), (hx + 11, hy), (hx + 10, hy + 3), (hx, hy + 4)], fill=255)), skin)
+    draw = ImageDraw.Draw(cell)
+    draw.ellipse((hx - 2, hy - 6, hx + 3, hy - 1), fill=rgba((250, 210, 70)))
+    draw.point((hx + 1, hy - 4), fill=rgba((30, 26, 22)))
     if attack:
-        draw.polygon([(52, 31 + lift), (58, 33 + lift), (52, 34 + lift)], fill=rgba((200, 70, 60)))
-    legs(draw, [(26, 35, 45), (42, 35, 45)], mid, 1 - step)
-
-
-def draw_molerat(draw, step, attack):
-    lit, mid, shade = (220, 164, 146), (196, 136, 120), (150, 96, 88)
-    legs(draw, [(20, 36, 45), (40, 36, 45)], shade, step, 4)
-    thick_line(draw, [(12, 34), (4, 38), (2, 42)], shade, 2)
-    blob(draw, 30, 31, 19, 12, lit, mid, shade)
-    for x, y in ((22, 24), (30, 22), (26, 34), (36, 30)):
-        draw.line([(x, y), (x + 4, y + 1)], fill=rgba(shade))
-    reach = 3 if attack else 0
-    blob(draw, 48 + reach, 30, 8, 7, lit, mid, shade)
-    draw.rectangle((54 + reach, 33, 56 + reach, 38 + reach), fill=rgba((240, 230, 200)))
-    draw.rectangle((52 + reach, 33, 53 + reach, 37 + reach), fill=rgba((240, 230, 200)))
-    draw.point((51 + reach, 27), fill=rgba((30, 24, 22)))
-    legs(draw, [(24, 37, 46), (44, 37, 46)], mid, 1 - step, 4)
-
-
-def draw_bighorner(draw, step, attack):
-    lit, mid, shade = (214, 180, 132), (186, 148, 102), (140, 106, 76)
-    legs(draw, [(16, 28, 45), (40, 28, 45)], shade, step, 4)
-    blob(draw, 28, 22, 21, 12, lit, mid, shade)
-    for x in range(12, 46, 4):
-        for y in range(14, 32, 5):
-            draw.point((x + (y % 3), y), fill=rgba(lit if y < 20 else shade))       # woolly coat
-    thick_line(draw, [(6, 20), (3, 26)], shade, 3)
-    lower = 6 if attack else 0
-    blob(draw, 50, 22 + lower, 7, 7, lit, mid, shade)
-    draw.polygon([(54, 20 + lower), (62, 25 + lower), (55, 29 + lower)], fill=rgba(mid))
-    draw.point((52, 20 + lower), fill=rgba((30, 24, 22)))
-    # Great curled horns
-    horn = (96, 80, 64)
-    draw.arc((40, 8 + lower, 54, 24 + lower), 180, 470, fill=rgba(horn), width=3)
-    draw.arc((44, 12 + lower, 50, 20 + lower), 0, 360, fill=rgba((126, 106, 84)), width=1)
-    legs(draw, [(20, 30, 46), (44, 30, 46)], mid, 1 - step, 4)
-    for x in (18, 22, 42, 46):
-        draw.rectangle((x - 1, 44, x + 2, 46), fill=rgba((60, 48, 40)))
-
-
-def draw_radscorpion(draw, step, attack):
-    lit, mid, shade = (176, 96, 64), (140, 72, 50), (98, 50, 38)
-    for i, x in enumerate((20, 26, 32, 38)):
-        swing = 2 if (i + step) % 2 else -2
-        thick_line(draw, [(x, 34), (x - 3 + swing, 40), (x - 5 + swing, 45)], shade, 2)
-    blob(draw, 30, 32, 14, 6, lit, mid, shade)
-    for x in range(20, 42, 5):
-        draw.line([(x, 27), (x, 37)], fill=rgba(shade))
-    # The tail, arching over the back, the stinger striking forward to attack
-    tail = [(18, 30), (10, 22), (12, 12), (22, 8), (30, 10 if not attack else 14)]
-    thick_line(draw, tail, mid, 4)
-    tip = tail[-1]
-    draw.polygon([(tip[0], tip[1] - 2), (tip[0] + 6, tip[1] + (2 if not attack else 6)), (tip[0], tip[1] + 3)], fill=rgba((230, 200, 90)))
-    # Claws reaching out front
-    reach = 5 if attack else 0
-    thick_line(draw, [(42, 30), (50 + reach, 26)], mid, 3)
-    draw.polygon([(50 + reach, 22), (60 + reach, 24), (52 + reach, 27), (60 + reach, 30), (50 + reach, 30)], fill=rgba(lit))
-    draw.point((44, 29), fill=rgba((220, 60, 40)))
-
-
-def draw_cazador(draw, step, attack):
-    body, stripe, wing = (224, 128, 48), (40, 34, 44), (216, 222, 230)
-    # Wings, up or down
-    if step == 0:
-        draw.polygon([(30, 18), (22, 2), (40, 6)], fill=(216, 222, 230, 190))
+        draw.polygon([(hx + 2, hy + 1), (hx + 11, hy), (hx + 10, hy + 5), (hx + 3, hy + 4)], fill=rgba((150, 50, 50)))
+        for x in (hx + 4, hx + 7, hx + 9):
+            draw.point((x, hy + 1), fill=rgba((240, 236, 220)))
     else:
-        draw.polygon([(30, 20), (20, 34), (40, 30)], fill=(216, 222, 230, 190))
-    blob(draw, 18, 26, 12, 8, (246, 164, 76), body, (178, 96, 36))
-    for x in (12, 18, 24):
-        draw.line([(x, 19), (x - 1, 33)], fill=rgba(stripe), width=2)
+        draw.line([(hx + 2, hy + 2), (hx + 10, hy + 1)], fill=rgba(skin[3]))
+
+
+def draw_molerat(cell, step, attack):
+    """A mole rat: hairless and wrinkled, low to the ground, with big yellow buck teeth,
+    beady eyes, clawed feet and a long bare tail."""
+    skin = ((220, 166, 146), (190, 132, 116), (148, 94, 86), (106, 64, 62))
+    far = tuple(darker(c, 0.75) for c in skin)
+    stride = (3, -3)[step]
+    reach = 3 if attack else 0
+    creature_part(cell, lambda d: limb(d, [(22, 36), (20 - stride, 44)], (3.5, 3)), far)
+    creature_part(cell, lambda d: limb(d, [(42, 36), (44 + stride, 44)], (3.5, 3)), far)
+    creature_part(cell, lambda d: limb(d, [(12, 34), (5, 38), (1, 43)], (2, 1.5, 1)), skin)       # the tail
+    creature_part(cell, lambda d: d.ellipse((9, 22, 50, 43), fill=255), skin)                      # the body
+    draw = ImageDraw.Draw(cell)
+    for x, y in ((18, 26), (26, 24), (34, 25), (22, 33), (32, 33), (40, 30)):                    # wrinkles
+        draw.arc((x - 3, y - 2, x + 4, y + 3), 200, 340, fill=rgba(skin[2]))
+    for x, y in ((16, 30), (38, 27), (28, 38)):                                                  # a few sores
+        draw.point((x, y), fill=rgba((170, 80, 76)))
+    creature_part(cell, lambda d: limb(d, [(24, 38), (24 + stride, 45)], (4, 3)), skin)
+    creature_part(cell, lambda d: limb(d, [(44, 37), (46 - stride, 45)], (4, 3)), skin)
+    draw = ImageDraw.Draw(cell)
+    for fx in (24 + stride, 46 - stride):                                                        # claws
+        for dx in (0, 2, 4):
+            draw.point((fx - 1 + dx, 46), fill=rgba((230, 220, 190)))
+    # The head: a long pointed snout, beady eye, big buck teeth
+    hx = 50 + reach
+    creature_part(cell, lambda d: (d.ellipse((hx - 9, 22, hx + 5, 38), fill=255),
+                                   d.polygon([(hx, 26), (hx + 11, 31), (hx + 10, 35), (hx, 37)], fill=255)), skin)
+    draw = ImageDraw.Draw(cell)
+    draw.point((hx + 1, 28), fill=rgba((30, 22, 22)))
+    draw.point((hx + 10, 32), fill=rgba((80, 40, 40)))
+    draw.rectangle((hx + 6, 35, hx + 8, 40 + reach), fill=rgba((236, 218, 150)))
+    draw.rectangle((hx + 9, 35, hx + 10, 39 + reach), fill=rgba((214, 194, 128)))
+    draw.line([(hx - 3, 26), (hx - 5, 34)], fill=rgba(skin[2]))                                # a fold at the neck
+
+
+def draw_bighorner(cell, step, attack):
+    """A bighorner: a big woolly mutant sheep with huge curled horns and thin dark legs."""
+    wool = ((230, 200, 154), (198, 162, 114), (152, 118, 84), (110, 84, 62))
+    leg = ((150, 116, 86), (118, 88, 64), (86, 64, 48), (60, 44, 34))
+    far_leg = tuple(darker(c, 0.75) for c in leg)
+    stride = (3, -3)[step]
+    lower = 6 if attack else 0
+    for x, s_ in ((16, stride), (40, -stride)):
+        creature_part(cell, lambda d, x=x, s_=s_: limb(d, [(x, 30), (x + s_ // 2, 38), (x + s_, 45)], (3, 2.2, 2)), far_leg)
+    creature_part(cell, lambda d: d.ellipse((6, 10, 50, 38), fill=255), wool)                      # the woolly body
+    draw = ImageDraw.Draw(cell)
+    rng = random.Random(7)
+    for _ in range(46):                                                                            # curls of wool
+        x, y = rng.randint(10, 46), rng.randint(13, 34)
+        draw.arc((x - 2, y - 1, x + 2, y + 2), 180, 360, fill=rgba(wool[0] if y < 22 else wool[2]))
+    draw.line([(4, 18), (2, 24)], fill=rgba(wool[2]), width=2)                                   # a stubby tail
+    for x, s_ in ((20, -stride), (44, stride)):
+        creature_part(cell, lambda d, x=x, s_=s_: limb(d, [(x, 32), (x + s_ // 2, 39), (x + s_, 45)], (3.2, 2.4, 2)), leg)
+        draw = ImageDraw.Draw(cell)
+        draw.rectangle((x + s_ - 2, 44, x + s_ + 2, 46), fill=rgba((50, 40, 34)))                  # hooves
+    # The head: a long face with a pale muzzle, lowered to charge
+    hx, hy = 52, 18 + lower
+    creature_part(cell, lambda d: (limb(d, [(44, 18), (hx - 2, hy)], (7, 5)),
+                                   d.polygon([(hx - 4, hy - 5), (hx + 8, hy), (hx + 7, hy + 5), (hx - 4, hy + 5)], fill=255)), leg)
+    draw = ImageDraw.Draw(cell)
+    draw.polygon([(hx + 3, hy + 1), (hx + 8, hy), (hx + 7, hy + 5), (hx + 3, hy + 5)], fill=rgba((204, 180, 150)))
+    draw.point((hx, hy - 2), fill=rgba((24, 20, 18)))
+    # A great curled horn: a thick spiral from the top of the head, ridged
+    cxh, cyh = hx - 4, hy - 1
+    pts = []
+    for i in range(22):
+        t = i / 21
+        ang = -math.pi / 2 - t * math.pi * 1.6
+        r = 8 * (1 - t * 0.55)
+        pts.append((cxh + math.cos(ang) * r - 2, cyh + math.sin(ang) * r * 0.9))
+    creature_part(cell, lambda d: limb(d, pts, [3 - 1.8 * (i / 21) for i in range(22)]),
+                  ((168, 150, 120), (128, 112, 90), (96, 84, 68), (66, 58, 48)))
+    draw = ImageDraw.Draw(cell)
+    for x, y in pts[2:18:3]:
+        draw.point((x, y), fill=rgba((70, 60, 48)))                                               # ridges
+
+
+def draw_radscorpion(cell, step, attack):
+    """A radscorpion: a long, low, armored red-brown body on splayed legs, big pincers held
+    out front, and a segmented tail arching over its back to a yellow stinger."""
+    shell = ((176, 96, 66), (134, 66, 46), (98, 46, 36), (66, 30, 26))
+    far = tuple(darker(c, 0.72) for c in shell)
+    # Far legs: up to a knee above the body, then down, splayed
+    for i, x in enumerate((22, 28, 34, 40)):
+        sw = 2 if (i + step) % 2 else -1
+        creature_part(cell, lambda d, x=x, sw=sw: limb(d, [(x, 34), (x - 3 + sw, 29), (x - 8 + sw, 42)], (1.2, 1.1, 0.8)), far)
+    # The far pincer
+    reach = 3 if attack else 0
+    creature_part(cell, lambda d: limb(d, [(44, 33), (49 + reach, 32), (53 + reach, 28)], (1.8, 1.6, 2.2)), far)
+    # The tail, arching over the back: segments overlapping, the root in front
+    strike = 4 if attack else 0
+    tail = [(15, 34), (10, 29), (8, 23), (10, 17), (15, 13), (21, 11 + strike // 2), (26, 13 + strike)]
+    radii = (5, 4.6, 4.2, 3.8, 3.4, 3.0)
+    tx, ty = tail[-1]
+    draw = ImageDraw.Draw(cell)
+    draw.ellipse((tx - 3, ty - 2, tx + 2, ty + 3), fill=rgba((214, 170, 70)))                  # venom bulb
+    draw.polygon([(tx, ty + 1), (tx + 5, ty + 5 + strike // 2), (tx + 1, ty + 3)], fill=rgba((236, 200, 80)))
+    draw.point((tx + 4, ty + 4 + strike // 2), fill=rgba((255, 240, 180)))
+    draw.point((tx - 1, ty - 1), fill=rgba((250, 226, 150)))
+    for i in range(len(radii) - 1, -1, -1):
+        x, y = tail[i]
+        r = radii[i]
+        creature_part(cell, lambda d, x=x, y=y, r=r: d.ellipse((x - r, y - r, x + r, y + r), fill=255), shell)
+    # The body: a long, low, plated back
+    creature_part(cell, lambda d: (d.ellipse((12, 29, 34, 41), fill=255), d.ellipse((28, 28, 48, 40), fill=255)), shell)
+    draw = ImageDraw.Draw(cell)
+    for x in (19, 25, 31, 37):
+        draw.line([(x, 30), (x - 1, 38)], fill=rgba(shell[3]))
+        draw.point((x + 1, 30), fill=rgba(shell[0]))
+    # Near legs and the near pincer
+    legs = tuple(darker(c, 0.86) for c in shell)
+    for i, x in enumerate((22, 29, 36, 43)):
+        sw = -1 if (i + step) % 2 else 2
+        creature_part(cell, lambda d, x=x, sw=sw: limb(d, [(x, 38), (x - 2 + sw, 34), (x - 8 + sw, 45)], (1.4, 1.3, 0.9)), legs)
+    creature_part(cell, lambda d: limb(d, [(44, 35), (48 + reach, 36), (51 + reach, 32)], (2.2, 2, 2.6)), legs)
+    px_, py_ = 53 + reach, 31
+    creature_part(cell, lambda d: (d.ellipse((px_ - 5, py_ - 4, px_ + 4, py_ + 4), fill=255),
+                                   d.polygon([(px_, py_ - 4), (px_ + 8, py_ - 2), (px_ + 3, py_)], fill=255),
+                                   d.polygon([(px_, py_ + 1), (px_ + 7, py_ + 3), (px_ + 1, py_ + 4)], fill=255)), shell)
+    draw = ImageDraw.Draw(cell)
+    draw.point((46, 31), fill=rgba((230, 60, 40)))                                               # eyes
+    draw.point((44, 30), fill=rgba((230, 60, 40)))
+
+
+def draw_cazador(cell, step, attack):
+    """A cazador: a giant mutant tarantula hawk. An orange-and-black striped abdomen, a dark
+    blue-black thorax, see-through wings beating, dangling legs, a long stinger."""
+    orange = ((250, 170, 80), (226, 128, 46), (180, 94, 34), (130, 64, 26))
+    dark = ((90, 84, 118), (60, 56, 82), (40, 38, 56), (26, 24, 36))
     sting = 6 if attack else 0
-    draw.polygon([(6, 28), (0, 34 + sting), (8, 31)], fill=rgba(stripe))
-    blob(draw, 36, 22, 7, 6, (80, 72, 96), (56, 50, 70), (36, 32, 46))
-    blob(draw, 46, 20, 5, 5, (80, 72, 96), (56, 50, 70), (36, 32, 46))
-    draw.point((48, 18), fill=rgba((230, 60, 40)))
-    for x in (34, 38, 42):
-        draw.line([(x, 27), (x - 2, 34 + step)], fill=rgba(stripe))
+    draw = ImageDraw.Draw(cell)
+    # Legs dangling under the thorax
+    for i, x in enumerate((34, 38, 42)):
+        sw = (i + step) % 2
+        draw.line([(x, 26), (x - 2, 32 + sw), (x - 1, 37 + sw)], fill=rgba(orange[2]), width=1)
+    # The abdomen: striped, curling down into the stinger
+    creature_part(cell, lambda d: d.ellipse((6, 16, 30, 34), fill=255), orange)
+    draw = ImageDraw.Draw(cell)
+    for x in (12, 18, 24):
+        draw.arc((x - 3, 15, x + 3, 35), 250, 110, fill=rgba(dark[2]), width=2)
+    draw.polygon([(8, 28), (1, 34 + sting), (9, 31)], fill=rgba(dark[3]))
+    # The thorax and head, with red eyes and mandibles
+    creature_part(cell, lambda d: d.ellipse((27, 16, 41, 30), fill=255), dark)
+    creature_part(cell, lambda d: d.ellipse((39, 15, 49, 25), fill=255), dark)
+    draw = ImageDraw.Draw(cell)
+    draw.point((45, 18), fill=rgba((240, 70, 50)))
+    draw.point((46, 18), fill=rgba((255, 140, 110)))
+    draw.line([(48, 22), (51, 24)], fill=rgba(orange[1]))
+    draw.point((44, 14), fill=rgba(dark[0]))                                                     # antenna
+    draw.line([(44, 15), (47, 10)], fill=rgba(dark[1]))
+    # Wings: see-through, veined, up on one beat and down on the next
+    wing = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+    wd = ImageDraw.Draw(wing)
+    tips = [(22, 2), (40, 4)] if step == 0 else [(20, 34), (38, 36)]
+    for (tx, ty), root in zip(tips, ((32, 18), (35, 18))):
+        wd.polygon([root, (tx, ty), (tx + 8, ty + (4 if step == 0 else -4))], fill=(200, 214, 230, 150))
+        wd.line([root, (tx + 4, ty + (2 if step == 0 else -2))], fill=(120, 130, 150, 200))
+    cell.alpha_composite(wing)
 
 
 CREATURE_DRAWERS = [draw_gecko, draw_molerat, draw_bighorner, draw_radscorpion, draw_cazador]
@@ -1681,7 +1793,7 @@ def make_creatures():
     for kind, drawer in enumerate(CREATURE_DRAWERS):
         for frame in range(4):
             cell = Image.new('RGBA', (CREATURE_W, CREATURE_H), (0, 0, 0, 0))
-            drawer(ImageDraw.Draw(cell), 0 if frame == 3 else frame % 2, frame == 2)
+            drawer(cell, 0 if frame == 3 else frame % 2, frame == 2)
             outline(cell, (0, 0, CREATURE_W, CREATURE_H))
             if frame == 3:
                 # Dead: rolled onto its back, lying on the ground
