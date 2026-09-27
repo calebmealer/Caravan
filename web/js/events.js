@@ -8,7 +8,7 @@ import * as text from '../data/text.js';
 import { landmarks } from '../data/trail.js';
 import * as crew from './crew.js';
 import * as crewData from '../data/crew.js';
-import { advanceDay, checkStatus, fixWagon } from './caravan.js';
+import { advanceDay, cargoCapacity, cargoUsed, checkStatus, fixWagon } from './caravan.js';
 import { clamp, fill, rand, withName } from './util.js';
 import { groups as fightGroups } from '../data/fights.js';
 import { pictures } from '../data/pictures.js';
@@ -466,6 +466,19 @@ export function applyEffects(state, effects, victim) {
     }
 
     if (fixWagon(state)) lines.push(text.msgWagonFixed);
+
+    // Lost a brahmin? Whatever the rest can't carry is left by the road, biggest pile first
+    let over = cargoUsed(state) - cargoCapacity(state);
+
+    if (over > 0) {
+        lines.push(fill(text.effectCargoLeft, { n: over }));
+
+        while (over > 0) {
+            const biggest = state.goods.indexOf(Math.max(...state.goods));
+            --state.goods[biggest];
+            --over;
+        }
+    }
 
     if (milesChange) {
         // Stay between the last stop and the next one

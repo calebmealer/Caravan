@@ -147,6 +147,9 @@ export const effectNames = {
     hurt: "Health", rads: "Rads",
 };
 
+// When a brahmin is lost and there's more cargo than the rest can carry
+export const effectCargoLeft = "Crates left behind: {n}";
+
 // How each supply is named when a choice needs it: one, then more than one
 export const needNames = {
     caps: ["cap", "caps"], food: ["lb of food", "lb of food"], water: ["bottle of water", "bottles of water"],

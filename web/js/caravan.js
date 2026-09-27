@@ -140,9 +140,16 @@ export function advanceDay(state, resting) {
         }
     }
 
-    if (!resting && checkStatus(state) === 'traveling') {
+    // Falling on the final stretch still counts if today's miles reach New Vegas (you're
+    // revived on arrival, below); otherwise the caravan only moves while it can go on
+    const status = checkStatus(state);
+    const lastLegs = status === 'died' && state.crew[0].justDied && state.nextLandmark === landmarks.length - 1 &&
+        state.wagon > 0 && state.brahmin > 0;
+
+    if (!resting && (status === 'traveling' || lastLegs)) {
         const miles = Math.min(dailyMiles(state), milesToNextLandmark(state));
-        state.miles += miles;
+        const reaches = miles >= milesToNextLandmark(state);
+        state.miles += lastLegs && !reaches ? 0 : miles;
 
         if (milesToNextLandmark(state) === 0) {
             result.reachedLandmark = true;

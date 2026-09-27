@@ -60,7 +60,12 @@ function animate(step) {
 // ---- Title ------------------------------------------------------------------------
 
 // The stop the title screen's shortcut starts at, or -1 if there isn't one
-const shortcutStop = () => (rules.shortcutStart ? landmarks.findIndex((stop) => stop.name === rules.shortcutStart) : -1);
+// The stop the title's shortcut starts at, or -1: not the first stop (that's a normal start)
+// or the last (there'd be no trail left)
+const shortcutStop = () => {
+    const index = rules.shortcutStart ? landmarks.findIndex((stop) => stop.name === rules.shortcutStart) : -1;
+    return index > 0 && index < landmarks.length - 1 ? index : -1;
+};
 
 // A new journey that starts at a later stop, for trying out the end of the trail
 function shortcutCaravan() {
@@ -91,12 +96,16 @@ async function title() {
 
     let choice = null;
     let started = false;
+    let canContinue = false;
 
-    const showMenu = async () => {
-        started = true;
-        audio.unlock();
-        audio.music('campfire');
-        const canContinue = await save.exists();
+    // Look for a saved journey straight away, so it's usually known by the time the
+    // player taps; the menu shows without it and adds Continue when the answer comes
+    save.exists().then((found) => {
+        canContinue = found;
+        if (started && found) drawMenu();
+    });
+
+    const drawMenu = () => {
         const options = canContinue ? [[text.titleContinue, true], [text.titleNew, false]] : [[text.titleNew, false]];
 
         if (shortcutStop() >= 0) options.push([fill(text.titleShortcut, { name: rules.shortcutStart }), 'shortcut']);
@@ -109,6 +118,13 @@ async function title() {
                 choice = options[Number(button.dataset.index)][1];
             });
         });
+    };
+
+    const showMenu = () => {
+        started = true;
+        audio.unlock();
+        audio.music('campfire');
+        drawMenu();
     };
 
     menu.innerHTML = `<div class="tap-to-start">${escapeHtml(text.titleTapToStart)}</div>`;
@@ -388,6 +404,10 @@ async function travel(state) {
         if (dayTime >= rules.daySeconds) {
             dayTime -= rules.daySeconds;
             result = advanceDay(state, false);
+
+            // An arrival or event waiting to be shown is saved with the day, so reloading
+            // on its page (or iOS closing the tab) shows it again instead of skipping it
+            if (result.reachedLandmark || result.event >= 0) state.pending = pendingOf(result);
             save.store(state);
 
             // Minor news shows as a banner while the caravan keeps moving; events,
@@ -397,6 +417,7 @@ async function travel(state) {
             if (result.message && !important) {
                 scene.showBanner(result.message, result.icon);
                 result.stop = false;
+                result.message = '';           // shown; the trail menu needn't repeat it
             }
 
             if (result.stop) return false;
@@ -571,14 +592,32 @@ async function paceAndRations(state) {
 }
 
 // Runs the journey until it ends one way or another
+// What still has to be shown after a day on the road, kept in the save
+const pendingOf = (result) => ({
+    landmark: result.reachedLandmark ? result.landmark : -1, event: result.event, arrived: result.result === 'arrived',
+});
+
 async function trail(state) {
     let message = '';
     audio.music('long15');
 
+    // A journey saved while an arrival or event was on screen picks up with it
+    let resumed = state.pending ? {
+        message: '', reachedLandmark: state.pending.landmark >= 0, landmark: state.pending.landmark,
+        event: state.pending.event, result: state.pending.arrived ? 'arrived' : 'traveling',
+    } : null;
+
     while (true) {
-        save.store(state);
-        const action = await trailMenu(state, message);
         let result = null;
+        let action = null;
+
+        if (resumed) {
+            result = resumed;
+            resumed = null;
+        } else {
+            save.store(state);
+            action = await trailMenu(state, message);
+        }
         message = '';
 
         if (action === 'continue') {
@@ -630,6 +669,7 @@ async function trail(state) {
             await announceDeaths(state);
         }
 
+        delete state.pending;
         const status = result.result === 'arrived' ? 'arrived' : checkStatus(state);
 
         if (status !== 'traveling') return status;
@@ -658,7 +698,7 @@ async function ending(state, result) {
             ['Caps', state.caps], ['Cargo sold in Vegas', cargo], ['Crew alive', survivors], ['Crew health', health],
             ['Brahmin', state.brahmin * rules.scorePerBrahmin],
             ['Supplies left', state.parts * rules.scorePerSparePart + state.stimpaks * rules.scorePerStimpak],
-            ['Speed bonus', Math.max(rules.scoreTargetDays - state.day, 0) * rules.scorePerDaySaved],
+            ['Speed bonus', Math.max(rules.scoreTargetDays - (state.day - 1), 0) * rules.scorePerDaySaved],
         ];
         const total = rows.reduce((sum, [, points]) => sum + points, 0);
         const html = `<header class="panel-head"><h1>${escapeHtml(text.scoreHeading)}</h1><div class="caps">${state.day - 1} days on the trail</div></header>` +
@@ -681,7 +721,9 @@ export async function run() {
         const choice = await title();
         let state = choice === true ? await save.load() : null;
 
-        // A journey saved before a stop was added might already be past it
+        // A journey saved before stops were added or removed might point past the end, or
+        // already be past a new one
+        if (state) state.nextLandmark = Math.min(Math.max(state.nextLandmark, 1), landmarks.length - 1);
         while (state && state.nextLandmark < landmarks.length - 1 && landmarks[state.nextLandmark].mile < state.miles) {
             ++state.nextLandmark;
         }
