@@ -96,23 +96,23 @@ CREW = [
     # Marlow: wide-brim hat, long leather duster, sidearm, pack
     dict(skin=(226, 176, 136), hair=(96, 70, 50), head='hat', hat=(118, 84, 56),
          top=(170, 124, 78), pants=(92, 78, 70), boots=(64, 46, 36), coat=(158, 114, 72),
-         pack=(110, 104, 76), holster=True, carry='swing'),
+         pack=(110, 104, 76), holster=True, collar=True, carry='swing'),
     # Juno: scout out front, hair tied back, green jacket, red scarf, rifle at the ready
     dict(skin=(170, 112, 76), hair=(40, 30, 28), head='ponytail', hat=None,
          top=(98, 122, 76), pants=(106, 92, 72), boots=(70, 52, 40), coat=None,
-         pack=None, scarf=(180, 60, 50), carry='rifle'),
+         pack=None, scarf=(180, 60, 50), brow_goggles=True, carry='rifle'),
     # Big Tom: drives the wagon; bald, bearded, big, red work shirt
     dict(skin=(214, 162, 116), hair=(122, 82, 52), head='bald', hat=None,
          top=(166, 66, 54), pants=(80, 86, 104), boots=(70, 52, 40), coat=None,
-         pack=None, beard=True, big=True, carry='swing'),
+         pack=None, beard=True, big=True, suspenders=True, carry='swing'),
     # Doc Ines: pale coat, hair in a bun, medic bag
     dict(skin=(130, 84, 58), hair=(28, 22, 22), head='bun', hat=None,
          top=(226, 218, 200), pants=(84, 80, 84), boots=(60, 46, 40), coat=(218, 210, 192),
-         pack=None, medbag=True, carry='swing'),
+         pack=None, medbag=True, glasses=True, stethoscope=True, carry='swing'),
     # Rook: NCR steel helmet, blue uniform, rifle slung, pack
     dict(skin=(206, 154, 110), hair=(60, 44, 36), head='helmet', hat=(108, 112, 100),
          top=(78, 102, 144), pants=(120, 108, 84), boots=(60, 46, 36), coat=None,
-         pack=(118, 110, 80), slung=True, carry='swing'),
+         pack=(118, 110, 80), slung=True, helmet_goggles=True, tags=True, carry='swing'),
 ]
 
 CREW_W, CREW_H = 32, 64
@@ -294,6 +294,20 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
     draw.rectangle((cx - torso_w, hip_y - 2, cx + torso_w + 1, hip_y - 1), fill=rgba((58, 44, 34)))
     draw.point((cx + 2, hip_y - 2), fill=rgba((200, 170, 90)))
 
+    if look.get('suspenders'):
+        for x in (cx - torso_w + 2, cx + torso_w - 1):
+            draw.line([(x, hip_y - 16), (x, hip_y - 3)], fill=rgba((122, 92, 60)))
+        draw.point((cx + torso_w - 1, hip_y - 3), fill=rgba((200, 170, 90)))
+    if look.get('stethoscope'):
+        draw.line([(cx - 1, hip_y - 17), (cx + 1, hip_y - 11)], fill=rgba((80, 84, 90)))
+        draw.line([(cx + 3, hip_y - 17), (cx + 2, hip_y - 11)], fill=rgba((80, 84, 90)))
+        draw.point((cx + 1, hip_y - 10), fill=rgba((180, 184, 190)))
+        draw.point((cx + 2, hip_y - 10), fill=rgba((180, 184, 190)))
+    if look.get('tags'):
+        draw.line([(cx, hip_y - 17), (cx + 2, hip_y - 13)], fill=rgba((150, 150, 144)))
+        draw.point((cx + 2, hip_y - 12), fill=rgba((196, 196, 188)))
+    if look.get('collar'):
+        draw.polygon([(cx - 2, neck_top + 4), (cx - 1, neck_top), (cx + 1, neck_top + 3)], fill=rgba(darker(look['coat'], 0.8)))
     if look.get('holster'):
         draw.rectangle((cx + 3, hip_y - 1, cx + 5, hip_y + 4), fill=rgba((72, 50, 36)))
         draw.point((cx + 4, hip_y - 2), fill=rgba((120, 120, 120)))
@@ -377,6 +391,19 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         draw.point((hx, hy - 4), fill=rgba(lighter(skin, 1.15)))
         draw.line([(hx - 4, hy - 1), (hx - 4, hy + 2)], fill=rgba(hair))
 
+    if look.get('glasses'):
+        rim = (190, 172, 120)
+        draw.point((hx + 2, hy - 1), fill=rgba(rim))
+        draw.point((hx + 4, hy - 1), fill=rgba(rim))
+        draw.point((hx + 3, hy - 2), fill=rgba(rim))
+        draw.point((hx + 3, hy), fill=rgba(rim))
+    if look.get('brow_goggles'):
+        draw.line([(hx - 4, hy - 4), (hx + 3, hy - 5)], fill=rgba((66, 52, 40)))
+        draw.rectangle((hx + 1, hy - 6, hx + 3, hy - 4), fill=rgba((188, 150, 84)))
+        draw.point((hx + 2, hy - 5), fill=rgba((150, 210, 210)))
+    if look.get('helmet_goggles'):
+        draw.rectangle((hx + 1, hy - 7, hx + 3, hy - 5), fill=rgba((150, 130, 90)))
+        draw.point((hx + 2, hy - 6), fill=rgba((150, 210, 210)))
     if look.get('scarf'):
         scarf = look['scarf']
         draw.rectangle((cx - 2, neck_top + 1, cx + 3, neck_top + 4), fill=rgba(scarf))
