@@ -30,7 +30,9 @@ export function init(stageElement, canvasElement, hudElement) {
     canvas = canvasElement;
     hud = hudElement;
 
-    stage.addEventListener('pointerdown', () => {
+    // A tap anywhere counts (to start, or to stop the wagon), not just on the picture,
+    // which matters when the phone is upright and the game only fills a band of it
+    document.addEventListener('pointerdown', () => {
         tapped = true;
         audio.unlock();
     });
