@@ -304,6 +304,8 @@ Wagon:
 - The lantern glows at night on the road and at camp.
 - The canvas breathes with the wind as it rolls, and yellows then dulls as the wagon wears.
 - Each wheel has a small darker contact shadow where it meets the road.
+- The water barrel has bulging staves, iron hoops and a brass tap; an iron pot on a bail and a
+  black skillet hang off the side. Lanterns and the lamp-lit canvas flicker.
 - In pictures the wagon can be `parked`; the camp and night-thief pictures show the parked wagon
   and a sleeping brahmin.
 
@@ -323,6 +325,8 @@ Brahmin:
 - The one walking behind the others is shaded a little darker, for depth.
 - Lying down, the near head rests low with its eyes shut while the other keeps watch.
 - The hay load is three distinct tied bales.
+- Hitched brahmin wear a wooden yoke across both necks. Each hide has its own blotch pattern, so
+  the herd doesn't look cloned.
 - Soft, round dust puffs from the hooves and the wheels.
 
 Fixes: a start-of-day glitch where the clock dipped below zero and the wagon and lantern
