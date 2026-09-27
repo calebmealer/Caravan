@@ -70,16 +70,33 @@ function rollWeather(state) {
     return null;
 }
 
-// Starts a travel day: rolls its weather (once per day, even if the wagon stops and
-// goes on) and applies what it does right away. Returns { message, icon } to announce it.
-export function startDay(state) {
+// The weather coming today, shown on the trail menu so the player can plan around
+// it. It's rolled once per day, ahead of time, and kept in the save.
+export function forecast(state) {
+    if (state.weatherDay === state.day) return state.weather;
+
+    if (state.forecastDay !== state.day) {
+        state.forecastDay = state.day;
+        state.forecast = rollWeather(state);
+    }
+
+    return state.forecast;
+}
+
+// Starts a day: sets in its weather (once per day, even if the wagon stops and goes
+// on) and applies what it does right away. Returns { message, icon } to announce it.
+// sheltered: the crew is resting in camp, under the tarps, out of a radstorm.
+export function startDay(state, sheltered = false) {
     const none = { message: '', icon: null };
 
     if (state.weatherDay === state.day) return none;
 
+    const coming = forecast(state);
     state.yesterday = state.weatherDay === state.day - 1 ? state.weather : null;
     state.weatherDay = state.day;
-    state.weather = rollWeather(state);
+    state.weather = coming;
+
+    if (state.weather === 'radstorm' && sheltered) return { message: text.weatherRadstormSheltered, icon: 'radiation' };
 
     if (state.weather === 'rain') {
         const water = crew.living(state) * rules.rainWater;

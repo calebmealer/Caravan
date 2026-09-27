@@ -13,7 +13,7 @@ import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
-import { advanceDay, startDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
+import { advanceDay, forecast, startDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
 import { runEvent } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
@@ -455,8 +455,10 @@ async function travel(state) {
 async function rest(state) {
     await ui.fadeOut();
     ui.hidePanel();
+    const weather = startDay(state, true);
     const scene = new Scene(canvas, hud, state, { camp: true });
-    scene.showBanner(text.msgRested);
+    // The day's weather is the news if there is any; otherwise, a quiet day's rest
+    scene.showBanner(weather.message || text.msgRested, weather.message ? weather.icon : null);
     let elapsed = 0;
     tapped = false;
     ui.fadeIn();
@@ -480,6 +482,7 @@ function statusHtml(state) {
         ['Food', `${state.food} lb`], ['Water', `${state.water} bottles`],
         ['Crew health', crew.healthWord(crew.averageHealth(state))], ['Wagon', `${state.wagon}%`],
         ['Pace', rules.paces[state.pace].name], ['Rations', rules.rations[state.rations].name],
+        [text.forecastLabel, text.forecasts[forecast(state) || 'clear']],
     ];
     return `<dl class="status">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`;
 }
@@ -631,6 +634,7 @@ async function trail(state) {
             result = resumed;
             resumed = null;
         } else {
+            forecast(state);                // rolled before saving, so reloading can't change the weather
             save.store(state);
             action = await trailMenu(state, message);
         }
@@ -648,10 +652,11 @@ async function trail(state) {
             result = await rest(state);
         } else if (action === 'hunt') {
             if (canHunt(state)) {
+                const weather = startDay(state);
                 await hunt(state, stage, canvas, hud);
                 result = advanceDay(state, true);
 
-                if (result.message === text.msgRested) result.message = '';
+                if (result.message === text.msgRested) result.message = weather.message;
             } else {
                 message = hunting.noAmmo;
             }

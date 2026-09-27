@@ -77,7 +77,8 @@ function makeBolt(x) {
 export class Weather {
     // kind: 'dust', 'rain', 'radstorm', 'heat', or null. wet: the road is still wet
     // from yesterday's rain, so there are puddles (drying, and fewer) but no rain.
-    constructor(kind, { wet = false } = {}) {
+    // camp: the crew is camped for the night, off the road (no puddles).
+    constructor(kind, { wet = false, camp = false } = {}) {
         this.kind = kind;
         this.time = 0;
         this.motes = [];
@@ -104,7 +105,7 @@ export class Weather {
             }));
         }
 
-        if (kind === 'rain' || wet) {
+        if ((kind === 'rain' || wet) && !camp) {
             // Puddles along the road, fixed to it as it scrolls past
             const count = kind === 'rain' ? 6 : 4;
             this.puddles = Array.from({ length: count }, (_, index) => ({

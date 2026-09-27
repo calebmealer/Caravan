@@ -395,9 +395,11 @@ export class Scene {
     newDay(state) {
         this.state = state;
         // The day's weather is rolled with the journey (caravan.js); the scene just shows it
-        this.weather = !this.camp && !this.stopped ? todaysWeather(state) : null;
+        // At camp only rain and radstorms show (it's night, by the fire)
+        const weather = this.stopped ? null : todaysWeather(state);
+        this.weather = this.camp && weather !== 'rain' && weather !== 'radstorm' ? null : weather;
 
-        this.air = new Weather(this.weather, { wet: !this.camp && !this.stopped && groundWet(state) });
+        this.air = new Weather(this.weather, { wet: !this.camp && !this.stopped && groundWet(state), camp: this.camp });
         this.air.listen();
         // Storms bring more cloud
         this.clouds = this.clouds.slice(0, CLOUD_STARTS.length);

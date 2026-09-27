@@ -124,6 +124,13 @@ export const weatherRain = "Rain! Everyone sets out pots and canteens. Water +{n
 export const weatherDust = "A dust storm. The caravan crawls along, bandanas up.";
 export const weatherRadstorm = "A radstorm. The Geiger counters won't stop clicking. Rads +{n}";
 export const weatherHeat = "A heat wave. The crew drinks twice as fast today.";
+export const weatherRadstormSheltered = "A radstorm passes over. The crew sits it out under the tarps.";
+
+// The trail menu's look at the sky: the weather coming today
+export const forecastLabel = "Sky";
+export const forecasts = {
+    clear: "Clear", rain: "Rain clouds", dust: "Dust on the horizon", radstorm: "Green clouds, rads", heat: "Scorching",
+};
 
 // ---- Crew screen ----------------------------------------------------------
 
