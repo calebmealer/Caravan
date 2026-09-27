@@ -1206,6 +1206,20 @@ export class Scene {
                 context.setLineDash([]);
                 context.fillStyle = 'rgba(190, 180, 160, 1)';
                 context.fillRect(collar.x - 0.5, collar.y - 0.5, 1, 1);          // the ring on the collar
+                // A wooden yoke across the tops of both necks
+                const dip = pose === 1 || pose === 3 ? 0.5 : 0;
+                context.strokeStyle = 'rgba(92, 62, 40, 1)';
+                context.lineWidth = 1.6;
+                context.beginPath();
+                context.moveTo(beast.x + 24, beast.y + 12.5 + dip);
+                context.quadraticCurveTo(beast.x + 27.5, beast.y + 10 + dip, beast.x + 31, beast.y + 11 + dip);
+                context.stroke();
+                context.strokeStyle = 'rgba(156, 114, 74, 1)';
+                context.lineWidth = 0.5;
+                context.beginPath();
+                context.moveTo(beast.x + 24.5, beast.y + 11.8 + dip);
+                context.quadraticCurveTo(beast.x + 27.5, beast.y + 9.4 + dip, beast.x + 30.5, beast.y + 10.4 + dip);
+                context.stroke();
             }
         };
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
