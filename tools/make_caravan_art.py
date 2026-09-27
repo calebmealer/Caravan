@@ -650,6 +650,24 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
         for x, y in ((58, 30), (104, 12), (42, 36)):
             draw.ellipse((x, y, x + 6, y + 4), fill=rgba((160, 140, 112)))
 
+    # ---- A little NCR flag on a pole at the back, streaming out behind as the wagon rolls
+    draw.line([(31, 40), (31, 1)], fill=rgba((96, 70, 48)))
+    draw.point((31, 0), fill=rgba((200, 180, 120)))                                # a brass knob
+    for x in range(18, 31):
+        t = (30 - x) / 12                                                          # 0 at the pole
+        wave = round(math.sin(t * math.pi * 1.5 + swing * math.pi / 2) * 1.3 * t)
+        top, bottom = 1 + wave, 8 + wave
+        for y in range(top, bottom + 1):
+            color = (234, 226, 204) if y < bottom - 1 else NCR_RED                  # cream, a red stripe
+            if 23 <= x <= 27 and top + 2 <= y <= top + 4 and (x + y) % 2 == 0:
+                color = NCR_BROWN                                                    # the bear
+            if y == top:
+                color = (248, 244, 228)
+            if t > 0.4 and (x + swing) % 4 == 0:
+                color = darker(color, 0.85)                                          # folds in the cloth
+            cell.putpixel((x, y), rgba(color))
+    cell.putpixel((28, 2), rgba(NCR_RED))                                            # the star
+
     # ---- The spare wheel, strapped to the side at the back
     draw_wheel(draw, 46, 32, 9, 0.3)
     draw.line([(40, 25), (52, 39)], fill=rgba((96, 64, 42)), width=2)
