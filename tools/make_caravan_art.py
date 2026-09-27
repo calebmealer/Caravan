@@ -128,6 +128,57 @@ def leg_points(hip, thigh_angle, flex, thigh=11, shin=11):
     return knee, ankle
 
 
+def auto_shade(cell, skip=(), light=1.14, dark=0.8, min_size=8):
+    """Rounds off flat-colored parts: each area of one color gets a lit left and top edge
+    and a shaded right and bottom edge, the usual pixel-art way to give small limbs and
+    clothes some volume. Areas close to a color in `skip` (skin, hair: already detailed)
+    and tiny areas (eyes, buckles) are left alone."""
+    px = cell.load()
+    w, h = cell.size
+    out = cell.copy()
+    opx = out.load()
+    seen = set()
+
+    def skipped(color):
+        return any(sum(abs(a - b) for a, b in zip(color[:3], s[:3])) < 30 for s in skip)
+
+    for y0 in range(h):
+        for x0 in range(w):
+            c = px[x0, y0]
+            if c[3] == 0 or c == OUTLINE or (x0, y0) in seen:
+                continue
+            region = []
+            stack = [(x0, y0)]
+            seen.add((x0, y0))
+            while stack:
+                x, y = stack.pop()
+                region.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen and px[nx, ny] == c:
+                        seen.add((nx, ny))
+                        stack.append((nx, ny))
+            if len(region) < min_size or skipped(c):
+                continue
+            cells = set(region)
+            for x, y in region:
+                if (x + 1, y) not in cells or ((x, y + 1) not in cells and (x - 1, y) in cells):
+                    opx[x, y] = rgba(darker(c[:3], dark))
+                elif (x - 1, y) not in cells or (x, y - 1) not in cells:
+                    opx[x, y] = rgba(lighter(c[:3], light))
+    return out
+
+
+def look_skip(look):
+    """Colors auto_shade leaves alone for someone: their skin and hair, and shades of them."""
+    colors = []
+    for key in ('skin', 'hair'):
+        if look.get(key):
+            colors += [look[key], darker(look[key], 0.8), darker(look[key]), lighter(look[key], 1.15),
+                       lighter(look[key], 1.3), lighter(look[key], 1.6), darker(look[key], 0.7)]
+    return colors
+
+
 def draw_person(image, ox, oy, look, pose, phase=0.0):
     """Draws one crew member into the frame whose top-left is (ox, oy).
     pose: 'walk' (phase 0-1), 'stand', or 'sit'."""
@@ -310,11 +361,17 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         draw.pieslice((hx - 5, hy - 6, hx + 4, hy + 1), 180, 360, fill=rgba(look['hat']))
         draw.line([(hx + 1, hy - 3), (hx + 7, hy - 3)], fill=rgba(darker(look['hat'])))
     elif head == 'ghoul':
-        # Patchy scalp, a sunken eye, peeling skin
-        draw.point((hx - 2, hy - 3), fill=rgba(darker(skin, 0.7)))
-        draw.point((hx + 1, hy - 4), fill=rgba(darker(skin, 0.7)))
-        draw.point((hx + 3, hy - 1), fill=rgba((200, 60, 40)))
-        draw.point((hx - 3, hy + 1), fill=rgba(darker(skin, 0.7)))
+        # Rotted skin in patches, a sunken eye socket with a pinprick of light, no nose to
+        # speak of, and bared teeth
+        raw = (168, 96, 78)
+        for x, y in ((hx - 2, hy - 3), (hx + 1, hy - 4), (hx - 3, hy + 1), (hx, hy + 3)):
+            draw.point((x, y), fill=rgba(raw))
+        draw.point((hx - 1, hy - 2), fill=rgba(darker(skin, 0.6)))
+        draw.rectangle((hx + 2, hy - 2, hx + 4, hy), fill=rgba((44, 32, 30)))          # the socket
+        draw.point((hx + 3, hy - 1), fill=rgba((230, 120, 60)))
+        draw.point((hx + 5, hy + 1), fill=rgba((44, 32, 30)))                          # the nose hole
+        draw.line([(hx + 2, hy + 4), (hx + 5, hy + 4)], fill=rgba((226, 214, 180)))    # teeth
+        draw.point((hx + 3, hy + 4), fill=rgba((60, 40, 36)))
     elif head == 'bald':
         draw.point((hx - 1, hy - 4), fill=rgba(lighter(skin, 1.15)))
         draw.point((hx, hy - 4), fill=rgba(lighter(skin, 1.15)))
@@ -326,6 +383,42 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         flutter = int(round(math.sin(a * 2) * 1)) if pose == 'walk' else 0
         thick_line(draw, [(cx - 2, neck_top + 2), (cx - 6, neck_top + 5 + flutter), (cx - 8, neck_top + 4 + flutter)],
                    darker(scarf, 0.85), 2)
+
+    # Gang gear, so each gang reads at a glance
+    gear = look.get('gear', ())
+    ty = hip_y - 17                                      # top of the torso
+    if 'bandolier' in gear:
+        draw.line([(cx - torso_w, ty + 1), (cx + torso_w, ty + 13)], fill=rgba((84, 62, 44)), width=2)
+        for i in range(4):
+            draw.point((cx - torso_w + 2 + i * 3, ty + 3 + i * 3), fill=rgba((214, 176, 80)))
+    if 'wraps' in gear:
+        for i in range(3):
+            draw.line([(cx - torso_w, ty + 4 + i * 4), (cx + torso_w, ty + 2 + i * 4)], fill=rgba(lighter(top, 1.25)))
+    if 'plates' in gear:
+        draw.rectangle((cx - torso_w + 1, ty + 2, cx + torso_w, ty + 8), fill=rgba((126, 122, 116)))
+        draw.rectangle((cx - torso_w + 2, ty + 9, cx + torso_w - 1, ty + 14), fill=rgba((122, 84, 60)))    # a rusty one
+        for x, y in ((cx - torso_w + 2, ty + 3), (cx + torso_w - 1, ty + 3), (cx, ty + 10)):
+            draw.point((x, y), fill=rgba((200, 196, 186)))
+    if 'number' in gear:
+        draw.rectangle((cx - 3, ty + 4, cx + 3, ty + 7), fill=rgba((228, 222, 204)))
+        for x in (cx - 2, cx, cx + 2):
+            draw.point((x, ty + 5), fill=rgba((40, 40, 44)))
+    if 'tatters' in gear:
+        for x in range(cx - torso_w, cx + torso_w + 1, 3):
+            draw.point((x, hip_y - 1), fill=(0, 0, 0, 0))
+            draw.point((x + 1, hip_y), fill=rgba(darker(top, 0.8)))
+        draw.point((cx - 2, ty + 6), fill=rgba(darker(top, 0.6)))                  # holes
+        draw.point((cx + 3, ty + 11), fill=rgba(darker(top, 0.6)))
+    if 'goggles' in gear:
+        draw.rectangle((hx - 3, hy - 5, hx + 4, hy - 3), fill=rgba((58, 52, 48)))
+        draw.point((hx + 1, hy - 4), fill=rgba((140, 200, 210)))
+        draw.point((hx + 3, hy - 4), fill=rgba((140, 200, 210)))
+    if 'pauldron' in gear:
+        px_, py_ = shoulder
+        draw.pieslice((px_ - 5, py_ - 3, px_ + 4, py_ + 6), 180, 360, fill=rgba((92, 64, 44)))
+        draw.line([(px_ - 5, py_ + 1), (px_ + 4, py_ + 1)], fill=rgba((66, 46, 32)))
+        for dx in (-3, 0, 3):
+            draw.point((px_ + dx, py_ - 3), fill=rgba((200, 196, 186)))            # spikes
 
     # Near arm, over the body
     if look['carry'] == 'rifle' and pose == 'walk':
@@ -380,6 +473,11 @@ def make_crew():
         draw_person(image, 0, base + 8 * CREW_H, look, 'stand')
         draw_person(image, 0, base + 9 * CREW_H, look, 'sit')
         draw_person(image, 0, base + 10 * CREW_H, look, 'stand')
+        # Then round off the clothes and gear in every frame
+        for frame in range(CREW_FRAMES):
+            oy = base + frame * CREW_H
+            cell = image.crop((0, oy, CREW_W, oy + CREW_H))
+            image.paste(auto_shade(cell, look_skip(look)), (0, oy))
 
     image.save(os.path.join(IMG_OUT, 'crew_hd.png'))
 
@@ -1247,68 +1345,138 @@ def make_brahmin():
 # ---- Attackers ----------------------------------------------------------------------------
 
 ENEMY_W, ENEMY_H = 48, 64
-ENEMY_FRAMES = 5          # run, run, aim, fire, down
+ENEMY_FRAMES = 5          # run, run, aim, fire, down (fallen)
 
 # In the order data/fights.js numbers them (art: 0-6)
 ENEMIES = [
     # Raider: leather, a red mohawk, a pistol
     dict(skin=(222, 172, 130), hair=(196, 56, 44), head='mohawk', hat=None, top=(120, 84, 56),
-         pants=(80, 62, 52), boots=(56, 42, 34), coat=None, pack=None, carry='swing', weapon='pistol'),
+         pants=(80, 62, 52), boots=(56, 42, 34), coat=None, pack=None, carry='swing', weapon='pistol',
+         gear=('pauldron', 'bandolier')),
     # Viper: green hood and wraps, a rifle
     dict(skin=(160, 108, 76), hair=(96, 124, 68), head='hood', hat=None, top=(112, 136, 72),
-         pants=(90, 76, 60), boots=(60, 46, 36), coat=None, pack=None, carry='swing', weapon='rifle'),
+         pants=(90, 76, 60), boots=(60, 46, 36), coat=None, pack=None, carry='swing', weapon='rifle',
+         gear=('wraps',)),
     # Jackal: dusty rags, a red bandana, a pistol
     dict(skin=(214, 164, 120), hair=(90, 64, 48), head='bandana', bandana=(176, 56, 44), hat=None,
-         top=(176, 152, 112), pants=(118, 96, 72), boots=(70, 52, 40), coat=None, pack=None, carry='swing', weapon='pistol'),
+         top=(176, 152, 112), pants=(118, 96, 72), boots=(70, 52, 40), coat=None, pack=None, carry='swing', weapon='pistol',
+         gear=('goggles', 'bandolier', 'tatters')),
     # Fiend: dark scrap armor, a spiked helmet, a rifle
     dict(skin=(206, 156, 116), hair=(190, 50, 40), head='spikes', hat=None, top=(76, 60, 52),
-         pants=(64, 52, 46), boots=(46, 36, 32), coat=None, pack=None, carry='swing', weapon='rifle'),
+         pants=(64, 52, 46), boots=(46, 36, 32), coat=None, pack=None, carry='swing', weapon='rifle',
+         gear=('plates',)),
     # Powder Ganger: prison denim, a yellow cap, dynamite
     dict(skin=(170, 116, 80), hair=(40, 30, 28), head='cap', hat=(214, 180, 70), top=(76, 100, 140),
-         pants=(64, 84, 120), boots=(56, 44, 38), coat=None, pack=None, carry='swing', weapon='dynamite'),
+         pants=(64, 84, 120), boots=(56, 44, 38), coat=None, pack=None, carry='swing', weapon='dynamite',
+         gear=('number',)),
     None,                                       # super mutant: drawn by draw_mutant
     # Feral ghoul: peeling skin, rags, reaching with bare hands
-    dict(skin=(150, 126, 88), hair=(96, 78, 60), head='ghoul', hat=None, top=(120, 108, 90),
-         pants=(96, 86, 72), boots=(82, 70, 58), coat=None, pack=None, carry='swing', weapon=None),
+    dict(skin=(172, 150, 104), hair=(96, 78, 60), head='ghoul', hat=None, top=(88, 80, 70),
+         pants=(72, 66, 58), boots=(62, 54, 46), coat=None, pack=None, carry='swing', weapon=None,
+         gear=('tatters',)),
 ]
 
 
+MUTANT_SKIN = ((178, 196, 116), (140, 162, 88), (104, 124, 66), (72, 88, 48))
+MUTANT_LEATHER = ((150, 112, 78), (116, 84, 58), (86, 62, 44), (60, 42, 32))
+MUTANT_METAL = ((196, 194, 186), (150, 148, 142), (110, 108, 104), (76, 74, 72))
+
+
 def draw_mutant(image, ox, oy, pose, phase=0.0):
-    """A super mutant: huge, green, with a big rifle. It fills the whole 48x64 frame."""
-    draw = ImageDraw.Draw(image)
-    skin, skin_shade, skin_lit = (118, 150, 86), (82, 108, 64), (146, 178, 106)
-    leather, metal = (96, 70, 50), (120, 118, 112)
-    cx, base = ox + 22, oy + 62
+    """A super mutant: huge, hunched, yellow-green, in crude leather and scrap armor, with a
+    big rifle. Fills the whole 48x64 frame. pose: walk, aim, fire, or down (slumped to its
+    knees)."""
+    cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
     a = phase * math.pi * 2
-    stride = int(round(math.sin(a) * 4)) if pose == 'walk' else 0
+    stride = math.sin(a) * 4 if pose == 'walk' else 0
+    down = pose == 'down'
+    sink = 14 if down else 0                  # kneeling, the body drops
+    cx, base = 22, 62
 
-    # Legs: short and thick
-    for dx, s, color in ((-6, stride, skin_shade), (5, -stride, leather)):
-        thick_line(draw, [(cx + dx, base - 22), (cx + dx + s, base - 4)], color, 7)
-        draw.rectangle((cx + dx + s - 4, base - 5, cx + dx + s + 5, base), fill=rgba((60, 50, 44)))
-    # Body: a massive chest and shoulders, leather harness, a shoulder plate
-    draw.ellipse((cx - 16, base - 52, cx + 14, base - 18), fill=rgba(skin))
-    draw.ellipse((cx - 15, base - 51, cx + 4, base - 30), fill=rgba(skin_lit))
-    draw.rectangle((cx - 14, base - 26, cx + 12, base - 18), fill=rgba(leather))
-    draw.line([(cx - 12, base - 50), (cx + 8, base - 24)], fill=rgba(leather), width=3)
-    draw.ellipse((cx - 18, base - 54, cx - 6, base - 44), fill=rgba(metal))
-    # A small head sunk into the shoulders
-    draw.ellipse((cx - 2, base - 60, cx + 10, base - 48), fill=rgba(skin))
-    draw.point((cx + 7, base - 55), fill=rgba((30, 24, 22)))
-    draw.line([(cx + 5, base - 50), (cx + 9, base - 50)], fill=rgba(skin_shade))
+    def part(shape, palette):
+        mask = Image.new('L', cell.size, 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(shade_part(mask, palette, scales=False))
 
-    if pose in ('aim', 'fire'):
-        draw.rectangle((cx - 2, base - 40, cx + 24, base - 36), fill=rgba((70, 60, 54)))
-        draw.rectangle((cx + 4, base - 43, cx + 20, base - 41), fill=rgba(metal))
-        thick_line(draw, [(cx + 4, base - 44), (cx + 12, base - 38)], skin, 6)
-        if pose == 'fire':
-            draw.polygon([(cx + 25, base - 43), (cx + 25 + 6, base - 38), (cx + 25, base - 33), (cx + 27, base - 38)],
-                         fill=rgba((255, 230, 150)))
+    # Legs: short and massive; kneeling, folded under
+    for dx, s_, palette in ((-6, stride, tuple(darker(c, 0.8) for c in MUTANT_SKIN)), (5, -stride, MUTANT_SKIN)):
+        hip = (cx + dx, 40 + sink)
+        if down:
+            pts = [hip, (cx + dx + 8, base - 4), (cx + dx - 4, base - 2)]
+        else:
+            pts = [hip, (cx + dx + s_ * 0.5, 51), (cx + dx + s_, base - 3)]
+        part(lambda d, pts=pts: limb(d, pts, (6, 5, 4)), palette)
+        fx, fy = pts[-1]
+        draw = ImageDraw.Draw(cell)
+        draw.rounded_rectangle((fx - 4, fy - 2, fx + 5, fy + 2), 1, fill=rgba((66, 54, 46)))       # a heavy boot
+    # Leather shorts over the hips
+    part(lambda d: d.rounded_rectangle((cx - 13, 36 + sink, cx + 12, 46 + sink), 3, fill=255), MUTANT_LEATHER)
+
+    # The far arm, in shadow behind
+    far_arm = {'walk': [(cx - 8, 22), (cx - 12, 34), (cx - 10 - stride * 0.5, 44)],
+               'aim': [(cx - 8, 22), (cx - 2, 30), (cx + 6, 30)],
+               'fire': [(cx - 8, 22), (cx - 2, 30), (cx + 6, 30)],
+               'down': [(cx - 8, 24 + sink), (cx - 12, 38 + sink), (cx - 14, base - 3)]}[pose]
+    part(lambda d: limb(d, far_arm, (5, 4, 4)), tuple(darker(c, 0.75) for c in MUTANT_SKIN))
+
+    # The body: a vast, hunched chest and shoulders
+    def body(d):
+        d.ellipse((cx - 17, 14 + sink, cx + 13, 44 + sink), fill=255)
+        d.ellipse((cx - 15, 8 + sink, cx + 9, 32 + sink), fill=255)            # the hunch
+    part(body, MUTANT_SKIN)
+    draw = ImageDraw.Draw(cell)
+    # Leather harness straps crossing the chest, and a belt
+    draw.line([(cx - 13, 14 + sink), (cx + 10, 38 + sink)], fill=rgba(MUTANT_LEATHER[2]), width=3)
+    draw.line([(cx - 12, 13 + sink), (cx + 9, 37 + sink)], fill=rgba(MUTANT_LEATHER[0]))
+    draw.rectangle((cx - 15, 35 + sink, cx + 12, 38 + sink), fill=rgba(MUTANT_LEATHER[3]))
+    draw.rectangle((cx - 2, 35 + sink, cx + 2, 38 + sink), fill=rgba(MUTANT_METAL[1]))                # buckle
+    # Scars and veins on the skin
+    for (x0, y0), (x1, y1) in (((cx - 8, 26), (cx - 4, 30)), ((cx + 4, 18), (cx + 7, 22))):
+        draw.line([(x0, y0 + sink), (x1, y1 + sink)], fill=rgba(MUTANT_SKIN[3]))
+
+    # A small bald head thrust forward from the shoulders
+    hx, hy = cx + 7, 10 + sink + (4 if down else 0)
+    part(lambda d: d.ellipse((hx - 6, hy - 6, hx + 6, hy + 6), fill=255), MUTANT_SKIN)
+    draw = ImageDraw.Draw(cell)
+    draw.line([(hx - 1, hy - 2), (hx + 6, hy - 2)], fill=rgba(MUTANT_SKIN[3]), width=2)               # heavy brow
+    if down:
+        draw.line([(hx + 1, hy), (hx + 4, hy)], fill=rgba((40, 30, 26)))                               # eyes shut
     else:
-        thick_line(draw, [(cx + 8, base - 44), (cx + 12, base - 28 + stride // 2)], skin, 6)
-        draw.line([(cx - 10, base - 20), (cx + 16, base - 44)], fill=rgba((70, 60, 54)), width=3)
+        draw.point((hx + 3, hy), fill=rgba((230, 200, 70)))                                           # a yellow eye
+        draw.point((hx + 4, hy), fill=rgba((40, 30, 26)))
+    draw.line([(hx + 1, hy + 4), (hx + 5, hy + 3)], fill=rgba(MUTANT_SKIN[3]))                         # a grimace
+    draw.point((hx + 5, hy + 4), fill=rgba((230, 224, 200)))                                          # a tooth
 
-    outline(image, (ox, oy, ox + ENEMY_W, oy + ENEMY_H))
+    # A scrap-metal plate strapped over the near shoulder, riveted
+    part(lambda d: d.pieslice((cx - 20, 12 + sink, cx - 2, 30 + sink), 180, 360, fill=255), MUTANT_METAL)
+    draw = ImageDraw.Draw(cell)
+    for x in (cx - 17, cx - 11, cx - 5):
+        draw.point((x, 19 + sink), fill=rgba((230, 228, 220)))
+    draw.line([(cx - 19, 21 + sink), (cx - 3, 21 + sink)], fill=rgba((110, 72, 50)))                   # a rust line
+
+    # The rifle and the near arm
+    if pose in ('aim', 'fire'):
+        gy = 28
+        draw.rectangle((cx - 2, gy - 1, cx + 22, gy + 2), fill=rgba((58, 54, 52)))                    # the barrel
+        draw.rectangle((cx + 2, gy - 3, cx + 14, gy - 1), fill=rgba((110, 106, 100)))
+        draw.rectangle((cx - 6, gy + 1, cx + 1, gy + 5), fill=rgba((104, 72, 48)))                    # the stock
+        part(lambda d: limb(d, [(cx - 4, 18), (cx + 2, 28), (cx + 10, 28)], (6, 5, 4)), MUTANT_SKIN)
+        if pose == 'fire':
+            draw = ImageDraw.Draw(cell)
+            mx, my = cx + 23, gy
+            draw.polygon([(mx, my - 4), (mx + 6, my), (mx, my + 4), (mx + 2, my)], fill=rgba((255, 226, 140)))
+            draw.point((mx + 1, my), fill=rgba((255, 255, 230)))
+    elif down:
+        draw.rectangle((cx + 4, base - 3, cx + 24, base - 1), fill=rgba((58, 54, 52)))                # the dropped rifle
+        part(lambda d: limb(d, [(cx - 2, 24 + sink), (cx + 6, 36 + sink), (cx + 10, base - 4)], (6, 5, 4)), MUTANT_SKIN)
+    else:
+        # Walking: the rifle held low across the body
+        draw.line([(cx - 12, 44), (cx + 18, 30)], fill=rgba((58, 54, 52)), width=3)
+        draw.line([(cx + 6, 35), (cx + 18, 30)], fill=rgba((110, 106, 100)))
+        part(lambda d: limb(d, [(cx - 4, 18), (cx + 4, 30 + stride * 0.3), (cx + 8, 36)], (6, 5, 4)), MUTANT_SKIN)
+
+    outline(cell, (0, 0, ENEMY_W, ENEMY_H))
+    image.alpha_composite(cell, (ox, oy))
 
 
 def lying_down(frame):
@@ -1327,14 +1495,18 @@ def make_enemies():
 
     for kind, look in enumerate(ENEMIES):
         base = kind * ENEMY_FRAMES * ENEMY_H
-        for frame, (pose, phase) in enumerate((('walk', 0.0), ('walk', 0.5), ('aim', 0), ('fire', 0), ('stand', 0))):
+        for frame, (pose, phase) in enumerate((('walk', 0.0), ('walk', 0.5), ('aim', 0), ('fire', 0), ('down', 0))):
             cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
             if look is None:
-                draw_mutant(cell, 0, 0, pose if pose != 'stand' else 'walk', phase)
+                draw_mutant(cell, 0, 0, pose, phase)
+            elif pose == 'down':
+                # Fallen: crumpled on the ground, drawn from the sitting pose so it fits
+                draw_person(cell, 8, 0, look, 'sit')
+                cell = lying_down(cell)
             else:
                 draw_person(cell, 8, 0, look, pose, phase)
-            if frame == 4:
-                cell = lying_down(cell)
+            if look is not None:
+                cell = auto_shade(cell, look_skip(look))
             image.alpha_composite(cell, (0, base + frame * ENEMY_H))
 
     image.save(os.path.join(IMG_OUT, 'enemies_hd.png'))
