@@ -751,16 +751,22 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     # ---- Gear hanging off the side: a frying pan and a pot swinging from hooks, a shovel,
     # canteens, and a string of bottlecaps
     for hx, kind in ((66, 'pan'), (75, 'pot')):
-        bx, by = hx + sway, 48
-        draw.line([(hx, 43), (bx, by)], fill=rgba(iron))
+        bx, by = hx + sway, 47
         if kind == 'pan':
-            draw.line([(bx, by), (bx, by + 3)], fill=rgba((40, 38, 40)), width=1)
-            draw.ellipse((bx - 3, by + 3, bx + 3, by + 8), fill=rgba((46, 44, 46)))
-            draw.point((bx - 1, by + 4), fill=rgba((110, 108, 108)))
+            # A black iron skillet hanging by its handle
+            draw.line([(hx, 43), (bx, by + 2)], fill=rgba((40, 38, 40)), width=1)
+            draw.ellipse((bx - 3, by + 2, bx + 3, by + 8), fill=rgba((40, 38, 42)))
+            draw.arc((bx - 3, by + 2, bx + 3, by + 8), 190, 260, fill=rgba((120, 118, 118)))
+            draw.point((bx, by + 5), fill=rgba((62, 60, 64)))
         else:
-            draw.rectangle((bx - 3, by, bx + 3, by + 5), fill=rgba((110, 112, 110)))
-            draw.line([(bx - 3, by), (bx + 3, by)], fill=rgba((170, 172, 168)))
-            draw.line([(bx + 3, by), (bx + 3, by + 5)], fill=rgba((76, 78, 76)))
+            # An iron cooking pot on a bail handle: rounded belly, a rim, a lid knob
+            draw.arc((bx - 4, by - 2, bx + 4, by + 4), 180, 360, fill=rgba((70, 68, 66)))
+            draw.line([(hx, 43), (bx, by - 2)], fill=rgba((70, 68, 66)))
+            draw.chord((bx - 4, by - 1, bx + 4, by + 8), 0, 180, fill=rgba((58, 58, 62)))
+            draw.rectangle((bx - 4, by + 1, bx + 4, by + 3), fill=rgba((58, 58, 62)))
+            draw.line([(bx - 4, by + 1), (bx + 4, by + 1)], fill=rgba((128, 128, 128)))    # the rim
+            draw.point((bx, by), fill=rgba((150, 150, 148)))                               # lid knob
+            draw.point((bx - 3, by + 3), fill=rgba((96, 96, 100)))
     draw.line([(85, 47), (97, 45)], fill=rgba((126, 92, 60)))                      # the shovel's handle
     draw.polygon([(97, 43), (102, 44), (102, 47), (97, 48)], fill=rgba((120, 118, 116)))
     draw.line([(97, 43), (102, 44)], fill=rgba((180, 178, 172)))
