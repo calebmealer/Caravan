@@ -384,7 +384,7 @@ needs: caps 60
 effects: caps -60, stimpaks +1
 
 > Haggle
-needs: charisma 7
+needs: charisma 7, caps 20
 100% {name} talks her down to half price, and she throws in a Stimpak
 because she likes the cut of your caravan.
 effects: caps -20, water +30, stimpaks +1
@@ -396,6 +396,7 @@ effects: caps -20, water +30, stimpaks +1
 === NCR Patrol
 picture: ncr
 where: miles 0-384
+once: yes
 
 An NCR patrol flags you down. One of the troopers is hurt, and their medic ran
 out of supplies two days ago.
@@ -547,7 +548,7 @@ effects: hurt -35, sick
 
 === Feral Ghouls
 picture: ghouls
-where: miles 60-170
+where: miles 60-140
 
 Shapes lurch out of a collapsed gas station near the ruins of Necropolis.
 Feral ghouls, dozens of them, and they've smelled you.
@@ -617,7 +618,7 @@ sets: helped_caravan
 
 === Deathclaw Tracks
 picture: tracks
-where: miles 345-420
+where: miles 345-384
 
 The tracks in the sand are as wide as a wagon wheel, with three long claws on
 each foot. They're fresh. Sloan is close, and so is whatever made these.
@@ -772,7 +773,7 @@ needs: caps 50
 effects: caps -50
 
 > Talk trade
-needs: charisma 7
+needs: charisma 7, food 20
 100% {name} spends an hour haggling and comes away with a deal: some of
 your food for a couple of doses of their best medicine.
 effects: food -20, stimpaks +2
@@ -939,6 +940,7 @@ effects: caps +100
 === The Jet Crash
 picture: chems
 after: bought_jet
+where: california
 once: yes
 
 The Jet you bought from the peddler has worn off, and everyone who used it
@@ -1047,7 +1049,7 @@ The air beside the road shimmers, like heat haze in the wrong place. Then you
 hear the breathing.
 
 > Look closer
-needs: perception 8
+needs: perception 8, ammo 5
 100% {name} spots the Stealth Boy's glow and fires at it. A Nightkin
 howls, flickers into view, and flees into the hills.
 effects: ammo -5

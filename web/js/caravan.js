@@ -43,8 +43,9 @@ export function newCaravan() {
         rations: rules.defaultRations,
         wildWasteland: false,
         memories: {},                   // choices events remember, set with "sets:"
-        eventSeen: {},
-        eventGap: {},                   // events left before each one can happen again
+        eventSeen: {},                  // by event title
+        eventGap: {},                   // events left before each one can happen again, by title
+        eventKeys: 'title',
     };
 }
 

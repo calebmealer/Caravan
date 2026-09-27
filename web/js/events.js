@@ -80,7 +80,7 @@ function parseAmounts(value, line, signed) {
         const name = match[1].trim().toLowerCase();
         const number = match[2];
 
-        if (!(name in STATS)) {
+        if (!Object.prototype.hasOwnProperty.call(STATS, name)) {
             fail(line, `"${name}" isn't something the caravan has. Use one of: ` +
                 [...new Set(Object.values(STATS))].sort().join(', ') + '.');
         }
@@ -211,7 +211,7 @@ export function parseEvents(source) {
                     fail(lineNumber, 'Put "needs:" right under the event title or right under a choice.');
                 }
             } else if (name === 'picture') {
-                if (!pictures[value]) {
+                if (!Object.prototype.hasOwnProperty.call(pictures, value)) {
                     fail(lineNumber, `There's no picture called "${value}". Use one of: ${Object.keys(pictures).join(', ')} (they're in data/pictures.js).`);
                 }
 
@@ -382,10 +382,33 @@ function needsText(needs) {
 }
 
 // Returns the index of an event that can happen right now, or -1 if none can
+// Events the journey has seen are remembered by title, so adding or moving events in
+// events.txt doesn't mix them up. Saves from before that used positions; convert them.
+const keyOf = (event) => event.title.toLowerCase();
+
+function rememberByTitle(state) {
+    if (state.eventKeys === 'title') return;
+
+    for (const field of ['eventSeen', 'eventGap']) {
+        const old = state[field] || {};
+        state[field] = {};
+
+        for (const [key, value] of Object.entries(old)) {
+            const event = /^\d+$/.test(key) ? allEvents[Number(key)] : null;
+            state[field][event ? keyOf(event) : key] = value;
+        }
+    }
+
+    state.eventKeys = 'title';
+}
+
 export function pickEvent(state) {
-    const weights = allEvents.map((event, index) => {
+    rememberByTitle(state);
+
+    const weights = allEvents.map((event) => {
+        const key = keyOf(event);
         let fits = state.miles >= event.minMile && state.miles <= event.maxMile &&
-            !(event.once && state.eventSeen[index]) && !(state.eventGap[index] > 0) &&
+            !(event.once && state.eventSeen[key]) && !(state.eventGap[key] > 0) &&
             (!event.wild || state.wildWasteland) && hasNeeds(state, event.needs);
 
         for (const memory of event.after) fits = fits && Boolean(state.memories[memory]);
@@ -444,19 +467,30 @@ export function applyEffects(state, effects, victim) {
         } else if (stat === 'miles') {
             milesChange += value;
         } else if (stat === 'health') {
+            // The lines say what actually changed, not what was asked for
+            const living = state.crew.filter((member) => member.alive);
+            const before = living.reduce((sum, member) => sum + member.health, 0);
             state.crew.forEach((member) => crew.changeHealth(member, value, 'violence'));
-            lines.push(`${text.effectNames.health} ${signed(value)}`);
+            const change = living.length ? Math.round((living.reduce((sum, member) => sum + member.health, 0) - before) / living.length) : 0;
+
+            if (change) lines.push(`${text.effectNames.health} ${signed(change)}`);
         } else if (stat === 'hurt') {
+            const before = victimMember.health;
             crew.changeHealth(victimMember, value, 'violence');
-            lines.push(`${victimName}: ${text.effectNames.hurt} ${signed(value)}`);
+
+            if (victimMember.health !== before) lines.push(`${victimName}: ${text.effectNames.hurt} ${signed(victimMember.health - before)}`);
         } else if (stat === 'rads') {
+            const before = state.crew.reduce((sum, member) => sum + (member.rads || 0), 0);
             state.crew.forEach((member) => crew.addRads(member, value));
-            lines.push(`${text.effectNames.rads} ${signed(value)}`);
+            const after = state.crew.reduce((sum, member) => sum + (member.rads || 0), 0);
+
+            if (after !== before) lines.push(`${text.effectNames.rads} ${signed(value)}`);
         } else if (CONDITIONS.has(stat)) {
+            const already = victimMember[stat];
             victimMember[stat] = true;
             const line = { injured: 'nowInjured', sick: 'nowSick', addicted: 'nowAddicted' }[stat];
 
-            if (victimMember.alive) lines.push(withName(crewData[line], victimName));
+            if (victimMember.alive && !already) lines.push(withName(crewData[line], victimName));
         } else if (SUPPLIES.includes(stat)) {
             const old = state[stat];
             state[stat] = clamp(old + value, 0, stat === 'wagon' ? 100 : 99999);
@@ -491,9 +525,11 @@ export function applyEffects(state, effects, victim) {
     }
 
     if (daysLost) {
-        for (let day = 0; day < daysLost && checkStatus(state) === 'traveling'; ++day) advanceDay(state, true);
+        let lost = 0;
 
-        lines.push(daysLost === 1 ? text.eventDayLost : fill(text.eventDaysLost, { n: daysLost }));
+        for (; lost < daysLost && checkStatus(state) === 'traveling'; ++lost) advanceDay(state, true);
+
+        if (lost) lines.push(lost === 1 ? text.eventDayLost : fill(text.eventDaysLost, { n: lost }));
     }
 
     return lines;
@@ -510,8 +546,9 @@ export async function runEvent(ui, sound, state, index, fight) {
         if (state.eventGap[key] > 0) --state.eventGap[key];
     }
 
-    state.eventSeen[index] = true;
-    state.eventGap[index] = rules.eventRepeatGap;
+    rememberByTitle(state);
+    state.eventSeen[keyOf(event)] = true;
+    state.eventGap[keyOf(event)] = rules.eventRepeatGap;
     sound.play('alert');
 
     // The crew member this event happens to, if it names anyone with {name}
