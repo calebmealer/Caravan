@@ -1126,17 +1126,23 @@ def draw_pack(cell, load, sway=0):
         draw.point((24, 8), fill=rgba((200, 60, 50)))                                      # a red painted mark
         draw.point((25, 8), fill=rgba((200, 60, 50)))
     elif load == 'hay':
-        straw, straw_lit, straw_dark = (214, 184, 92), (240, 214, 130), (170, 138, 60)
-        for x0, x1, y0 in ((17, 33, 4), (32, 49, 5), (24, 40, 0)):
-            y1 = y0 + 9 if y0 else 6
-            draw.rounded_rectangle((x0, y0, x1, y1 + (1 if y0 else 0)), 2, fill=rgba(straw))
-            draw.line([(x0 + 2, y0), (x1 - 2, y0)], fill=rgba(straw_lit))
-            for i, x in enumerate(range(x0 + 2, x1 - 1, 2)):                               # stalks
-                draw.line([(x, y0 + 2 + i % 2), (x + 1, y1 - 1)], fill=rgba(straw_dark if i % 3 else straw_lit))
-            for tx in (x0 + 4, x1 - 4):                                                    # twine
-                draw.line([(tx, y0), (tx, y1)], fill=rgba((126, 84, 50)))
-        for x in (18, 26, 44):                                                             # stray wisps
-            draw.point((x, 3 + x % 3), fill=rgba(straw_lit))
+        straw, straw_lit, straw_dark, gap = (214, 184, 92), (240, 214, 130), (170, 138, 60), (120, 92, 44)
+
+        def bale(x0, y0, x1, y1):
+            draw.rounded_rectangle((x0, y0, x1, y1), 2, fill=rgba(gap))           # a dark edge all round
+            draw.rounded_rectangle((x0 + 1, y0 + 1, x1 - 1, y1 - 1), 1, fill=rgba(straw))
+            draw.line([(x0 + 2, y0 + 1), (x1 - 2, y0 + 1)], fill=rgba(straw_lit))  # light on top
+            draw.line([(x0 + 2, y1 - 1), (x1 - 2, y1 - 1)], fill=rgba(straw_dark))
+            for i, x in enumerate(range(x0 + 2, x1 - 1, 2)):                       # stalks
+                draw.line([(x, y0 + 3 + i % 2), (x + 1, y1 - 2)], fill=rgba(straw_dark if i % 3 else straw_lit))
+            for tx in (x0 + 4, x1 - 4):                                            # twine
+                draw.line([(tx, y0 + 1), (tx, y1 - 1)], fill=rgba((126, 84, 50)))
+
+        bale(16, 5, 32, 15)
+        bale(32, 6, 49, 15)
+        bale(22, -1, 40, 6)
+        for x in (18, 27, 45):                                                     # stray wisps
+            draw.point((x, 4 + x % 3), fill=rgba(straw_lit))
     elif load == 'sacks':
         sack, sack_lit, sack_dark = (186, 170, 126), (214, 200, 156), (140, 124, 88)
         for x0, x1, y0 in ((17, 31, 5), (29, 43, 4), (40, 50, 7)):
