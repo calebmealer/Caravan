@@ -34,6 +34,15 @@ export function init(stageElement, canvasElement, hudElement) {
         tapped = true;
         audio.unlock();
     });
+
+    // iOS only lets sound start from the end of a tap (touchend or click), not its start,
+    // so try again then too, anywhere on the page; and wake it after a call or app switch
+    for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+        document.addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) audio.unlock();
+    });
 }
 
 // Runs step(seconds) every frame until it returns false
@@ -42,7 +51,8 @@ function animate(step) {
         let last = performance.now();
 
         const frame = (now) => {
-            const seconds = Math.min((now - last) / 1000, 0.1);
+            // (clamped both ways: the first frame's timestamp can come in slightly early)
+            const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.1);
             last = now;
 
             if (step(seconds) === false) {

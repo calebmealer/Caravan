@@ -76,7 +76,8 @@ class Enemy {
         if (this.dead) return null;
 
         if (this.spot) {
-            if (this.phase === 'hidden') return null;
+            // Mostly behind the rock (just starting to rise, or nearly ducked) can't be hit
+            if (this.phase === 'hidden' || this.drop > 16) return null;
 
             const top = this.spot.y - 18 + this.drop;
             return [this.x + 5, top, this.x + 19, this.spot.y + 6];
@@ -301,7 +302,7 @@ async function battle(state, stage, canvas, hud, group) {
         let last = performance.now();
 
         const frame = (now) => {
-            const seconds = Math.min((now - last) / 1000, 0.1);
+            const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.1);
             last = now;
             time += seconds;
 

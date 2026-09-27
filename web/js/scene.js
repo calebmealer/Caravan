@@ -36,6 +36,7 @@ const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_
 // pots, each with the 4 wheel frames
 const WAGON_SWINGS = 4;
 const WAGON_WEARS_AT = 3;                                              // wears before the parked frames
+let vignette = null;                                                  // drawn once, shared by every scene
 const BRAHMIN_POSES = 8;                                              // frames per hide and per load
 const LOAD_WITH_LANTERN = 3;                                          // sacks, with a lantern on a pole
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
@@ -692,13 +693,25 @@ export class Scene {
         const top = 96;
         const bottom = 150;
 
+        // Copy the band once, then shift strips of the copy (drawing the canvas onto itself
+        // strip by strip is slow on phones)
+        if (!this.shimmerCanvas) {
+            this.shimmerCanvas = document.createElement('canvas');
+            this.shimmerCanvas.width = WIDTH * SCALE;
+            this.shimmerCanvas.height = (bottom - top) * SCALE;
+        }
+        const band = this.shimmerCanvas;
+        const bandContext = band.getContext('2d');
+        bandContext.clearRect(0, 0, band.width, band.height);
+        bandContext.drawImage(this.canvas, 0, top * SCALE, band.width, band.height, 0, 0, band.width, band.height);
+
         context.save();
         context.setTransform(1, 0, 0, 1, 0, 0);
         for (let y = top; y < bottom; y += 2) {
             const strength = 1 - Math.abs(y - 122) / 30;
             const offset = Math.sin(this.time * 7 + y * 0.6) * strength * 1.2 * SCALE;
             if (Math.abs(offset) < 0.5) continue;
-            context.drawImage(this.canvas, 0, y * SCALE, WIDTH * SCALE, 2 * SCALE, offset, y * SCALE, WIDTH * SCALE, 2 * SCALE);
+            context.drawImage(band, 0, (y - top) * SCALE, WIDTH * SCALE, 2 * SCALE, offset, y * SCALE, WIDTH * SCALE, 2 * SCALE);
         }
         context.restore();
     }
@@ -724,26 +737,37 @@ export class Scene {
     }
 
     // Darkened edges, like an old lens, which also help the HUD text stand out
+    // Darker edges all round, drawn once and reused, since it never changes
     drawVignette(context) {
-        const top = context.createLinearGradient(0, 0, 0, 40);
-        top.addColorStop(0, 'rgba(0,0,0,0.38)');
-        top.addColorStop(1, 'rgba(0,0,0,0)');
-        context.fillStyle = top;
-        context.fillRect(0, 0, WIDTH, 40);
+        if (!vignette) {
+            vignette = document.createElement('canvas');
+            vignette.width = WIDTH * SCALE;
+            vignette.height = HEIGHT * SCALE;
+            const v = vignette.getContext('2d');
+            v.setTransform(SCALE, 0, 0, SCALE, 0, 0);
 
-        const bottom = context.createLinearGradient(0, 150, 0, HEIGHT);
-        bottom.addColorStop(0, 'rgba(0,0,0,0)');
-        bottom.addColorStop(1, 'rgba(0,0,0,0.4)');
-        context.fillStyle = bottom;
-        context.fillRect(0, 150, WIDTH, HEIGHT - 150);
+            const top = v.createLinearGradient(0, 0, 0, 40);
+            top.addColorStop(0, 'rgba(0,0,0,0.38)');
+            top.addColorStop(1, 'rgba(0,0,0,0)');
+            v.fillStyle = top;
+            v.fillRect(0, 0, WIDTH, 40);
 
-        for (const [from, to] of [[0, 36], [WIDTH, WIDTH - 36]]) {
-            const side = context.createLinearGradient(from, 0, to, 0);
-            side.addColorStop(0, 'rgba(0,0,0,0.25)');
-            side.addColorStop(1, 'rgba(0,0,0,0)');
-            context.fillStyle = side;
-            context.fillRect(Math.min(from, to), 0, 36, HEIGHT);
+            const bottom = v.createLinearGradient(0, 150, 0, HEIGHT);
+            bottom.addColorStop(0, 'rgba(0,0,0,0)');
+            bottom.addColorStop(1, 'rgba(0,0,0,0.4)');
+            v.fillStyle = bottom;
+            v.fillRect(0, 150, WIDTH, HEIGHT - 150);
+
+            for (const [from, to] of [[0, 36], [WIDTH, WIDTH - 36]]) {
+                const side = v.createLinearGradient(from, 0, to, 0);
+                side.addColorStop(0, 'rgba(0,0,0,0.25)');
+                side.addColorStop(1, 'rgba(0,0,0,0)');
+                v.fillStyle = side;
+                v.fillRect(Math.min(from, to), 0, 36, HEIGHT);
+            }
         }
+
+        context.drawImage(vignette, 0, 0, WIDTH, HEIGHT);
     }
 
     // A soft halo of light around the sun or moon, added on top
@@ -1028,9 +1052,14 @@ export class Scene {
         if (shade > 0 && images[name]?.complete) {
             if (!this.shadeCanvas) this.shadeCanvas = document.createElement('canvas');
             const off = this.shadeCanvas;
-            off.width = width;
-            off.height = height;
+            // Resizing a canvas reallocates it, so only when the sprite size changes
+            if (off.width !== width || off.height !== height) {
+                off.width = width;
+                off.height = height;
+            }
             const c = off.getContext('2d');
+            c.globalCompositeOperation = 'source-over';
+            c.clearRect(0, 0, width, height);
             c.imageSmoothingEnabled = false;
             c.drawImage(images[name], 0, frame * height, width, height, 0, 0, width, height);
             c.globalCompositeOperation = 'source-atop';
@@ -1047,6 +1076,9 @@ export class Scene {
     // Built on its own layer in drawing order, so a sprite in front hides the rims of
     // whatever is behind it.
     drawRims(context, light) {
+        // Nothing lights the rims at night on the road
+        if (!this.camp && !(this.sun && this.sun.day)) return;
+
         if (!this.rimLayer) this.rimLayer = document.createElement('canvas');
         const layer = this.rimLayer;
         if (layer.width !== context.canvas.width || layer.height !== context.canvas.height) {
@@ -1056,7 +1088,7 @@ export class Scene {
         const rimContext = layer.getContext('2d');
         rimContext.setTransform(1, 0, 0, 1, 0, 0);
         rimContext.clearRect(0, 0, layer.width, layer.height);
-        rimContext.setTransform(context.getTransform());
+        rimContext.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         rimContext.imageSmoothingEnabled = false;
         let any = false;
 
@@ -1280,5 +1312,9 @@ export class Scene {
 
     destroy() {
         this.hud.innerHTML = '';
+        // Let go of the offscreen canvases now: iOS limits canvas memory and frees it lazily
+        for (const canvas of [this.layer, this.rimLayer, this.shadeCanvas, this.shimmerCanvas]) {
+            if (canvas) canvas.width = canvas.height = 0;
+        }
     }
 }

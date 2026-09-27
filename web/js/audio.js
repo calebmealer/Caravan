@@ -28,7 +28,8 @@ async function load(name, extension) {
 // Starts audio after the first tap, and loads everything in the background
 export function unlock() {
     if (context) {
-        if (context.state === 'suspended') context.resume();
+        // iOS can also leave it 'interrupted' after a call or switching apps
+        if (context.state !== 'running') context.resume().catch(() => {});
         return;
     }
 

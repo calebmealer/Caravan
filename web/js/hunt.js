@@ -124,11 +124,12 @@ async function play(state, stage, canvas, hud) {
     let endWait = 0;
 
     const setCounters = buildHud(hud, hunting.heading);
-    const counters = () => setCounters([
+    let shownSeconds = null;
+    const counters = () => (shownSeconds = Math.ceil(timeLeft), setCounters([
         [hunting.timeLabel, Math.ceil(timeLeft)],
         [hunting.ammoLabel, state.ammo],
         [hunting.meatLabel, `${result.meat} lb`],
-    ]);
+    ]));
     counters();
     scene.showBanner(hunting.startText);
     ui.fadeIn();
@@ -145,6 +146,8 @@ async function play(state, stage, canvas, hud) {
     };
 
     const attack = (animal) => {
+        if (done) return;                 // the hunt's over: nothing more gets to bite
+
         const alive = state.crew.map((member, index) => (member.alive ? index : -1)).filter((index) => index >= 0);
         alive.sort((a, b) => (animal.side < 0 ? CREW_X[a] - CREW_X[b] : CREW_X[b] - CREW_X[a]));
         const victim = alive[0] ?? crew.pickVictim(state);
@@ -200,7 +203,7 @@ async function play(state, stage, canvas, hud) {
         let last = performance.now();
 
         const frame = (now) => {
-            const seconds = Math.min((now - last) / 1000, 0.1);
+            const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.1);
             last = now;
 
             if (!done) {
@@ -218,7 +221,8 @@ async function play(state, stage, canvas, hud) {
                     endWait = 1;
                 }
 
-                counters();
+                // Only rewrite the counters when the seconds shown change
+                if (Math.ceil(timeLeft) !== shownSeconds) counters();
             }
 
             for (const animal of animals) animal.update(seconds, attack);
