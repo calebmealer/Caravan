@@ -332,6 +332,20 @@ Brahmin:
 Fixes: a start-of-day glitch where the clock dipped below zero and the wagon and lantern
 animation briefly pointed at a frame that doesn't exist.
 
+## Overnight sprite pass
+
+- Securitron redrawn (police screen face, weapon pods, one wheel; stand, attack, wave; the
+  screen glows at night). `securitron_hd` replaces `specials_hd`.
+- Enemies: gang gear per faction, a new super mutant, a ghoul face, fallen poses that fit.
+  `auto_shade` rounds off flat clothes on enemies and crew.
+- Creatures rebuilt from shaded parts (`creature_part`): gecko, molerat, bighorner,
+  radscorpion, cazador. Same 64x48 cells and hit boxes.
+- Portraits: `portraits_hd.png`, 56x56, in tools/make_hud_art.py (`paint_portrait_hd`).
+  `portraits_large.png` is gone.
+- Crew sprites carry the portrait details (goggles, glasses, stethoscope, suspenders, tags).
+- Cover: rounded pre-war car in flaking teal paint; boulders with strata and lichen.
+- Campfire: a flame field with tongues and wisps, logs, embers; flames drawn without outline.
+
 ## Ideas for the next passes
 
 - **Reflections and weather.** Puddles after rain, a real dust storm wall, heat shimmer.

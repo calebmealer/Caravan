@@ -103,3 +103,48 @@ iPhone:
 - Web Audio on iPhone is muted by the ring/silent switch. That's iOS behaviour; it can be
   overridden (`navigator.audioSession.type = 'playback'`) if you'd like the game to play
   sound with the switch on silent.
+
+## Part 2: sprite upgrades
+
+After the bugs, a pass over every sprite that hadn't had one yet (the wagon, brahmin,
+deathclaw and Mr. Handy were already done). Before and after, side by side:
+`docs/showcase/sprites_before_after.png`.
+
+- **Securitron** — redrawn after the New Vegas look: the police face on a green screen, weapon
+  pods on the shoulders, ribbed arms, one wheel. Three poses (stand, attack, wave), and the
+  screen glows in night pictures.
+- **Enemies** — each gang reads at a glance now: pauldrons and spikes on raiders, bandoliers on
+  Vipers, wraps and goggles on Jackals, scrap plates on Fiends, prison numbers on Powder
+  Gangers, tatters on ghouls. A new super mutant (bulk, leather harness, a club), a ghoul with
+  an actual face (sunken socket, bared teeth), and fallen bodies that lie properly in their
+  frame instead of being cut off. All the clothes are rounded off with a light and a dark edge.
+- **Creatures** — a hunched New Vegas gecko on its hind legs with orange spines; a wrinkled
+  molerat with buck teeth and claws; a woolly bighorner with curled horns; a radscorpion with a
+  low armored body, splayed legs, an arching segmented tail and open pincers; a cazador with a
+  striped abdomen and see-through wings that beat. They fit the same hit boxes as before.
+- **Crew portraits** — redrawn at 56×56 (from 40×40), so they're about as fine as the sprites
+  on the trail. Each face is shaded and turned to the light, with their own details: Marlow's
+  turned-up duster collar and creased hat, Juno's goggles and red scarf, Big Tom's beard and
+  suspenders, Doc Ines's round glasses and stethoscope, Rook's helmet with goggles and dog tags.
+- **Crew on the trail** — the same details at sprite size, so the portraits and the walkers
+  match.
+- **Cover** — the wreck is a finned pre-war car in flaking teal paint over rust, with a chrome
+  bumper and flat tires; the boulders got strata, lichen and pebbles.
+- **Campfire** — flickering tongues of flame (hot white-yellow at the heart, red at the tips)
+  with sparks breaking off, over crossed logs and a bed of glowing embers.
+
+Tested after the changes: the hunt and the fight, every event picture in both regions, the HUD
+and crew screen, and the save/resume checks. No errors.
+
+Weakest of the new set, your call: the radscorpion reads well in motion but is a little busy up
+close compared to the old flat one. Easy to revert or tone down if you prefer it.
+
+### Time
+
+I didn't use the full seven hours. The bug pass and the sprite pass together took a little
+under two. I stopped here rather than keep polishing for the sake of it; the ideas that would
+be worth the time next are in `docs/visual_notes.md` (fights readability, weather).
+
+### Published
+
+The game is updated at the same link (version 41).
