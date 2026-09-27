@@ -7,7 +7,7 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing
     deathclaw_hd.png  96x96 frames: standing, lunging, roaring, prowling (and
                     deathclaw_hd_lights.png, its eyes, which glow at night)
-    mrhandy_hd.png  80x80 frames: hovering, attacking, broken, serving (and
+    mrhandy_hd.png  88x88 frames: hovering, attacking, broken, serving (and
                     mrhandy_hd_lights.png, its jet and flamer, which glow at night)
     specials_hd.png  64x64: a Securitron
     fire_hd.png     64x64 frames: 6 of the campfire flickering
@@ -1214,7 +1214,7 @@ def make_deathclaw():
 
 # ---- Mr. Handy: a chrome robot butler, for event pictures ------------------------------
 
-HANDY_SIZE = 80
+HANDY_SIZE = 88
 HANDY_POSES = ('hover', 'attack', 'broken', 'serve')
 CHROME = ((252, 252, 246), (224, 228, 226), (192, 198, 200), (156, 162, 168), (120, 126, 134), (88, 92, 102), (60, 62, 72))
 SKY_TINT = (176, 204, 222)
@@ -1225,14 +1225,19 @@ def mix(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def chrome_sphere(image, cx, cy, r, palette=CHROME, reflect=True):
+def chrome_sphere(image, cx, cy, r, palette=CHROME, reflect=True, ry=None, bottom=None, mask=None):
     """A shiny metal ball: bright where it faces the light (up and left), a hard highlight,
     the sky reflected in its upper half and the warm desert in its lower half."""
     px = image.load()
+    ry = ry or r
     light = (-0.55, -0.65, 0.52)
-    for y in range(int(cy - r) - 1, int(cy + r) + 2):
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        if bottom is not None and y > bottom:
+            continue
         for x in range(int(cx - r) - 1, int(cx + r) + 2):
-            nx, ny = (x + 0.5 - cx) / r, (y + 0.5 - cy) / r
+            nx, ny = (x + 0.5 - cx) / r, (y + 0.5 - cy) / ry
+            if mask is not None and 0 <= x < image.width and 0 <= y < image.height:
+                mask.putpixel((x, y), 255) if nx * nx + ny * ny <= 1 else None
             d = nx * nx + ny * ny
             if d > 1 or not (0 <= x < image.width and 0 <= y < image.height):
                 continue
@@ -1259,197 +1264,205 @@ def chrome_sphere(image, cx, cy, r, palette=CHROME, reflect=True):
             px[x, y] = rgba(color)
 
 
+# Painted metal, a little green, as Mr. Handys are in the later games
+HANDY_BODY = ((230, 234, 218), (202, 210, 194), (174, 184, 170), (146, 156, 146), (118, 126, 120), (88, 96, 94), (60, 66, 68))
+HANDY_ARM = ((196, 202, 190), (152, 160, 152), (112, 120, 116), (74, 80, 80))
+HANDY_CAP = ((236, 230, 204), (208, 200, 172), (174, 166, 140), (134, 128, 108), (100, 96, 84))
+
+
 def draw_mr_handy(pose):
     size = HANDY_SIZE
     cell = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     glow = Image.new('RGBA', (size, size), (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(glow)
-    cx, cy, r = (39 if pose == 'broken' else 36), 41, 16
-    tilt = math.radians(-18) if pose == 'broken' else 0
+    cx, cy = 44, 31                                 # the middle of the dome
+    tilt = math.radians(-16) if pose == 'broken' else 0
 
     def at(dx, dy):
-        """A point on the robot, turned with its tilt."""
+        """A point on the robot, relative to the dome's middle, turned with its tilt."""
         c, s_ = math.cos(tilt), math.sin(tilt)
         return (cx + dx * c - dy * s_, cy + dx * s_ + dy * c)
 
-    arm_palette = ((200, 204, 206), (150, 156, 162), (108, 114, 122), (70, 74, 84))
-    dark_palette = tuple(darker(c, 0.72) for c in arm_palette)
+    arm_dark = tuple(darker(c, 0.72) for c in HANDY_ARM)
 
     def tube(points, radii, palette):
         mask = Image.new('L', (size, size), 0)
         limb(ImageDraw.Draw(mask), points, radii)
         cell.alpha_composite(shade_part(mask, palette, scales=False))
 
-    def joint(p, radius, palette=CHROME):
-        chrome_sphere(cell, p[0], p[1], radius, palette, reflect=False)
+    def bolt(p, dark=False):
+        d = ImageDraw.Draw(cell)
+        x, y = p
+        d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=rgba((40, 44, 46) if not dark else (30, 32, 34)))
+        d.point((x - 1, y - 1), fill=rgba((150, 158, 152) if not dark else (100, 106, 102)))
 
-    # The thruster's flame, underneath everything (drawn first so the nozzle covers its root)
-    nozzle = at(0, r + 4)
-    flame = {'hover': 13, 'attack': 14, 'broken': 6, 'serve': 12}[pose]
-    fx, fy = nozzle
-    fdraw = ImageDraw.Draw(cell)
-    for length, half, color in ((flame, 5, (70, 140, 255, 200)), (flame * 0.72, 3.4, (140, 200, 255, 230)), (flame * 0.4, 1.8, (236, 248, 255, 255))):
-        fdraw.polygon([(fx - half, fy + 1), (fx + half, fy + 1), (fx + 0.5, fy + 1 + length)], fill=color)
-        gdraw.polygon([(fx - half - 1, fy), (fx + half + 1, fy), (fx + 0.5, fy + 2 + length)], fill=color[:3] + (255,))
-    if pose == 'broken':
-        for i in range(4):
-            gx, gy = fx - 4 + i * 3, fy + 8 + (i % 2) * 3
-            fdraw.point((gx, gy), fill=(140, 200, 255, 255))
-            gdraw.point((gx, gy), fill=(140, 200, 255, 255))
+    def arm(points, palette, dark=False):
+        """A long jointed arm: straight bolted segments, a bolt at every joint."""
+        for p0, p1 in zip(points, points[1:]):
+            tube([p0, p1], (2.4, 2.1), palette)
+        for p in points[1:-1]:
+            bolt(p, dark)
 
-    # The far arm: a pincer, reaching up and back behind the body
-    back = [at(-12, -4), at(-23, -12), at(-26, -22)]
-    tube(back[:2], (3, 2.5), dark_palette)
-    tube(back[1:], (2.5, 2), dark_palette)
-    joint(back[1], 3, tuple(darker(c, 0.75) for c in CHROME))
-    px_, py_ = back[2]
-    open_ = 5 if pose == 'attack' else 3
-    pdraw = ImageDraw.Draw(cell)
-    pdraw.rectangle((px_ - 3, py_ - 2, px_ + 3, py_ + 1), fill=rgba(darker(CHROME[3], 0.8)))
-    for side in (-1, 1):
-        # Two thin prongs, bowed outward and pinching back in at the tips
-        base = (px_ + side * 2.5, py_ - 2)
-        bow = (px_ + side * (open_ + 1), py_ - 6)
-        tip = (px_ + side * 2.5, py_ - 10)
-        pdraw.line([base, bow, tip], fill=rgba(darker(CHROME[2], 0.8)), width=2)
-        pdraw.point(tip, fill=rgba(darker(CHROME[1], 0.8)))
-
-    # The body: a chrome ball with a seam round its middle and a ring of rivets
-    chrome_sphere(cell, cx, cy, r)
     draw = ImageDraw.Draw(cell)
-    seam = [at(math.cos(a) * r, math.sin(a) * r * 0.28 + 2) for a in [i / 24 * math.pi for i in range(0, 25)]]
-    draw.line(seam, fill=rgba(CHROME[6]))
-    for i in range(2, 24, 4):
-        x, y = seam[i]
-        draw.point((x, y - 1), fill=rgba(CHROME[0]))
-    # A cooling vent on the side, and a maintenance panel
-    panel = [at(2, -8), at(8, -6), at(8, -1), at(2, -2)]
-    draw.polygon(panel, outline=rgba(CHROME[3]))
-    draw.point(at(7, -3), fill=rgba((230, 60, 40)))                 # a status light
-    bx, by = at(4, -6)
-    draw.rectangle((bx - 1, by - 1, bx + 1, by), fill=rgba((70, 110, 170)))    # the maker's badge
-    draw.point((bx, by - 1), fill=rgba((240, 210, 90)))
 
+    # The middle arm, behind: a pincer hanging down and back
+    middle = [at(-2, 16), at(-8, 26), at(-12, 36), at(-8, 44)]
+    arm(middle, arm_dark, dark=True)
+    px_, py_ = middle[-1]
+    for side in (-1, 1):
+        draw.line([(px_, py_), (px_ + side * 3, py_ + 4), (px_ + side * 1, py_ + 7)], fill=rgba(arm_dark[1]), width=2)
+
+    # The thruster: a banded stem down the middle, and its flame
+    top, foot = at(0, 16), at(0, 36)
+    tube([top, foot], (3.2, 2.6), HANDY_ARM)
+    for t in (0.3, 0.55, 0.8):
+        x, y = top[0] + (foot[0] - top[0]) * t, top[1] + (foot[1] - top[1]) * t
+        draw.line([(x - 3, y), (x + 3, y)], fill=rgba(HANDY_ARM[3]))
+    fx, fy = foot
+    draw.polygon([(fx - 3, fy - 1), (fx + 3, fy - 1), (fx + 4, fy + 3), (fx - 4, fy + 3)], fill=rgba(HANDY_BODY[5]))
+    flame = {'hover': 10, 'attack': 11, 'broken': 4, 'serve': 9}[pose]
+    for length, half, color in ((flame, 3.5, (236, 110, 40)), (flame * 0.7, 2.4, (255, 176, 60)), (flame * 0.4, 1.2, (255, 244, 190))):
+        for g in (draw, gdraw):
+            g.polygon([(fx - half, fy + 3), (fx + half, fy + 3), (fx + 0.5, fy + 3 + length)], fill=rgba(color))
     if pose == 'broken':
-        # A dent with a scorched rim, and scratches through the chrome
-        dx_, dy_ = at(-6, 2)
-        draw.arc((dx_ - 4, dy_ - 3, dx_ + 4, dy_ + 3), 160, 300, fill=rgba(CHROME[5]))    # shadowed inside
-        draw.arc((dx_ - 3, dy_ - 2, dx_ + 3, dy_ + 2), 170, 290, fill=rgba(CHROME[4]))
-        draw.arc((dx_ - 4, dy_ - 3, dx_ + 4, dy_ + 3), 330, 110, fill=rgba(CHROME[0]))    # the lit lip
-        draw.point((dx_ + 3, dy_ - 2), fill=rgba((110, 84, 60)))                         # a spot of rust
         for i in range(3):
-            draw.line([at(-12 + i * 2, -9 + i), at(-4 + i * 2, -12 + i)], fill=rgba(CHROME[4]))
+            for g in (draw, gdraw):
+                g.point((fx - 3 + i * 3, fy + 7 + (i % 2) * 2), fill=rgba((255, 170, 60)))
 
-    # The thruster: a collar and a flared nozzle under the ball
-    # A dark housing under the ball, a banded neck, and a flared nozzle
-    hx_, hy_ = at(0, r - 1)
-    draw.ellipse((hx_ - 6, hy_ - 3, hx_ + 6, hy_ + 3), fill=rgba(CHROME[5]))
-    nx_, ny_ = at(0, r + 4)
-    draw.rectangle((nx_ - 3, hy_, nx_ + 3, ny_ - 2), fill=rgba(CHROME[4]))
-    draw.line([(nx_ - 3, hy_ + 2), (nx_ + 3, hy_ + 2)], fill=rgba(CHROME[6]))
-    draw.line([(nx_ - 2, hy_), (nx_ - 2, ny_ - 2)], fill=rgba(CHROME[2]))
-    draw.polygon([(nx_ - 3, ny_ - 2), (nx_ + 3, ny_ - 2), (nx_ + 5, ny_ + 1), (nx_ - 5, ny_ + 1)], fill=rgba(CHROME[3]))
-    draw.line([(nx_ - 5, ny_ + 1), (nx_ + 5, ny_ + 1)], fill=rgba((170, 210, 255)))     # lit by the jet
-    gdraw.line([(nx_ - 5, ny_ + 1), (nx_ + 5, ny_ + 1)], fill=(120, 180, 255, 255))
-
-    # The top cap, and three eyes on stalks: tall in the middle, shorter either side
-    tube([at(-5, -r + 1), at(5, -r + 1)], (3, 3), arm_palette)
-    stalks = [(-7, -29, -17), (0, -35, 1), (7, -28, 16)]
-    for n, (bx, top, lean) in enumerate(stalks):
-        bent = pose == 'broken' and n == 2
-        base = at(bx, -r + 1)
-        mid = at((bx + lean) / 2 + (6 if bent else 0), (-r + top) / 2)
-        tip = at(lean + (14 if bent else 0), top + (10 if bent else 0))
-        # Accordion stalk: ridged segments
-        tube([base, mid, tip], (1.4, 1.1, 1.0), arm_palette if n != 0 else dark_palette)
-        for t in (0.3, 0.55, 0.8):
-            if t < 0.5:
-                qx, qy = base[0] + (mid[0] - base[0]) * t * 2, base[1] + (mid[1] - base[1]) * t * 2
-            else:
-                qx, qy = mid[0] + (tip[0] - mid[0]) * (t - 0.5) * 2, mid[1] + (tip[1] - mid[1]) * (t - 0.5) * 2
-            draw.line([(qx - 1.5, qy), (qx + 1.5, qy)], fill=rgba(CHROME[4]))
-        # The eye: a white ball in a dark lens housing, looking forward
-        ex, ey = tip
-        chrome_sphere(cell, ex, ey, 4.2, ((255, 255, 250), (236, 236, 228), (206, 206, 200), (168, 168, 166), (126, 126, 128)), reflect=False)
-        draw.arc((ex - 4, ey - 4, ex + 4, ey + 4), -60, 60, fill=rgba(CHROME[5]))
-        # The pupil: a dark lens looking ahead, with a glint
-        look = 0 if not bent else -2
-        draw.ellipse((ex + look, ey - 2, ex + 3 + look, ey + 1), fill=rgba((34, 36, 44)))
-        draw.point((ex + 1 + look, ey - 1), fill=rgba((150, 190, 220)))
-        if pose == 'broken' and n == 1:
-            # The cracked eye
-            draw.line([(ex - 3, ey - 2), (ex, ey), (ex - 1, ey + 3)], fill=rgba((60, 60, 64)))
-            draw.line([(ex, ey), (ex + 3, ey - 1)], fill=rgba((90, 90, 96)))
-
-    # The bottom arm: a flamer hanging down and forward, lit at the tip
-    low = [at(10, 11), at(15, 19), at(24, 21)]
-    tube(low[:2], (3, 2.5), arm_palette)
-    tube(low[1:], (2.5, 2.2), arm_palette)
-    joint(low[1], 3)
-    lx, ly = low[2]
-    draw.rectangle((lx - 1, ly - 2, lx + 3, ly + 2), fill=rgba(CHROME[4]))
-    draw.rectangle((lx + 3, ly - 1, lx + 4, ly + 1), fill=rgba((40, 38, 40)))
+    # The left arm: the flamer, curling up with its nozzle out, or reaching forward to fire
     if pose == 'attack':
-        # A plume of fire, flaring and curling up as it goes
-        for length, half, color in ((11, 6, (214, 70, 36)), (8, 4, (250, 150, 50)), (5, 2, (255, 236, 170))):
-            pts = [(lx + 4, ly - 1)]
+        left = [at(-9, 13), at(-12, 24), at(-2, 32), at(10, 32)]
+        nozzle = (left[-1], (left[-1][0] + 10, left[-1][1] - 1))
+    else:
+        left = [at(-9, 13), at(-19, 21), at(-24, 32), at(-30, 34)]
+        nozzle = (left[-1], (left[-1][0] - 3, left[-1][1] - 11))
+    arm(left, HANDY_ARM)
+    (n0x, n0y), (n1x, n1y) = nozzle
+    def along(t):
+        return (n0x + (n1x - n0x) * t, n0y + (n1y - n0y) * t)
+    tube([along(0), along(1)], (2.0, 1.6), tuple(darker(c, 0.6) for c in HANDY_ARM))      # the dark barrel
+    tube([along(0.05), along(0.5)], (2.6, 2.6), ((255, 236, 120), (236, 200, 50), (196, 150, 30), (150, 110, 24)))  # the fuel canister
+    r0 = along(0.58)
+    draw.ellipse((r0[0] - 2, r0[1] - 2, r0[0] + 2, r0[1] + 2), fill=rgba((190, 50, 40)))   # a red valve
+    draw.point((r0[0] - 1, r0[1] - 1), fill=rgba((240, 110, 90)))
+    if pose == 'attack':
+        for length, half, color in ((13, 5, (214, 70, 36)), (9, 3.4, (250, 150, 50)), (5, 1.8, (255, 236, 170))):
+            pts = [(n1x + 1, n1y - 1)]
             for i in range(1, 6):
                 t = i / 5
-                pts.append((lx + 4 + length * t, ly - half * math.sin(t * math.pi * 0.8) - t * 3 + (i % 2)))
-            pts.append((lx + 6 + length, ly - 4))
+                pts.append((n1x + 1 + length * t, n1y - half * math.sin(t * math.pi * 0.8) - t * 2))
+            pts.append((n1x + 3 + length, n1y - 3))
             for i in range(5, 0, -1):
                 t = i / 5
-                pts.append((lx + 4 + length * t, ly + half * math.sin(t * math.pi * 0.8) * 0.8 - t * 3 - (i % 2)))
-            pts.append((lx + 4, ly + 1))
+                pts.append((n1x + 1 + length * t, n1y + half * math.sin(t * math.pi * 0.8) * 0.8 - t * 2))
             for g in (draw, gdraw):
                 g.polygon(pts, fill=rgba(color))
     else:
-        draw.point((lx + 5, ly), fill=rgba((120, 180, 255)))           # pilot light
-        gdraw.point((lx + 5, ly), fill=(120, 180, 255, 255))
+        for g in (draw, gdraw):
+            g.point((n1x, n1y - 2), fill=rgba((120, 180, 255)))                       # pilot light
 
-    # The front arm: a buzz saw held out ahead
-    front = {'attack': [at(14, -2), at(23, -6), at(30, -13)],
-             'serve': [at(14, -2), at(22, 4), at(28, -4)]}.get(pose, [at(14, -2), at(23, 2), at(31, -2)])
-    tube(front[:2], (3, 2.5), arm_palette)
-    tube(front[1:], (2.5, 2), arm_palette)
-    joint(front[1], 3)
-    sx_, sy_ = front[2]
+    # The right arm: the buzz saw, held out, raised to strike, hanging limp, or carrying a tray
+    right = {'attack': [at(9, 13), at(20, 12), at(26, 2), at(28, -8)],
+             'broken': [at(9, 13), at(16, 24), at(18, 34), at(20, 42)],
+             'serve': [at(9, 13), at(18, 20), at(24, 12), at(30, 12)]}.get(pose, [at(9, 13), at(19, 21), at(24, 32), at(30, 30)])
+    arm(right, HANDY_ARM)
+
+    # The dome: an egg of painted metal, cut off at the bottom by a bolted collar
+    body = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    chrome_sphere(body, cx, cy, 14, HANDY_BODY, reflect=False, ry=15, bottom=cy + 9)
+    if tilt:
+        body = body.rotate(math.degrees(-tilt), resample=Image.NEAREST, center=(cx, cy))
+    cell.alpha_composite(body)
+    draw = ImageDraw.Draw(cell)
+    # A seam over the top, and the dark sensor panel on the front
+    seam = [at(math.sin(a) * 4 - 1, -math.cos(a) * 15) for a in [i / 10 * 1.6 for i in range(11)]]
+    draw.line(seam, fill=rgba(HANDY_BODY[4]))
+    panel = [at(4, -9), at(9, -7), at(9, 7), at(4, 8)]
+    draw.polygon(panel, fill=rgba((58, 66, 70)))
+    draw.line([panel[0], panel[3]], fill=rgba(HANDY_BODY[2]))
+    draw.line([at(6, -6), at(6, 4)], fill=rgba((96, 108, 112)))
+    if pose == 'broken':
+        # A dent with a scorched lip, and scratches through the paint
+        dx_, dy_ = at(-6, 0)
+        draw.arc((dx_ - 4, dy_ - 2, dx_ + 4, dy_ + 3), 190, 290, fill=rgba(HANDY_BODY[5]))
+        draw.arc((dx_ - 4, dy_ - 2, dx_ + 4, dy_ + 3), 20, 100, fill=rgba(HANDY_BODY[1]))
+        for x, y in ((dx_ + 3, dy_ - 2), (dx_ + 4, dy_ - 1), (dx_ - 2, dy_ + 4)):
+            draw.point((x, y), fill=rgba((122, 88, 60)))                                        # rust
+        for i in range(3):
+            draw.line([at(-10 + i * 2, -8 + i), at(-3 + i * 2, -11 + i)], fill=rgba(HANDY_BODY[4]))
+    # The collar: a wide band with a lit top edge and a ring of bolts
+    ring = [at(-14, 8), at(14, 8), at(14, 12), at(-14, 12)]
+    draw.polygon(ring, fill=rgba(HANDY_ARM[1]))
+    draw.line([ring[0], ring[1]], fill=rgba(HANDY_ARM[0]))
+    draw.line([ring[3], ring[2]], fill=rgba(HANDY_ARM[3]))
+    for bx in range(-11, 13, 5):
+        x, y = at(bx, 10)
+        draw.rectangle((x - 1, y - 1, x, y), fill=rgba((40, 44, 46)))
+    # Under the collar, a dark cone where the arms and thruster hang from
+    draw.polygon([at(-10, 12), at(10, 12), at(5, 16), at(-5, 16)], fill=rgba(HANDY_BODY[6]))
+    for p in (at(-9, 13), at(9, 13), at(0, 15)):
+        bolt(p)
+
+    # Three eyes in hooded pods: one on top, one out either side on a short stalk
+    pods = [(at(0, -20), at(0, -14), 0), (at(-20, -12), at(-11, -9), -1), (at(20, -12), at(11, -9), 1)]
+    for n, (pod, root, side) in enumerate(pods):
+        bent = pose == 'broken' and n == 2
+        if bent:
+            pod = (pod[0] + 2, pod[1] + 6)
+        tube([root, pod], (2.4, 2.0), HANDY_ARM)
+        px_, py_ = pod
+        # The hood: a rounded cap over the lens
+        hood = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+        chrome_sphere(hood, px_, py_ - 1, 6, HANDY_CAP, reflect=False, ry=5, bottom=int(py_ + 1))
+        cell.alpha_composite(hood)
+        draw = ImageDraw.Draw(cell)
+        draw.line([(px_ - 6, py_ + 1), (px_ + 6, py_ + 1)], fill=rgba(HANDY_CAP[4]))
+        # The lens, under the hood, looking ahead (a little to the right)
+        lx, ly = px_ + 1 + side, py_ + 3
+        lx, ly = int(lx), int(ly)
+        draw.ellipse((lx - 4, ly - 3, lx + 3, ly + 4), fill=rgba((52, 56, 60)))             # the lens housing
+        draw.ellipse((lx - 3, ly - 2, lx + 2, ly + 3), fill=rgba((150, 176, 186)))          # glass
+        draw.rectangle((lx - 2, ly - 1, lx + 1, ly + 2), fill=rgba((110, 136, 150)))
+        look = 1 if not bent else -2
+        draw.rectangle((lx - 1 + look, ly, lx + look, ly + 1), fill=rgba((24, 26, 32)))   # the pupil
+        draw.point((lx - 2, ly - 1), fill=rgba((250, 252, 255)))                           # a glint
+        if pose == 'broken' and n == 0:
+            draw.line([(lx - 2, ly - 2), (lx, ly), (lx - 1, ly + 2)], fill=rgba((50, 52, 58)))
+            draw.line([(lx, ly), (lx + 2, ly - 1)], fill=rgba((80, 84, 90)))
+
+    # What the right hand holds
+    sx_, sy_ = right[-1]
     if pose == 'serve':
-        # A silver tray balanced on the hand, with a cocktail glass on it
-        draw.line([(sx_ - 6, sy_ - 1), (sx_ + 7, sy_ - 1)], fill=rgba(CHROME[1]), width=2)
-        draw.line([(sx_ - 6, sy_), (sx_ + 7, sy_)], fill=rgba(CHROME[4]))
+        draw.line([(sx_ - 6, sy_ - 1), (sx_ + 7, sy_ - 1)], fill=rgba(HANDY_BODY[1]), width=2)
+        draw.line([(sx_ - 6, sy_), (sx_ + 7, sy_)], fill=rgba(HANDY_BODY[5]))
         gx = sx_ + 1
         draw.polygon([(gx - 3, sy_ - 9), (gx + 3, sy_ - 9), (gx, sy_ - 5)], fill=(200, 230, 240, 200))
-        draw.line([(gx - 2, sy_ - 8), (gx + 2, sy_ - 8)], fill=rgba((230, 120, 70)))      # the drink
+        draw.line([(gx - 2, sy_ - 8), (gx + 2, sy_ - 8)], fill=rgba((230, 120, 70)))
         draw.line([(gx, sy_ - 5), (gx, sy_ - 2)], fill=(210, 230, 240, 255))
-        draw.point((gx + 3, sy_ - 10), fill=rgba((120, 190, 60)))                      # an olive
-        outline(cell, (0, 0, size, size))
-        return cell, glow
-    saw_r = 7
-    teeth = 16
-    for i in range(teeth):
-        a = i / teeth * math.pi * 2 + (0.2 if pose == 'attack' else 0)
-        draw.polygon([(sx_ + math.cos(a) * (saw_r - 1), sy_ + math.sin(a) * (saw_r - 1)),
-                      (sx_ + math.cos(a + 0.2) * (saw_r + 1.6), sy_ + math.sin(a + 0.2) * (saw_r + 1.6)),
-                      (sx_ + math.cos(a + 0.35) * (saw_r - 1), sy_ + math.sin(a + 0.35) * (saw_r - 1))], fill=rgba(CHROME[2]))
-    chrome_sphere(cell, sx_, sy_, saw_r, ((240, 240, 236), (200, 204, 204), (160, 166, 170), (120, 126, 134)), reflect=False)
-    draw.ellipse((sx_ - 2, sy_ - 2, sx_ + 2, sy_ + 2), fill=rgba(CHROME[4]))
-    draw.point((sx_, sy_), fill=rgba(CHROME[1]))
-    if pose == 'attack':
-        # Spinning: bright streaks round the edge
-        draw.arc((sx_ - saw_r - 2, sy_ - saw_r - 2, sx_ + saw_r + 2, sy_ + saw_r + 2), 200, 300, fill=rgba((255, 255, 240)))
-        draw.arc((sx_ - saw_r - 2, sy_ - saw_r - 2, sx_ + saw_r + 2, sy_ + saw_r + 2), 20, 110, fill=rgba((255, 255, 240)))
+        draw.point((gx + 3, sy_ - 10), fill=rgba((120, 190, 60)))
+    else:
+        saw_r = 6.5
+        for i in range(16):
+            a = i / 16 * math.pi * 2 + (0.2 if pose == 'attack' else 0)
+            draw.polygon([(sx_ + math.cos(a) * (saw_r - 1), sy_ + math.sin(a) * (saw_r - 1)),
+                          (sx_ + math.cos(a + 0.2) * (saw_r + 1.6), sy_ + math.sin(a + 0.2) * (saw_r + 1.6)),
+                          (sx_ + math.cos(a + 0.35) * (saw_r - 1), sy_ + math.sin(a + 0.35) * (saw_r - 1))], fill=rgba(HANDY_ARM[1]))
+        chrome_sphere(cell, sx_, sy_, saw_r, ((240, 240, 236), (206, 210, 206), (170, 176, 174), (132, 138, 140)), reflect=False)
+        draw = ImageDraw.Draw(cell)
+        draw.ellipse((sx_ - 2, sy_ - 2, sx_ + 2, sy_ + 2), fill=rgba(HANDY_BODY[5]))
+        draw.point((sx_, sy_), fill=rgba(HANDY_BODY[1]))
+        if pose == 'attack':
+            draw.arc((sx_ - saw_r - 2, sy_ - saw_r - 2, sx_ + saw_r + 2, sy_ + saw_r + 2), 200, 300, fill=rgba((255, 255, 240)))
+            draw.arc((sx_ - saw_r - 2, sy_ - saw_r - 2, sx_ + saw_r + 2, sy_ + saw_r + 2), 20, 110, fill=rgba((255, 255, 240)))
 
     outline(cell, (0, 0, size, size))
 
     if pose == 'broken':
-        # Sparks from the damaged side, and a thin wisp of smoke
-        for x, y in ((48, 24), (52, 20), (50, 28), (55, 25), (46, 19)):
+        for x, y in ((62, 19), (66, 15), (64, 23), (69, 20), (60, 14)):
             for g in (draw, gdraw):
                 g.point((x, y), fill=(255, 230, 120, 255))
-            draw.point((x + 1, y - 1), fill=(255, 250, 210, 255))
-        for i, (x, y) in enumerate(((50, 16), (52, 11), (49, 6), (51, 2))):
-            draw.ellipse((x - 2 - i // 2, y - 2, x + 2 + i // 2, y + 2), fill=(150, 146, 150, 150 - i * 30))
+        for i, (x, y) in enumerate(((64, 13), (66, 8))):
+            draw.ellipse((x - 2 - i, y - 2, x + 2 + i, y + 2), fill=(150, 146, 150, 140 - i * 40))
     return cell, glow
 
 
