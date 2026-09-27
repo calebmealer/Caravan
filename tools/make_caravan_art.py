@@ -387,18 +387,41 @@ WAGON_W, WAGON_H = 144, 80
 WAGON_FRAMES = 4
 
 
-def draw_wheel(draw, cx, cy, r, turn):
-    wood, wood_dark, iron = (132, 92, 60), (92, 62, 42), (58, 54, 56)
-    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=rgba(iron))
-    draw.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=rgba(wood_dark))
+def draw_wheel(draw, cx, cy, r, turn, shade=1.0):
+    """A wooden wagon wheel: an iron tire over a thick wooden rim, twelve tapered spokes,
+    and a turned hub with an iron band. Lit from the upper left. shade < 1 darkens it (for
+    the far side of the wagon)."""
+    def c(color):
+        return rgba(tuple(int(v * shade) for v in color))
+
+    tire, tire_lit = (54, 50, 52), (128, 122, 116)
+    rim, rim_lit, rim_dark = (138, 96, 62), (170, 124, 82), (92, 62, 42)
+    spoke, spoke_dark = (150, 106, 68), (104, 72, 48)
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c(tire))
+    draw.ellipse((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), fill=c(rim))
+    draw.arc((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), 150, 260, fill=c(rim_lit))
+    draw.arc((cx - r + 2, cy - r + 2, cx + r - 2, cy + r - 2), 330, 80, fill=c(rim_dark))
     draw.ellipse((cx - r + 4, cy - r + 4, cx + r - 4, cy + r - 4), fill=(0, 0, 0, 0))
-    for spoke in range(12):
-        angle = spoke * math.pi / 6 + turn
-        draw.line([(cx, cy), (cx + math.cos(angle) * (r - 3), cy + math.sin(angle) * (r - 3))], fill=rgba(wood), width=1)
-    draw.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=rgba(wood))
-    draw.ellipse((cx - 1, cy - 1, cx + 1, cy + 1), fill=rgba(iron))
-    # A glint on the iron tire
-    draw.arc((cx - r, cy - r, cx + r, cy + r), 200, 250, fill=rgba((120, 114, 110)))
+    # Joints where the rim's wooden segments meet
+    for joint in range(6):
+        a = joint * math.pi / 3 + turn + math.pi / 12
+        draw.point((cx + math.cos(a) * (r - 3), cy + math.sin(a) * (r - 3)), fill=c(rim_dark))
+    # Spokes: thick at the hub, thinner at the rim, the lower right ones in shadow
+    for n in range(12):
+        a = n * math.pi / 6 + turn
+        dx, dy = math.cos(a), math.sin(a)
+        color = spoke_dark if dx + dy > 0.6 else spoke
+        draw.line([(cx + dx * 3, cy + dy * 3), (cx + dx * (r - 3.5), cy + dy * (r - 3.5))], fill=c(color), width=1)
+        draw.point((cx + dx * 4 - dy * 0.6, cy + dy * 4 + dx * 0.6), fill=c(color))
+    # The hub: wood, an iron band, and the axle cap
+    draw.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=c(rim))
+    draw.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), outline=c((70, 64, 62)))
+    draw.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=c((66, 62, 64)))
+    draw.point((cx - 1, cy - 1), fill=c((150, 146, 140)))
+    draw.point((cx - 3, cy - 2), fill=c(rim_lit))
+    # Light glinting on the iron tire, and wear darkening its bottom
+    draw.arc((cx - r, cy - r, cx + r, cy + r), 195, 255, fill=c(tire_lit))
+    draw.arc((cx - r, cy - r, cx + r, cy + r), 60, 120, fill=c((36, 32, 34)))
 
 
 WAGON_WEARS = 3            # clean, worn, battered: follows the wagon's condition
@@ -506,8 +529,15 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0):
     wood, wood_lit, wood_dark = (126, 88, 56), (158, 114, 74), (82, 56, 40)
     iron, iron_lit = (64, 60, 62), (150, 146, 140)
 
-    # Running gear under the bed, and the tongue out front
+    # The far side of the wagon: its two wheels, peeking out behind, in shadow
+    draw_wheel(draw, 57, 61, 15, turn + 0.13, 0.62)
+    draw_wheel(draw, 113, 63, 13, turn * 15 / 13 + 0.13, 0.62)
+    # Running gear under the bed: axles, the reach pole between them, and the dark underside
+    draw.rectangle((36, 55, 126, 59), fill=rgba((58, 42, 32)))
     draw.rectangle((49, 58, 112, 60), fill=rgba(wood_dark))
+    draw.line([(49, 61), (112, 62)], fill=rgba((70, 50, 36)), width=2)
+    for x, y in ((52, 60), (108, 62)):
+        draw.rectangle((x - 5, y - 1, x + 5, y + 1), fill=rgba((66, 60, 60)))       # the axles
     draw.rectangle((112, 56, 143, 58), fill=rgba(wood_dark))
     draw.line([(112, 56), (143, 56)], fill=rgba(wood))
 
@@ -784,23 +814,41 @@ def draw_brahmin(image, oy, pose, step=0):
     bob = (0, -1, 0, 1)[step] if walking else 0
     swish = (0, 1, 0, -1)[step] if walking else 0
 
-    def leg(d, x, phase):
+    def leg_points(x, phase, hind):
+        """Joints for one leg: shoulder or hip, knee or hock, fetlock, hoof. Diagonal pairs
+        swing together; a leg passing under the body is lifted, its joint bent."""
         offset = stride * phase
-        lift = 2 if walking and offset * phase > 0 and step % 2 else 0
-        limb(d, [(x, 36), (x + offset // 2, 50), (x + offset, ground - 3 - lift)], (5, 3.4, 3))
+        lifted = walking and ((step == 0 and phase == 1) or (step == 2 and phase == -1))
+        up = 3 if lifted else 0
+        if hind:
+            # A heavy thigh, then the hock bending backward
+            return [(x + 2, 32), (x - 3 + offset * 0.4 - (1 if lifted else 0), 46 - up // 2),
+                    (x - 1 + offset + (2 if lifted else 0), ground - 5 - up), (x + offset + (2 if lifted else 0), ground - 2 - up)], up
+        # A muscled forearm, a knee that bends forward when lifted, a slim cannon bone
+        return [(x, 34), (x + offset * 0.4 + (2 if lifted else 0), 47 - up // 2),
+                (x + offset - (1 if lifted else 0), ground - 5 - up), (x + offset, ground - 2 - up)], up
 
-    def hooves(xs_phases, color):
+    def leg(d, x, phase, hind):
+        pts, up = leg_points(x, phase, hind)
+        limb(d, pts, (6.5, 3.2, 2.4, 2.6) if hind else (5, 3, 2.3, 2.6))
+
+    def hooves(legs, color):
         draw = ImageDraw.Draw(cell)
-        for x, phase in xs_phases:
-            offset = stride * phase
-            lift = 2 if walking and offset * phase > 0 and step % 2 else 0
-            fx = x + offset
-            draw.rectangle((fx - 3, ground - 3 - lift, fx + 3, ground - lift), fill=rgba(color))
-            draw.line([(fx, ground - 2 - lift), (fx, ground - lift)], fill=rgba((24, 20, 22)))
+        for x, phase, hind in legs:
+            pts, up = leg_points(x, phase, hind)
+            hx, hy = pts[-1]
+            hx, hy = int(round(hx)), int(round(hy))
+            # A cloven hoof: dark, a lighter band at the top, split down the front
+            draw.polygon([(hx - 3, hy - 1), (hx + 3, hy - 1), (hx + 4, hy + 2), (hx - 3, hy + 2)], fill=rgba(color))
+            draw.line([(hx - 3, hy - 1), (hx + 3, hy - 1)], fill=rgba(mix(color, (180, 150, 130), 0.4)))
+            draw.line([(hx + 1, hy), (hx + 1, hy + 2)], fill=rgba((20, 16, 18)))
+
+    FAR_LEGS = [(27, 1, True), (58, -1, False)]
+    NEAR_LEGS = [(20, -1, True), (52, 1, False)]
 
     # The far legs, in shadow
-    layer(lambda d: (leg(d, 20, 1), leg(d, 52, -1)), BRAHMIN_FAR)
-    hooves([(20, 1), (52, -1)], darker(hoof, 0.8))
+    layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in FAR_LEGS], BRAHMIN_FAR)
+    hooves(FAR_LEGS, darker(hoof, 0.8))
 
     # The tail, hanging from the rump with a dark tuft
     tail = [(10, 24), (6 + swish, 34), (6 + swish, 44)]
@@ -821,8 +869,8 @@ def draw_brahmin(image, oy, pose, step=0):
     draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
     for x in (32, 35, 38):
         draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
-    layer(lambda d: (leg(d, 24, -1), leg(d, 56, 1)), BRAHMIN_HIDE)
-    hooves([(24, -1), (56, 1)], hoof)
+    layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], BRAHMIN_HIDE, inner=True)
+    hooves(NEAR_LEGS, hoof)
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'

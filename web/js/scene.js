@@ -35,6 +35,7 @@ const WAGON_SIZE = { width: 144, height: 80, frames: 4 };           // in wagon_
 // wagon_hd.png holds, for each wear (clean, worn, battered), 4 swings of the lantern and
 // pots, each with the 4 wheel frames
 const WAGON_SWINGS = 4;
+const LOAD_WITH_LANTERN = 3;                                          // sacks, with a lantern on a pole
 const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
 export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
@@ -599,6 +600,7 @@ export class Scene {
             this.drawCaravan(layer, frame);
         }, 0, light, flicker);
         this.drawRims(context, light);
+        this.drawLanterns(context, light);
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
 
         if (this.framing.length) this.drawGraded((layer) => this.drawFraming(layer), 0, light, flicker, 0.6);
@@ -975,6 +977,25 @@ export class Scene {
         context.fill();
     }
 
+    // Lanterns glowing warm once the light starts to go: a soft halo and a bright core
+    drawLanterns(context, light) {
+        const glow = Math.min(light.dark * 1.5 + light.stars * 0.3, 1);
+        if (glow < 0.08 || !this.lanterns) return;
+
+        context.globalCompositeOperation = 'lighter';
+        for (const lamp of this.lanterns) {
+            const halo = context.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 16);
+            halo.addColorStop(0, `rgba(255, 190, 110, ${0.42 * glow})`);
+            halo.addColorStop(0.35, `rgba(255, 150, 70, ${0.16 * glow})`);
+            halo.addColorStop(1, 'rgba(255, 140, 60, 0)');
+            context.fillStyle = halo;
+            context.fillRect(lamp.x - 16, lamp.y - 16, 32, 32);
+            context.fillStyle = `rgba(255, 236, 170, ${0.9 * glow})`;
+            context.fillRect(lamp.x - 0.5, lamp.y - 1, 1, 2);
+        }
+        context.globalCompositeOperation = 'source-over';
+    }
+
     // Draws a caravan sprite and remembers where it is, so its rim can catch the light
     drawLit(context, name, width, height, frame, x, y, flip = false) {
         drawFrameHD(context, name, width, height, frame, x, y, flip);
@@ -1083,6 +1104,9 @@ export class Scene {
         const wear = state.wagon >= 67 ? 0 : state.wagon >= 34 ? 1 : 2;
         const wagonFrame = (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
         const rock = moving && Math.floor(frame / 14) % 3 === 0 ? -0.5 : 0;
+        // Lanterns, for their glow at night: the wagon's (swinging with the frame) and any
+        // hanging off a brahmin's load
+        this.lanterns = [{ x: wagon.x + 63 + [0, 0.5, 0, -0.5][swing], y: wagon.y + 9.5 + rock }];
 
         // Brahmin farther back are drawn first
         const drawBrahmin = (beast) => {
@@ -1092,7 +1116,34 @@ export class Scene {
             this.drawLit(context, 'brahmin_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, pose, beast.x, beast.y);
             // Its load, in the same pose, on top
             const load = state.loads[beast.index] ?? 0;
+            if (load === LOAD_WITH_LANTERN) this.lanterns.push({ x: beast.x + (pose === 4 ? 6.5 : 7.5), y: beast.y + 3.5 });
             this.drawLit(context, 'brahmin_loads_hd', BRAHMIN_SIZE.width, BRAHMIN_SIZE.height, load * 6 + pose, beast.x, beast.y);
+
+            // Hitched up: a leather trace along its flank, from the collar back to the hip,
+            // and a short chain from there to the brahmin or wagon behind
+            if (!this.camp && beast.index < 2) {
+                const collar = { x: beast.x + 27, y: beast.y + 15 };
+                const hip = { x: beast.x + 11, y: beast.y + 21 };
+                const behind = beast.index === 1 && brahmin[0]
+                    ? { x: brahmin[0].x + 28, y: brahmin[0].y + 19 }
+                    : { x: wagon.x + WAGON_TONGUE.x - 1, y: wagon.y + WAGON_TONGUE.y };
+                context.strokeStyle = 'rgba(66, 44, 30, 1)';
+                context.lineWidth = 0.8;
+                context.beginPath();
+                context.moveTo(collar.x, collar.y);
+                context.quadraticCurveTo((collar.x + hip.x) / 2, hip.y + 1, hip.x, hip.y);
+                context.stroke();
+                context.strokeStyle = 'rgba(96, 90, 88, 1)';
+                context.lineWidth = 0.6;
+                context.setLineDash([1, 0.5]);
+                context.beginPath();
+                context.moveTo(hip.x, hip.y);
+                context.quadraticCurveTo((hip.x + behind.x) / 2, Math.max(hip.y, behind.y) + 2, behind.x, behind.y);
+                context.stroke();
+                context.setLineDash([]);
+                context.fillStyle = 'rgba(190, 180, 160, 1)';
+                context.fillRect(collar.x - 0.5, collar.y - 0.5, 1, 1);          // the ring on the collar
+            }
         };
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 
