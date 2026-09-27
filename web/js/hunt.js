@@ -109,7 +109,7 @@ class Animal {
 
 // Plays a hunt. Returns { meat, bagged: [names], hurt: [lines] }.
 async function play(state, stage, canvas, hud) {
-    const scene = new Scene(canvas, hud, state, { stopped: true });
+    const scene = new Scene(canvas, hud, state, { stopped: true, weather: true });     // hunting in the day's weather
     const bonus = bonuses(state);
     const marks = new Marks();
     const flash = new Flash();

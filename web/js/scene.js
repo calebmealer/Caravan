@@ -155,6 +155,7 @@ export class Scene {
     // options.logo: draw the title logo at the top
     // options.stopped: the caravan halted on the trail (for hunting and fights),
     //   with only the crew cards on the HUD and no chatter
+    // options.weather: show the day's weather even though stopped (hunting)
     constructor(canvas, hud, state, options = {}) {
         this.canvas = canvas;
         this.context = canvas.getContext('2d');
@@ -164,6 +165,7 @@ export class Scene {
         this.camp = Boolean(options.camp);
         this.logo = Boolean(options.logo);
         this.stopped = Boolean(options.stopped);
+        this.showWeather = !this.stopped || Boolean(options.weather);
         this.time = 0;
         this.dayProgress = 0;
         this.weather = null;
@@ -396,10 +398,10 @@ export class Scene {
         this.state = state;
         // The day's weather is rolled with the journey (caravan.js); the scene just shows it
         // At camp only rain and radstorms show (it's night, by the fire)
-        const weather = this.stopped ? null : todaysWeather(state);
+        const weather = this.showWeather ? todaysWeather(state) : null;
         this.weather = this.camp && weather !== 'rain' && weather !== 'radstorm' ? null : weather;
 
-        this.air = new Weather(this.weather, { wet: !this.camp && !this.stopped && groundWet(state), camp: this.camp });
+        this.air = new Weather(this.weather, { wet: !this.camp && this.showWeather && groundWet(state), camp: this.camp });
         this.air.listen();
         // Storms bring more cloud
         this.clouds = this.clouds.slice(0, CLOUD_STARTS.length);
