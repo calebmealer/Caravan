@@ -103,6 +103,7 @@ class Event:
         self.after = []
         self.unless = []
         self.wild = False
+        self.weather = False          # waits for weather, which the GBA game doesn't have
         self.scene = ''
         self.choices = []
 
@@ -238,7 +239,7 @@ def parse(text):
         started = bool(event.scene or event.choices)
         choice = event.choices[-1] if event.choices else None
         outcome = choice.outcomes[-1] if choice and choice.outcomes else None
-        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture)\s*:\s*(.*)$', line,
+        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather)\s*:\s*(.*)$', line,
                              re.IGNORECASE)
 
         if key_match:
@@ -266,6 +267,8 @@ def parse(text):
                     if event.min_mile > event.max_mile:
                         fail(line_number, 'The first mile number should be the smaller one.')
 
+            elif key == 'weather':
+                event.weather = True
             elif key == 'weight':
                 if not value.isdigit() or int(value) <= 0:
                     fail(line_number, 'Write "weight:" as a whole number above zero, like "weight: 2".')
@@ -377,7 +380,8 @@ def parse(text):
             event.scene = add_text(event.scene, line, paragraph_break)
 
     validate(events)
-    return events
+    # The GBA game has no weather, so events that wait for it are left out
+    return [event for event in events if not event.weather]
 
 
 def validate(events):

@@ -52,7 +52,17 @@ const CAST = {
 };
 
 export const castNames = Object.keys(CAST);
-export const effectNames = ['dust', 'radstorm', 'heat', 'glow', 'tracks', 'tilt', 'saucer', 'pond', 'crates', 'smoke', 'stealth', 'lightning'];
+export const effectNames = ['dust', 'radstorm', 'heat', 'rain', 'puddles', 'glow', 'tracks', 'tilt', 'saucer', 'pond', 'crates', 'smoke', 'stealth', 'lightning'];
+
+// The effects each kind of trail weather adds to a picture, when the event happens that day
+const WEATHER_EFFECTS = { rain: ['rain', 'puddles'], wet: ['puddles'], dust: ['dust'], radstorm: ['radstorm'], heat: ['heat'] };
+const WEATHER_KINDS = ['rain', 'dust', 'radstorm', 'heat'];
+
+// A repeatable scatter of numbers for a picture, so its rain falls the same way each time
+function scatter(seed) {
+    let value = seed % 2147483647 || 1;
+    return () => (value = (value * 16807) % 2147483647) / 2147483647;
+}
 
 function regionOf(spec, region) {
     return spec.region && spec.region !== 'auto' ? spec.region : region || 'california';
@@ -80,7 +90,7 @@ function drawActor(context, actor, lights = false) {
     const y = foot - h + (art === 'creatures_hd' ? 2 : art === 'cover_hd' ? 3 : 1);
 
     // A soft shadow on the ground, for anyone standing on it
-    if (!lights && actor.who !== 'cazador' && foot >= 46) {
+    if (!lights && !actor.reflection && actor.who !== 'cazador' && foot >= 46) {
         context.fillStyle = 'rgba(28, 18, 20, 0.28)';
         context.beginPath();
         context.ellipse(actor.x, foot + 0.5, Math.max(width * 0.15, 4), 1.6, 0, 0, Math.PI * 2);
@@ -109,8 +119,10 @@ function drawActor(context, actor, lights = false) {
 }
 
 // Draws the picture called `name` onto a canvas (400x120). `region` is where the
-// caravan is: california, mojave, or vegas.
-export function drawPicture(canvas, name, region) {
+// caravan is: california, mojave, or vegas. `weather` is the day's weather on the
+// trail (rain, dust, radstorm, heat), which the picture shows too unless it has
+// weather of its own or says "weather: false".
+export function drawPicture(canvas, name, region, weather = null) {
     const spec = pictures[name] || pictures.road;
     const context = canvas.getContext('2d');
     context.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -118,8 +130,14 @@ export function drawPicture(canvas, name, region) {
 
     const where = regionOf(spec, region);
     const effects = new Set(spec.effects || []);
-    const light = lightAt(spec.time ?? 35, effects.has('dust') ? 'dust' : effects.has('heat') ? 'heat' : null);
+    if (weather && spec.weather !== false && !WEATHER_KINDS.some((kind) => effects.has(kind))) {
+        for (const effect of WEATHER_EFFECTS[weather] || []) effects.add(effect);
+    }
+    const air = WEATHER_KINDS.find((kind) => effects.has(kind)) || null;
+    const light = lightAt(spec.time ?? 35, air);
+    const random = scatter(hash(name) + 17);
     const view = spec.view ?? hash(name) % 300;
+    const puddles = [[34, 54, 22], [96 + (view % 30), 57, 16], [160, 52, 26]];      // x, y, width
     const layer = document.createElement('canvas');
     layer.width = PICTURE_WIDTH * SCALE;
     layer.height = PICTURE_HEIGHT * SCALE;
@@ -143,6 +161,22 @@ export function drawPicture(canvas, name, region) {
     if (light.stars > 0.3) {
         context.fillStyle = `rgba(255, 255, 255, ${light.stars * 0.8})`;
         for (let i = 0; i < 18; ++i) context.fillRect((i * 53 + view) % PICTURE_WIDTH, (i * 17) % 22, 0.5, 0.5);
+    }
+
+    // Storm clouds: a heavy grey lid over the sky
+    if (effects.has('rain') || effects.has('radstorm')) {
+        const lid = context.createLinearGradient(0, 0, 0, 30);
+        const grey = effects.has('rain') ? [66, 72, 86] : [60, 84, 44];
+        lid.addColorStop(0, rgba(grey, 0.75));
+        lid.addColorStop(1, rgba(grey, 0.1));
+        context.fillStyle = lid;
+        context.fillRect(0, 0, PICTURE_WIDTH, 30);
+        for (let i = 0; i < 7; ++i) {
+            context.fillStyle = rgba(grey.map((v) => v * 0.85), 0.5);
+            context.beginPath();
+            context.ellipse(random() * PICTURE_WIDTH, 2 + random() * 10, 16 + random() * 20, 4 + random() * 3, 0, 0, Math.PI * 2);
+            context.fill();
+        }
     }
 
     if (effects.has('saucer')) {
@@ -207,6 +241,32 @@ export function drawPicture(canvas, name, region) {
             ctx.fillRect(84, 50, 12, 0.5);
         }
 
+        if (effects.has('puddles')) {
+            // Puddles on the road, holding a piece of the sky, with rings where drops land
+            for (const [x, y, w] of puddles) {
+                ctx.fillStyle = 'rgba(40, 34, 34, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(x, y + 0.5, w / 2 + 1.5, w / 8 + 1, 0, 0, Math.PI * 2);
+                ctx.fill();
+                const mirror = ctx.createLinearGradient(0, y - w / 8, 0, y + w / 8);
+                mirror.addColorStop(0, rgba(light.skyBottom, 1));
+                mirror.addColorStop(1, rgba(light.skyTop, 1));
+                ctx.fillStyle = mirror;
+                ctx.beginPath();
+                ctx.ellipse(x, y, w / 2, w / 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                ctx.fillRect(x - w / 4, y - w / 8 + 0.5, w / 3, 0.5);
+                if (effects.has('rain')) {
+                    ctx.strokeStyle = 'rgba(230, 240, 250, 0.45)';
+                    ctx.lineWidth = 0.5;
+                    ctx.beginPath();
+                    ctx.ellipse(x + w / 6, y, 2, 0.7, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+        }
+
         if (effects.has('tracks')) {
             ctx.fillStyle = 'rgba(70, 50, 40, 0.8)';
             for (let i = 0; i < 6; ++i) {
@@ -232,6 +292,33 @@ export function drawPicture(canvas, name, region) {
             drawActor(ctx, { ...actor, faint, tilt: actor.tilt ?? (effects.has('tilt') && actor.who === 'wagon' ? -6 : 0) });
         }
     }, 0);
+
+    // Whoever stands in or beside a puddle shows in it, upside down and a little dim
+    if (effects.has('puddles')) {
+        for (const [x, y, w] of puddles) {
+            const standing = (spec.actors || []).filter((actor) => {
+                const foot = actor.y ?? GROUND;
+                return Math.abs(actor.x - x) < w / 2 + 10 && foot >= y - 4 && foot <= y + 3 && !actor.faint;
+            });
+
+            if (!standing.length) continue;
+
+            context.save();
+            context.beginPath();
+            context.ellipse(x, y, w / 2, w / 8, 0, 0, Math.PI * 2);
+            context.clip();
+            for (const actor of standing) {
+                const foot = actor.y ?? GROUND;
+                context.globalAlpha = 0.55 * (1 - light.dark * 0.8);
+                context.save();
+                context.translate(0, 2 * foot);
+                context.scale(1, -1);
+                drawActor(context, { ...actor, reflection: true });
+                context.restore();
+            }
+            context.restore();
+        }
+    }
 
     // Eyes that glow in the dark
     if (light.dark > 0.2) {
@@ -271,6 +358,30 @@ export function drawPicture(canvas, name, region) {
         context.lineTo(62, 11);
         context.lineTo(55, 24);
         context.stroke();
+    }
+
+    if (effects.has('rain') || effects.has('radstorm')) {
+        // Slanting rain, a little of it catching the light, and splashes on the road
+        const tint = effects.has('rain') ? [206, 218, 236] : [200, 236, 170];
+        context.lineWidth = 0.5;
+        for (let i = 0; i < (effects.has('rain') ? 90 : 35); ++i) {
+            const x = random() * (PICTURE_WIDTH + 20);
+            const y = random() * PICTURE_HEIGHT;
+            const near = 0.4 + random() * 0.6;
+            context.strokeStyle = rgba(tint, 0.2 + near * 0.4);
+            context.beginPath();
+            context.moveTo(x, y);
+            context.lineTo(x + 1.6 * near, y - 6 * near);
+            context.stroke();
+        }
+        context.fillStyle = rgba(tint, 0.55);
+        for (let i = 0; i < 18; ++i) {
+            const x = random() * PICTURE_WIDTH;
+            const y = 48 + random() * 11;
+            context.fillRect(x - 1, y - 0.5, 0.5, 0.5);
+            context.fillRect(x + 1, y - 0.5, 0.5, 0.5);
+            context.fillRect(x - 0.5, y, 1.5, 0.5);
+        }
     }
 
     if (effects.has('dust')) {

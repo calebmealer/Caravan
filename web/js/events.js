@@ -42,6 +42,9 @@ STATS.luk = 'luck';
 const CONDITIONS = new Set(['injured', 'sick', 'addicted']);
 const NOT_NEEDABLE = new Set(['health', 'days', 'miles', 'hurt', 'rads', 'injured', 'sick', 'addicted']);
 const WHERE = { anywhere: [0, 100000], california: [0, 299], mojave: [300, 100000] };
+
+// The kinds of weather an event can wait for ("clear" is a day with none)
+const WEATHERS = ['rain', 'dust', 'radstorm', 'heat', 'clear'];
 const REPLACEMENTS = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': ' - ', '…': '...', ' ': ' ' };
 const MAX_CHOICES = 4;
 const MAX_TITLE = 32;
@@ -154,7 +157,7 @@ export function parseEvents(source) {
             if (title.length > MAX_TITLE) fail(lineNumber, `The title "${title}" is too long. Keep it under ${MAX_TITLE} characters.`);
 
             event = {
-                title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false, picture: 'road',
+                title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false, picture: 'road', weather: [],
                 needs: [], after: [], unless: [], scene: '', choices: [],
             };
             events.push(event);
@@ -166,13 +169,13 @@ export function parseEvents(source) {
         const started = Boolean(event.scene || event.choices.length);
         const choice = event.choices[event.choices.length - 1];
         const outcome = choice && choice.outcomes[choice.outcomes.length - 1];
-        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture)\s*:\s*(.*)$/i);
+        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather)\s*:\s*(.*)$/i);
 
         if (key) {
             const name = key[1].toLowerCase();
             const value = key[2].trim();
 
-            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture'].includes(name) && started) {
+            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture', 'weather'].includes(name) && started) {
                 fail(lineNumber, `"${name}:" must go right under the event title, before the scene.`);
             }
 
@@ -190,6 +193,11 @@ export function parseEvents(source) {
                     event.maxMile = parseInt(miles[2]);
 
                     if (event.minMile > event.maxMile) fail(lineNumber, 'The first mile number should be the smaller one.');
+                }
+            } else if (name === 'weather') {
+                for (const kind of value.toLowerCase().split(',').map((word) => word.trim()).filter(Boolean)) {
+                    if (!WEATHERS.includes(kind)) fail(lineNumber, `Write "weather:" as one or more of: ${WEATHERS.join(', ')}.`);
+                    event.weather.push(kind);
                 }
             } else if (name === 'weight') {
                 if (!/^\d+$/.test(value) || parseInt(value) <= 0) fail(lineNumber, 'Write "weight:" as a whole number above zero, like "weight: 2".');
@@ -337,6 +345,13 @@ function validate(events) {
 
     // Every memory an event waits for must be set somewhere, or it's probably misspelled
     for (const event of events) {
+        // Radstorms and heat waves only happen in the Mojave
+        const mojaveOnly = event.weather.length && event.weather.every((kind) => kind === 'radstorm' || kind === 'heat');
+
+        if (mojaveOnly && event.maxMile < rules.mojaveMile) {
+            fail(event.line, `The event "${event.title}" waits for ${event.weather.join(' or ')}, which only happens in the Mojave (mile ${rules.mojaveMile} on), but its "where:" ends before that.`);
+        }
+
         for (const flag of [...event.after, ...event.unless]) {
             if (!setFlags.has(flag)) {
                 fail(event.line, `The event "${event.title}" waits for the memory "${flag}", but no outcome ever sets it with "sets: ${flag}". Check the spelling.`);
@@ -407,14 +422,16 @@ export function pickEvent(state) {
 
     const weights = allEvents.map((event) => {
         const key = keyOf(event);
+        const weather = (state.weatherDay === state.day ? state.weather : null) || 'clear';
         let fits = state.miles >= event.minMile && state.miles <= event.maxMile &&
+            (!event.weather.length || event.weather.includes(weather)) &&
             !(event.once && state.eventSeen[key]) && !(state.eventGap[key] > 0) &&
             (!event.wild || state.wildWasteland) && hasNeeds(state, event.needs);
 
         for (const memory of event.after) fits = fits && Boolean(state.memories[memory]);
         for (const memory of event.unless) fits = fits && !state.memories[memory];
 
-        return fits ? event.weight * (event.after.length ? rules.followUpBoost : 1) : 0;
+        return fits ? event.weight * (event.after.length ? rules.followUpBoost : 1) * (event.weather.length ? rules.weatherEventBoost : 1) : 0;
     });
 
     const total = weights.reduce((sum, weight) => sum + weight, 0);
@@ -554,7 +571,10 @@ export async function runEvent(ui, sound, state, index, fight) {
     // The crew member this event happens to, if it names anyone with {name}
     let victim = crew.pickVictim(state);
     const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
-    const picture = { name: event.picture, region };
+    // The picture shows the weather of the day the event came up on
+    const lastDay = state.weatherDay === state.day - 1;
+    const weather = lastDay ? state.weather || (state.yesterday === 'rain' ? 'wet' : null) : null;
+    const picture = { name: event.picture, region, weather };
     const scene = withName(event.scene, crew.members[victim].name);
     const hasChoices = event.choices.length > 1 || event.choices[0].label;
     let choice = event.choices[0];

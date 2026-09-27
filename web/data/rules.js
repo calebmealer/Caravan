@@ -45,13 +45,25 @@ export const eventRepeatGap = 3;
 // before the journey ends. 1 treats them like any other event.
 export const followUpBoost = 6;
 
-// Chance of weather on each travel day, in percent. Weather is only for looks.
+// Events that wait for weather ("weather:" in events.txt) count this many times
+// their weight on a day with that weather, so they come up when it arrives.
+export const weatherEventBoost = 4;
+
+// Chance of weather on each travel day, in percent. Checked in this order, so
+// a dust storm day can't also be a rain day.
 export const dustChanceCalifornia = 10;
 export const dustChanceMojave = 25;
 export const heatChanceMojave = 30;
 export const rainChanceCalifornia = 10;   // rain, with puddles on the road
 export const rainChanceMojave = 4;
 export const radstormChanceMojave = 6;    // green skies, green lightning, a Geiger tick with each flash
+
+// What weather does to a day on the trail:
+// weatherMiles: percent of a normal day's miles covered in each kind of weather
+export const weatherMiles = { dust: 90, rain: 95, radstorm: 90, heat: 100 };
+export const rainWater = 2;               // bottles collected per living crew member on a rainy day
+export const radstormRads = [10, 25];     // rads each crew member takes in a radstorm (lowest, highest)
+export const heatThirst = 1;              // extra bottles each person drinks on a heat wave day
 export const mojaveMile = 300;
 
 // From here (Sloan) the Strip rises on the horizon and the road runs through
@@ -159,6 +171,7 @@ export const radsFatal = 1000;         // ...and dead at this many
 
 export const musicVolume = 60;
 export const soundVolume = 80;
+export const ambienceVolume = 45;     // rain, under the music (a share of soundVolume)
 
 // ---- Towns and trading ----------------------------------------------------
 

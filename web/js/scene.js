@@ -9,10 +9,11 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { milesToNextLandmark, dailyMiles, newLoads, newHides } from './caravan.js';
+import { milesToNextLandmark, dailyMiles, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 import { Weather } from './weather.js';
+import * as audio from './audio.js';
 
 export const WIDTH = 432;
 export const HEIGHT = 200;
@@ -180,6 +181,7 @@ export class Scene {
         this.layerContext.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         this.layerContext.imageSmoothingEnabled = false;
         this.bannerTime = 0;
+        this.bannerQueue = [];
         this.bubbleTime = 0;
         this.bubbleWait = 1.5;
         this.lines = [];
@@ -349,6 +351,12 @@ export class Scene {
     showBanner(message, icon) {
         if (!message) return;
 
+        // One at a time: a banner that comes up while another is showing waits its turn
+        if (this.bannerTime > 0.6) {
+            this.bannerQueue.push([message, icon]);
+            return;
+        }
+
         this.banner.innerHTML = '';
 
         if (icon && icon in BANNER_ICONS) {
@@ -386,23 +394,11 @@ export class Scene {
 
     newDay(state) {
         this.state = state;
-        this.weather = null;
+        // The day's weather is rolled with the journey (caravan.js); the scene just shows it
+        this.weather = !this.camp && !this.stopped ? todaysWeather(state) : null;
 
-        if (!this.camp && !this.stopped) {
-            const mojave = state.miles >= rules.mojaveMile;
-
-            if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) {
-                this.weather = 'dust';
-            } else if (rand(100) < (mojave ? rules.rainChanceMojave : rules.rainChanceCalifornia)) {
-                this.weather = 'rain';
-            } else if (mojave && rand(100) < rules.radstormChanceMojave) {
-                this.weather = 'radstorm';
-            } else if (mojave && rand(100) < rules.heatChanceMojave) {
-                this.weather = 'heat';
-            }
-        }
-
-        this.air = new Weather(this.weather);
+        this.air = new Weather(this.weather, { wet: !this.camp && !this.stopped && groundWet(state) });
+        this.air.listen();
         // Storms bring more cloud
         this.clouds = this.clouds.slice(0, CLOUD_STARTS.length);
         if (this.air.stormy) {
@@ -489,6 +485,8 @@ export class Scene {
         if (this.bannerTime > 0) {
             this.bannerTime -= seconds;
             if (this.bannerTime <= 0) this.banner.hidden = true;
+        } else if (this.bannerQueue.length) {
+            this.showBanner(...this.bannerQueue.shift());
         }
 
         if (this.bubbleTime > 0) {
@@ -1300,6 +1298,7 @@ export class Scene {
 
     destroy() {
         this.hud.innerHTML = '';
+        audio.ambience(null);                     // the rain stops with the scene
         // Let go of the offscreen canvases now: iOS limits canvas memory and frees it lazily
         for (const canvas of [this.layer, this.rimLayer, this.shadeCanvas, this.shimmerCanvas]) {
             if (canvas) canvas.width = canvas.height = 0;

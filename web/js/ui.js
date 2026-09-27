@@ -97,7 +97,7 @@ const pictureHtml = (picture) => (picture ? '<canvas class="event-picture" width
 
 function showPicture(element, picture) {
     const canvas = picture && element.querySelector('.event-picture');
-    if (canvas) drawPicture(canvas, picture.name, picture.region);
+    if (canvas) drawPicture(canvas, picture.name, picture.region, picture.weather);
 }
 
 // Pages of text with a Continue button. Extra lines (like "Ammo −20") show below.

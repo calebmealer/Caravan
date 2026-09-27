@@ -47,6 +47,14 @@
 #                  Baker 235, Mojave Outpost 300, Primm 345, Sloan 385,
 #                  New Vegas 420.
 #
+#  weather:        Optional. The event only happens on a day with this
+#                  weather: rain, dust, radstorm, heat, or clear (no weather).
+#                  Several can go on one line: "weather: rain, radstorm".
+#                  Radstorms and heat waves only happen in the Mojave. On a day
+#                  with the right weather these events are extra likely
+#                  (weatherEventBoost in web/data/rules.js). Every event's
+#                  picture shows the day's weather anyway.
+#
 #  weight:         Optional. How often this event comes up compared to
 #                  others. 2 is twice as likely as 1. The default is 1.
 #
@@ -1305,3 +1313,95 @@ Everyone looks at you. You remember the grenade.
 100% You pull the pin, count to three (no more, no less), and throw. When the
 smoke clears, there's no deathclaw and a lot of steak.
 effects: food +50
+
+
+# =============================================================================
+#  WEATHER EVENTS
+#  Drafts written by Claude to show off "weather:". Rewrite or delete freely.
+# =============================================================================
+
+
+=== Flash Flood
+picture: rain
+weather: rain
+weight: 2
+
+The dry wash ahead isn't dry anymore. Brown water churns across the road,
+carrying tumbleweeds and a shopping cart.
+
+> Wait for it to drop
+100% By morning the water is ankle-deep and sullen. You roll across, a day
+late.
+effects: days 1
+
+> Ford it now
+if strength 8: {name} wades in ahead of the brahmin, leaning into the current,
+and leads them across by the nose. The wagon floats for one terrifying second,
+then bumps down on the far bank.
+60% The wagon lurches and slews, but the brahmin find their footing.
+40% The current slams the wagon into a rock. You make it across with a cracked
+wheel and a sack of food gone downstream.
+effects: wagon -20, food -20
+
+
+=== Catching Rain
+picture: rain
+weather: rain
+weight: 2
+
+It's coming down hard enough to fill a hat in a minute. {name} is already
+dragging the empty barrels off the wagon.
+
+> Fill every barrel
+100% You lose the afternoon to it, but every barrel, bottle, and pot is full
+by sundown.
+effects: water +25, miles -8
+
+> Keep rolling
+100% You hang pots off the wagon and catch what you can on the move.
+effects: water +8
+
+
+=== Glowing Rain
+picture: brahmin
+weather: radstorm
+where: mojave
+
+Fat green drops hiss on the wagon canvas. One of the brahmin keeps licking the
+rain off its nose, both heads at once.
+
+> Cover the brahmin
+100% You throw tarps over the brahmin and walk beside them the rest of the
+day, soaked through.
+effects: rads +40
+
+> Dose them with RadAway
+needs: radaway 1
+100% {name} empties a bag of RadAway into the water bucket. The brahmin drink
+it all and look better for it. Expensive, but you'll take it.
+effects: radaway -1
+
+> Let them be
+70% The brahmin seem fine. Mostly.
+30% By evening one of them is wheezing and won't eat. It doesn't see morning.
+effects: brahmin -1
+
+
+=== Blind Ambush
+picture: raiders
+weather: dust
+
+Shapes loom out of the dust ahead: raiders with rags over their faces, using
+the storm for cover.
+
+> Fight them
+needs: ammo 10
+100% You can barely see them, but they can barely see you either.
+fight: raiders
+
+> Hide in the dust
+if agility 7: {name} leads the caravan off the road into the brown murk. The
+raiders pass twenty feet away and never see a thing.
+70% You turn off the road and wait. The raiders walk right past.
+30% A raider trips over a brahmin, and the shooting starts.
+fight: raiders

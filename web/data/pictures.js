@@ -11,8 +11,11 @@
  *   region:   california, mojave, or vegas to force the scenery; leave it out to
  *             use wherever the caravan is
  *   view:     how far along the scenery to look (any number); changes what's behind
- *   effects:  any of dust, radstorm, heat, glow, tracks, tilt, saucer, pond, crates,
- *             smoke, stealth, lightning
+ *   effects:  any of dust, radstorm, heat, rain, puddles, glow, tracks, tilt, saucer,
+ *             pond, crates, smoke, stealth, lightning
+ *   weather:  false to keep the day's weather out of this picture. Otherwise, an
+ *             event on a rainy (or dusty, radstorm, or heat wave) day shows that
+ *             weather too, unless the picture already has weather of its own
  *   actors:   who's in it. Each has:
  *     who:    raider, viper, jackal, fiend, powderGanger, superMutant, ghoul,
  *             marlow, juno, tom, ines, rook,
@@ -351,6 +354,16 @@ export const pictures = {
             { who: 'marlow', pose: 'stand', x: 60 },
             { who: 'mrHandy', pose: 'broken', x: 110, y: 54, flip: true },
             { who: 'wagon', x: 164, y: 51, flip: true },
+        ],
+    },
+    rain: {
+        time: 40,
+        effects: ['rain', 'puddles'],
+        actors: [
+            { who: 'marlow', pose: 'walk', x: 40 },
+            { who: 'wagon', pose: 'walk', x: 96, y: 52 },
+            { who: 'brahmin', pose: 'walk', x: 150, y: 52 },
+            { who: 'juno', pose: 'walk', x: 188, y: 55 },
         ],
     },
     securitron: {

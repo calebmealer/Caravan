@@ -6,7 +6,7 @@ import { landmarks } from '../data/trail.js';
 import { goods } from '../data/market.js';
 import * as crew from './crew.js';
 import { pickEvent } from './events.js';
-import { rand, randRange } from './util.js';
+import { fill, rand, randRange } from './util.js';
 
 export const trailLength = landmarks[landmarks.length - 1].mile;
 
@@ -51,9 +51,58 @@ export function newCaravan() {
 
 export const milesToNextLandmark = (state) => landmarks[state.nextLandmark].mile - state.miles;
 
+// ---- Weather ----------------------------------------------------------------------------
+// Each travel day has its weather, rolled when the day starts (see rules.js). It's
+// kept in the save with the day it belongs to.
+
+export const todaysWeather = (state) => (state.weatherDay === state.day ? state.weather : null);
+
+// Whether the road is still wet from yesterday's rain (puddles, but no rain)
+export const groundWet = (state) => state.weatherDay === state.day && state.yesterday === 'rain' && state.weather !== 'rain';
+
+function rollWeather(state) {
+    const mojave = state.miles >= rules.mojaveMile;
+
+    if (rand(100) < (mojave ? rules.dustChanceMojave : rules.dustChanceCalifornia)) return 'dust';
+    if (rand(100) < (mojave ? rules.rainChanceMojave : rules.rainChanceCalifornia)) return 'rain';
+    if (mojave && rand(100) < rules.radstormChanceMojave) return 'radstorm';
+    if (mojave && rand(100) < rules.heatChanceMojave) return 'heat';
+    return null;
+}
+
+// Starts a travel day: rolls its weather (once per day, even if the wagon stops and
+// goes on) and applies what it does right away. Returns { message, icon } to announce it.
+export function startDay(state) {
+    const none = { message: '', icon: null };
+
+    if (state.weatherDay === state.day) return none;
+
+    state.yesterday = state.weatherDay === state.day - 1 ? state.weather : null;
+    state.weatherDay = state.day;
+    state.weather = rollWeather(state);
+
+    if (state.weather === 'rain') {
+        const water = crew.living(state) * rules.rainWater;
+        state.water += water;
+        return { message: fill(text.weatherRain, { n: water }), icon: 'water' };
+    }
+
+    if (state.weather === 'radstorm') {
+        const [low, high] = rules.radstormRads;
+        const rads = randRange(low, high + 1);
+        for (const member of state.crew) crew.addRads(member, rads);
+        return { message: fill(text.weatherRadstorm, { n: rads }), icon: 'radiation' };
+    }
+
+    if (state.weather === 'dust') return { message: text.weatherDust, icon: null };
+    if (state.weather === 'heat') return { message: text.weatherHeat, icon: 'water' };
+    return none;
+}
+
 export function dailyMiles(state) {
     const speed = rules.brahminSpeedPercent[Math.min(state.brahmin, 3)];
-    let miles = Math.floor(rules.paces[state.pace].miles * speed / 100);
+    const weather = rules.weatherMiles[todaysWeather(state)] ?? 100;
+    let miles = Math.floor(rules.paces[state.pace].miles * speed / 100 * weather / 100);
 
     if (miles > 0) {
         miles += randRange(-rules.dailyMilesWobble, rules.dailyMilesWobble + 1);
@@ -96,7 +145,8 @@ export function advanceDay(state, resting) {
     // Eating and drinking
     const mouths = crew.living(state);
     const foodNeeded = mouths * ration.food;
-    const waterNeeded = mouths * (resting ? 1 : pace.water);
+    const thirst = !resting && todaysWeather(state) === 'heat' ? rules.heatThirst : 0;
+    const waterNeeded = mouths * ((resting ? 1 : pace.water) + thirst);
     const starving = state.food < foodNeeded;
     const parched = state.water < waterNeeded;
     const foodJustRanOut = starving && state.food > 0;

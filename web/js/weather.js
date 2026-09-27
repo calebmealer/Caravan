@@ -75,8 +75,9 @@ function makeBolt(x) {
 }
 
 export class Weather {
-    // kind: 'dust', 'rain', 'radstorm', 'heat', or null
-    constructor(kind) {
+    // kind: 'dust', 'rain', 'radstorm', 'heat', or null. wet: the road is still wet
+    // from yesterday's rain, so there are puddles (drying, and fewer) but no rain.
+    constructor(kind, { wet = false } = {}) {
         this.kind = kind;
         this.time = 0;
         this.motes = [];
@@ -87,6 +88,7 @@ export class Weather {
         this.boltTime = 0;
         this.flashTime = 0;
         this.boltWait = randRange(20, 60) / 10;
+        this.thunderWait = 0;
 
         if (kind === 'dust') {
             // Wind-blown streaks and grit: long thin ones fast, short ones slower
@@ -102,10 +104,12 @@ export class Weather {
             }));
         }
 
-        if (kind === 'rain') {
+        if (kind === 'rain' || wet) {
             // Puddles along the road, fixed to it as it scrolls past
-            this.puddles = Array.from({ length: 6 }, (_, index) => ({
-                x: index * (BG_WIDTH / 6) + randRange(0, 50), y: randRange(ROAD_TOP + 2, ROAD_BOTTOM + 8), width: randRange(10, 26),
+            const count = kind === 'rain' ? 6 : 4;
+            this.puddles = Array.from({ length: count }, (_, index) => ({
+                x: index * (BG_WIDTH / count) + randRange(0, 50), y: randRange(ROAD_TOP + 2, ROAD_BOTTOM + 8),
+                width: kind === 'rain' ? randRange(10, 26) : randRange(7, 16),
             }));
         }
 
@@ -115,6 +119,11 @@ export class Weather {
                 x: rand(WIDTH), y: randRange(20, 175), speed: randRange(18, 50), length: 1, glow: rand(3) === 0,
             }));
         }
+    }
+
+    // Starts (or stops) the sound of rain for this weather
+    listen() {
+        audio.ambience(this.stormy ? 'rain' : null);
     }
 
     get stormy() {
@@ -169,6 +178,13 @@ export class Weather {
                 this.boltWait = this.kind === 'radstorm' ? randRange(25, 70) / 10 : randRange(60, 160) / 10;
 
                 if (this.kind === 'radstorm') audio.play('geiger');
+                // Thunder follows the flash, later the farther off it struck
+                this.thunderWait = randRange(5, 22) / 10;
+            }
+
+            if (this.thunderWait > 0) {
+                this.thunderWait -= seconds;
+                if (this.thunderWait <= 0) audio.play('thunder');
             }
         }
     }
@@ -216,9 +232,21 @@ export class Weather {
         }
     }
 
-    // On the ground, under the caravan: puddles mirroring the sky, rippling in the rain
+    // On the ground, under the caravan: the wet road's sheen, and puddles mirroring
+    // the sky, rippling in the rain
     drawGround(context, light, scrollNear) {
         if (!this.puddles.length) return;
+
+        if (this.kind === 'rain') {
+            // Wet asphalt: darker, with long glints of sky that slide along with the road
+            context.fillStyle = 'rgba(20, 24, 36, 0.2)';
+            context.fillRect(0, ROAD_TOP - 2, WIDTH, ROAD_BOTTOM - ROAD_TOP + 2);
+            context.fillStyle = rgba(light.skyBottom, 0.22);
+            for (let i = 0; i < 9; ++i) {
+                const x = ((i * 61 - scrollNear) % BG_WIDTH + BG_WIDTH) % BG_WIDTH - 30;
+                context.fillRect(x, ROAD_TOP + (i * 5) % 12, 18 + (i * 7) % 16, 0.5);
+            }
+        }
 
         for (const puddle of this.puddles) {
             const x = ((puddle.x - scrollNear) % BG_WIDTH + BG_WIDTH) % BG_WIDTH - 20;
@@ -243,7 +271,7 @@ export class Weather {
             context.fillRect(cx - w / 4, puddle.y - h + 0.5, w / 3, 0.5);
 
             // Rings where drops land
-            for (let i = 0; i < 2; ++i) {
+            for (let i = 0; i < (this.kind === 'rain' ? 2 : 0); ++i) {
                 const t = (this.time * 1.7 + i * 0.5 + puddle.x * 0.13) % 1;
                 const rx = cx + Math.sin(puddle.x + Math.floor(this.time * 1.7 + i * 0.5)) * w * 0.3;
                 context.strokeStyle = rgba([230, 240, 250], 0.5 * (1 - t));

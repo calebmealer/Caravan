@@ -13,7 +13,7 @@ import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
-import { advanceDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
+import { advanceDay, startDay, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
 import { runEvent } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
@@ -402,10 +402,12 @@ async function announceDeaths(state) {
 async function travel(state) {
     await ui.fadeOut();
     ui.hidePanel();
+    const weather = startDay(state);
     const scene = new Scene(canvas, hud, state);
     let dayTime = 0;
     let result = null;
     tapped = false;
+    scene.showBanner(weather.message, weather.icon);
     ui.fadeIn();
 
     await animate((seconds) => {
@@ -434,7 +436,9 @@ async function travel(state) {
 
             if (result.stop) return false;
 
+            const weather = startDay(state);
             scene.newDay(state);
+            scene.showBanner(weather.message, weather.icon);
         }
 
         scene.update(seconds, dayTime / rules.daySeconds);

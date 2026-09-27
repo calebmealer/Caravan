@@ -119,6 +119,12 @@ export const msgNoWater = "Out of water. The crew is parched.";
 export const msgWagonFixed = "A wheel cracked. You fit a spare.";
 export const msgWeaker = "Your crew is getting weaker.";
 
+// Shown as the day's weather sets in
+export const weatherRain = "Rain! Everyone sets out pots and canteens. Water +{n}";
+export const weatherDust = "A dust storm. The caravan crawls along, bandanas up.";
+export const weatherRadstorm = "A radstorm. The Geiger counters won't stop clicking. Rads +{n}";
+export const weatherHeat = "A heat wave. The crew drinks twice as fast today.";
+
 // ---- Crew screen ----------------------------------------------------------
 
 export const crewHeading = "Crew";
