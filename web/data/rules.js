@@ -40,6 +40,11 @@ export const eventChance = 25;
 // An event can't happen again until this many other events have happened.
 export const eventRepeatGap = 3;
 
+// Follow-up events (ones with "after:" in events.txt) count this many times their
+// weight once they're possible, so the choices that set them up usually pay off
+// before the journey ends. 1 treats them like any other event.
+export const followUpBoost = 6;
+
 // Chance of weather on each travel day, in percent. Weather is only for looks.
 export const dustChanceCalifornia = 10;
 export const dustChanceMojave = 25;

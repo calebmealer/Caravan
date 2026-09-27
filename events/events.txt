@@ -59,6 +59,8 @@
 #  after:          Optional. The event only happens after a memory has been
 #                  set by an earlier choice (see "sets:" below), e.g.
 #                  "after: helped_ncr". This is how follow-up events work.
+#                  Once possible, a follow-up is extra likely (followUpBoost in
+#                  web/data/rules.js), so the choice that set it up pays off.
 #
 #  unless:         Optional. The event can't happen once a memory is set.
 #

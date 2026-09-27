@@ -391,7 +391,7 @@ export function pickEvent(state) {
         for (const memory of event.after) fits = fits && Boolean(state.memories[memory]);
         for (const memory of event.unless) fits = fits && !state.memories[memory];
 
-        return fits ? event.weight : 0;
+        return fits ? event.weight * (event.after.length ? rules.followUpBoost : 1) : 0;
     });
 
     const total = weights.reduce((sum, weight) => sum + weight, 0);
