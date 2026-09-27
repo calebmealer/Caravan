@@ -261,8 +261,8 @@ export class Scene {
         this.cardElements = crew.members.map((member, index) => {
             const card = make('card hud-box', this.cards);
             const portrait = document.createElement('canvas');
-            portrait.width = 40;
-            portrait.height = 40;
+            portrait.width = 56;
+            portrait.height = 56;
             portrait.className = 'portrait';
             card.appendChild(portrait);
             const info = make('card-info', card);
@@ -329,8 +329,8 @@ export class Scene {
 
             if (card.drawn !== frame) {
                 const context = card.portrait.getContext('2d');
-                context.clearRect(0, 0, 40, 40);
-                drawFrame(context, 'portraits_large', 40, 40, frame, 0, 0);
+                context.clearRect(0, 0, 56, 56);
+                drawFrame(context, 'portraits_hd', 56, 56, frame, 0, 0);
                 card.drawn = frame;
             }
 

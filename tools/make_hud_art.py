@@ -1,7 +1,7 @@
 """
 Draws the travel HUD's pictures into web/assets/img/:
 
-    portraits_large.png  40x40 crew portraits: five living, then the same five greyed out
+    portraits_hd.png     56x56 crew portraits: five living, then the same five greyed out
     hud_icons.png        16x16 icons for the supply bar, the weather, and the crew cards
     vault_gear.png       32x32 gear badge for the corner of the HUD
     banner_icons_hd.png  32x32 icons for the news banners: skull, radiation, water, food, wagon, weak
@@ -13,7 +13,7 @@ Run it from the project folder:
 
 Once you replace any of these with your own art, remove it from the list at the
 bottom so this script doesn't draw over it. Portraits go in crew order (the order
-in web/data/crew.js), each 40 pixels square, stacked top to bottom.
+in web/data/crew.js), each 56 pixels square, stacked top to bottom.
 """
 
 import math
@@ -62,210 +62,238 @@ LOOKS = [
          coat=(74, 98, 140), coat_dark=(52, 70, 104), collar=(90, 116, 156), beard='stubble', scar=True, scarf=None),
 ]
 
-OUTLINE = (34, 26, 26)
+# ---- HD portraits ------------------------------------------------------------------
+# The same five people at 56x56, shaded part by part like the sprites on the trail.
+
+PORTRAIT = 56
 
 
-def paint_portrait(look):
-    """Paints one 40x40 portrait onto an RGBA image: a head and shoulders turned a
-    little to the right, lit from the left."""
-    image = Image.new('RGBA', (40, 40), (0, 0, 0, 0))
+def pal4(base):
+    """Lit, mid, shade, and deep tones from one color."""
+    return (tuple(min(255, int(v * 1.18 + 10)) for v in base), tuple(base),
+            tuple(int(v * 0.76) for v in base), tuple(int(v * 0.56) for v in base))
+
+
+def paint_portrait_hd(look):
+    """One 56x56 portrait: head and shoulders turned a little to the right, lit from the
+    upper left, with each person's own hair, headwear, and gear."""
+    from PIL import ImageDraw
+    import make_caravan_art as ca
+
+    size = (PORTRAIT, PORTRAIT)
+    image = Image.new('RGBA', size, (0, 0, 0, 0))
     px = image.load()
     lit, mid, shade = SKIN[look['skin']]
+    skin = (lit, mid, shade, tuple(int(v * 0.78) for v in shade))
+    neck = (mid, shade, skin[3], skin[3])
+    hair = pal4(look['hair'])
+    coat = (tuple(min(255, int(v * 1.12 + 8)) for v in look['coat']), look['coat'], look['coat_dark'],
+            tuple(int(v * 0.72) for v in look['coat_dark']))
+    hw = look['headwear']
+    broad = 3 if look['beard'] == 'full' else 0
+
+    def part(shape, palette):
+        # Drawn on a taller mask, so the bottom of the frame doesn't read as an edge
+        mask = Image.new('L', (PORTRAIT, PORTRAIT + 12), 0)
+        shape(ImageDraw.Draw(mask))
+        for x in range(PORTRAIT):
+            if mask.getpixel((x, PORTRAIT - 1)):
+                ImageDraw.Draw(mask).line([(x, PORTRAIT), (x, PORTRAIT + 11)], fill=255)
+        image.alpha_composite(ca.shade_part(mask, palette, False).crop((0, 0, PORTRAIT, PORTRAIT)))
 
     def put(x, y, color):
-        if 0 <= x < 40 and 0 <= y < 40:
-            px[x, y] = tuple(color) + (255,)
+        if 0 <= x < PORTRAIT and 0 <= y < PORTRAIT:
+            px[x, y] = tuple(color[:3]) + (255,)
 
-    def get(x, y):
-        return px[x, y] if 0 <= x < 40 and 0 <= y < 40 else (0, 0, 0, 0)
+    def dim(x, y, amount):
+        if 0 <= x < PORTRAIT and 0 <= y < PORTRAIT and px[x, y][3]:
+            put(x, y, tuple(int(v * amount) for v in px[x, y][:3]))
+
+    def skin_at(x, y):
+        return 0 <= x < PORTRAIT and 0 <= y < PORTRAIT and px[x, y][:3] in skin
+
+    # Behind the head: a bun, or a tail of hair down the back
+    if hw == 'bun':
+        part(lambda d: d.ellipse((12, 3, 25, 15), fill=255), hair)
+    if hw == 'tied':
+        part(lambda d: ca.limb(d, [(20, 14), (15, 26), (13, 38), (15, 46)], (4, 3.5, 3, 2)), hair)
 
     # Shoulders and chest
-    for y in range(29, 40):
-        spread = min(16, 8 + (y - 29) * 1.6)
-        for x in range(int(20 - spread), int(21 + spread)):
-            across = (x - (20 - spread)) / (2 * spread)
-            put(x, y, look['coat'] if across < 0.55 else look['coat_dark'])
-    # Collar or lapels
-    for y in range(29, 35):
-        put(15 + (y - 29) // 2, y, look['collar'])
-        put(26 - (y - 29) // 2, y, look['collar'])
+    part(lambda d: d.polygon([(0, 56), (3, 47), (13 - broad, 42), (22, 40), (34, 40), (44 + broad, 42),
+                              (53, 47), (56, 56)], fill=255), coat)
+    # The neck, in the shadow of the jaw
+    part(lambda d: d.polygon([(22 - broad // 2, 29), (34 + broad // 2, 29), (35 + broad // 2, 43),
+                              (21 - broad // 2, 43)], fill=255), neck)
 
-    # Neck
-    for y in range(24, 31):
-        for x in range(16, 24):
-            put(x, y, mid if x < 21 else shade)
+    # Collars and what's worn at the neck
+    collar = pal4(look['collar'])
+    if hw == 'hat':
+        # A duster's collar turned up
+        part(lambda d: d.polygon([(13, 45), (17, 33), (23, 39), (22, 47)], fill=255), collar)
+        part(lambda d: d.polygon([(43, 45), (39, 33), (34, 39), (35, 47)], fill=255), collar)
+    elif look.get('stethoscope'):
+        # Lapels of a white coat over a dark top
+        part(lambda d: d.polygon([(22, 41), (28, 56), (34, 41)], fill=255), pal4((70, 96, 104)))
+        part(lambda d: d.polygon([(20, 41), (27, 56), (23, 56), (16, 44)], fill=255), collar)
+        part(lambda d: d.polygon([(36, 41), (29, 56), (33, 56), (40, 44)], fill=255), collar)
+    else:
+        # Shirt collar points
+        part(lambda d: d.polygon([(19, 41), (23, 39), (27, 46)], fill=255), collar)
+        part(lambda d: d.polygon([(37, 41), (33, 39), (29, 46)], fill=255), collar)
+        if look['beard'] == 'full':
+            part(lambda d: d.polygon([(25, 40), (31, 40), (28, 47)], fill=255), neck)
 
-    # Head: an oval, lit on the left and shaded on the right and under the jaw
-    cx, cy, rx, ry = 20.5, 15.5, 7.5, 9.5
-    for y in range(4, 27):
-        for x in range(10, 32):
-            dx, dy = (x - cx) / rx, (y - cy) / ry
-            if dx * dx + dy * dy <= 1:
-                light = dx * 0.8 + dy * 0.5
-                put(x, y, lit if light < -0.25 else mid if light < 0.45 else shade)
-    # Jaw and chin, a little squarer
-    for y in range(21, 26):
-        for x in range(15, 26):
-            if get(x, y)[3] == 0 and y < 25:
-                put(x, y, shade)
+    # The head: skull, a squarer jaw, and a nose that turns the face to the right
+    part(lambda d: (d.ellipse((18, 7, 38, 33), fill=255),
+                    d.polygon([(19, 24), (24, 35), (31, 37), (36, 34), (38, 25)], fill=255),
+                    d.polygon([(34, 19), (39, 26), (38, 28), (34, 28)], fill=255)), skin)
+    # The ear, on the far-left side of the head
+    part(lambda d: d.ellipse((16, 18, 22, 27), fill=255), skin)
+    put(19, 21, skin[3]), put(19, 22, skin[3]), put(20, 23, skin[2]), put(18, 20, skin[0])
 
-    # Ear on the left side of the head
-    for y in range(14, 19):
-        put(12, y, mid)
-        put(13, y, shade if y in (15, 16) else mid)
-
-    # Nose sticking out a little on the right, with a shadow under it
-    put(27, 16, mid)
-    put(28, 17, mid)
-    put(28, 18, shade)
-    put(27, 18, shade)
-    put(26, 19, shade)
-
-    # Eyes: white, iris, and a brow above each
-    for ex in (19, 24):
-        put(ex, 15, (236, 230, 220))
-        put(ex + 1, 15, (46, 34, 30))
-        put(ex, 13, look['hair'])
-        put(ex + 1, 13, look['hair'])
-        put(ex + 2, 13, look['hair'] if ex == 19 else shade)
-        put(ex, 16, shade)
-    # Mouth
-    for x in range(21, 25):
-        put(x, 21, (120, 64, 56) if look['skin'] in ('light', 'tan') else (70, 40, 34))
-    put(25, 20, shade)
+    # Face: eye sockets, eyes, brows, nostril, mouth, cheekbone
+    white, iris = (232, 226, 214), (44, 34, 30)
+    for x in (25, 26, 27, 28, 29, 32, 33, 34, 35):
+        dim(x, 22, 0.86)
+    put(26, 21, white), put(27, 21, iris), put(28, 21, iris)
+    put(33, 21, white), put(34, 21, iris)
+    for x in range(25, 30):
+        put(x, 20, skin[3])
+    for x in range(32, 36):
+        put(x, 20, skin[3])
+    brow = hair[2] if hw != 'bald' else hair[1]
+    for x, y in ((24, 18), (25, 17), (26, 17), (27, 17), (28, 17), (29, 18),
+                 (32, 18), (33, 17), (34, 17), (35, 18)):
+        put(x, y, brow)
+    put(36, 27, skin[3]), put(35, 27, skin[2])                                        # nostril
+    for x in range(30, 36):
+        put(x, 31, (132, 70, 60) if look['skin'] in ('light', 'tan') else (82, 44, 38))
+    put(29, 30, skin[2]), put(36, 30, skin[2])
+    for x in range(31, 35):
+        put(x, 32, skin[0] if x < 33 else skin[1])
+    put(24, 26, skin[2]), put(25, 27, skin[2]), put(26, 28, skin[2])               # cheekbone
+    put(32, 35, skin[0]), put(33, 35, skin[0])                                        # chin
 
     if look.get('scar'):
-        put(23, 17, (200, 140, 120))
-        put(24, 18, (200, 140, 120))
-        put(24, 19, (200, 140, 120))
+        for x, y in ((30, 23), (31, 24), (31, 25), (32, 26), (32, 27)):
+            put(x, y, (214, 150, 132))
 
-    # Beards
+    # Stubble: a dither of darker skin over the jaw
     if look['beard'] == 'stubble':
-        for y in range(19, 26):
-            for x in range(14, 28):
-                if get(x, y)[3] and y > 19 and not (21 <= x <= 24 and y == 21) and get(x, y)[:3] != OUTLINE:
-                    c = get(x, y)
-                    put(x, y, tuple(int(v * (0.84 if (x * 7 + y * 3) % 5 else 0.74)) for v in c[:3]))
-    elif look['beard'] == 'full':
-        for y in range(18, 29):
-            for x in range(13, 29):
-                if get(x, y)[3] and (y > 19 or x < 15 or x > 26):
-                    edge = y == 28 or x in (13, 28)
-                    shade_beard = x > 22
-                    color = tuple(int(v * (0.75 if shade_beard else 1)) for v in look['hair'])
-                    if not (20 <= x <= 25 and y == 21) and not edge or (x + y) % 2:
-                        put(x, y, color)
-        for x in range(21, 25):
-            put(x, 21, (96, 50, 44))
+        for y in range(28, 38):
+            for x in range(19, 40):
+                if skin_at(x, y) and not (29 <= x <= 36 and 30 <= y <= 32) and not (x > 34 and y < 30) \
+                        and ca.BAYER4[(y % 4) * 4 + x % 4] < (5 if y > 32 else 3):
+                    dim(x, y, 0.84)
+
+    # A full beard, with a mustache over the mouth
+    if look['beard'] == 'full':
+        part(lambda d: d.polygon([(19, 23), (22, 23), (24, 29), (29, 29), (37, 28), (39, 26), (39, 33),
+                                  (35, 41), (29, 45), (23, 42), (19, 34)], fill=255), hair)
+        for x in range(30, 36):
+            put(x, 31, (70, 38, 32))
+        for x, y in ((26, 33), (27, 37), (31, 38), (34, 35), (24, 38), (29, 41), (22, 31)):
+            put(x, y, hair[3]), put(x, y + 1, hair[2])
+        put(28, 30, hair[0]), put(29, 29, hair[0]), put(30, 29, hair[0])
 
     # Hair and headwear
-    hw = look['headwear']
     if hw in ('tied', 'bun'):
-        for y in range(5, 14):
-            for x in range(11, 29):
-                dx, dy = (x - 20.5) / 8.5, (y - 12) / 8
-                if dx * dx + dy * dy <= 1 and (y < 10 or x < 15):
-                    put(x, y, look['hair'])
-        for y in range(10, 20):
-            put(11, y, look['hair'])
-            put(12, y, look['hair']) if y < 14 else None
-        if hw == 'bun':
-            for y in range(3, 9):
-                for x in range(8, 15):
-                    if (x - 11) ** 2 + (y - 6) ** 2 <= 9:
-                        put(x, y, look['hair'])
-        else:
-            for y in range(12, 24):
-                put(10 - (y - 12) // 6, y, look['hair'])
-                put(11 - (y - 12) // 6, y, look['hair'])
-        # A shine on the hair
-        for x in range(15, 20):
-            put(x, 6, tuple(min(255, v + 40) for v in look['hair']))
+        part(lambda d: (d.chord((17, 5, 39, 27), 180, 360, fill=255),
+                        d.polygon([(17, 16), (22, 14), (23, 20), (21, 26), (17, 24)], fill=255)), hair)
+        for x in range(21, 29):
+            put(x, 8 if x < 25 else 7, hair[0])
+        for x in (24, 28, 32):
+            put(x, 11, hair[3]), put(x + 1, 12, hair[3])
+        if hw == 'tied':
+            put(18, 17, (176, 58, 50)), put(19, 17, (176, 58, 50))                  # the hair tie
     elif hw == 'bald':
-        for x in range(15, 19):
-            put(x, 7, (min(255, lit[0] + 14), min(255, lit[1] + 14), min(255, lit[2] + 14)))
-        for y in range(11, 17):
-            put(12, y, look['hair'])
+        for x, y in ((23, 10), (24, 9), (25, 9), (26, 9), (24, 10)):
+            put(x, y, tuple(min(255, v + 34) for v in lit))
+        part(lambda d: d.polygon([(17, 17), (21, 15), (22, 21), (18, 24)], fill=255), hair)
     elif hw == 'hat':
-        # Crown, band, and a wide brim tilted down on the right
-        for y in range(1, 10):
-            for x in range(13, 29):
-                if abs(x - 20.5) <= 7 - max(0, 3 - y) * 0.8:
-                    put(x, y, look['hat'] if x < 23 else tuple(int(v * 0.8) for v in look['hat']))
-        for x in range(13, 29):
-            put(x, 8, look['hat_band'])
-            put(x, 9, look['hat_band'])
-        for x in range(4, 37):
-            tilt = (x - 20) // 9
-            put(x, 10 + tilt, look['hat'])
-            put(x, 11 + tilt, tuple(int(v * 0.7) for v in look['hat']))
-        # Shadow of the brim across the brow
-        for x in range(13, 29):
-            if get(x, 12)[3]:
-                c = get(x, 12)
-                put(x, 12, tuple(int(v * 0.75) for v in c[:3]))
+        hat = pal4(look['hat'])
+        for y in range(15, 21):                                                          # the brim's shadow
+            for x in range(18, 41):
+                if skin_at(x, y):
+                    dim(x, y, 0.72)
+        part(lambda d: d.polygon([(19, 13), (20, 5), (23, 3), (33, 3), (36, 5), (37, 13)], fill=255), hat)
+        for y in range(4, 9):
+            put(28, y, hat[3])                                                            # the crease in the crown
+        put(27, 4, hat[2])
+        part(lambda d: d.rectangle((19, 10, 37, 12), fill=255), pal4(look['hat_band']))
+        part(lambda d: d.polygon([(4, 14), (12, 11), (28, 10), (44, 11), (52, 15), (47, 17), (28, 16),
+                                  (9, 17)], fill=255), hat)
+        for x in range(8, 49):
+            put(x, 17 if 9 < x < 47 else 16, hat[3])
     elif hw == 'helmet':
-        for y in range(2, 13):
-            for x in range(10, 32):
-                dx, dy = (x - 20.5) / 10.5, (y - 12) / 9.5
-                if dx * dx + dy * dy <= 1:
-                    put(x, y, look['hat'] if x < 22 else look['hat_band'])
-        for x in range(9, 33):
-            put(x, 12, look['hat_band'])
-        for x in range(13, 18):
-            put(x, 5, tuple(min(255, v + 36) for v in look['hat']))
-        # Chin strap
-        for y in range(13, 24):
-            put(13 + (y - 13) // 4, y, (70, 58, 48))
+        helmet = pal4(look['hat'])
+        part(lambda d: d.chord((15, 2, 41, 30), 180, 360, fill=255), helmet)
+        part(lambda d: d.ellipse((12, 14, 44, 19), fill=255), helmet)
+        # Goggles strapped round the helmet
+        part(lambda d: d.rectangle((16, 11, 40, 12), fill=255), pal4((70, 58, 46)))
+        part(lambda d: d.ellipse((29, 8, 36, 14), fill=255), pal4((150, 130, 90)))
+        put(31, 10, (120, 170, 170)), put(32, 10, (180, 220, 214)), put(32, 11, (60, 90, 96)), put(33, 11, (60, 90, 96))
+        for i in range(12):                                                              # chin strap
+            put(20 + i // 3, 19 + i, (74, 60, 48))
 
-    if look.get('scarf'):
-        for y in range(26, 32):
-            for x in range(13, 28):
-                if abs(x - 20) <= 7 - abs(y - 28):
-                    put(x, y, look['scarf'] if x < 22 else tuple(int(v * 0.75) for v in look['scarf']))
-        for y in range(31, 38):
-            put(14 - (y - 31) // 3, y, look['scarf'])
-            put(15 - (y - 31) // 3, y, look['scarf'])
-
+    # Gear
+    if hw == 'tied':
+        # Goggles pushed up on the forehead, and a red scarf
+        part(lambda d: d.rectangle((18, 11, 38, 12), fill=255), pal4((66, 52, 40)))
+        for cx, r in ((27, 3), (34, 2.5)):
+            part(lambda d, cx=cx, r=r: d.ellipse((cx - r, 12 - r, cx + r, 12 + r), fill=255), pal4((188, 150, 84)))
+            put(cx, 12, (84, 150, 150)), put(cx - 1, 11, (190, 230, 220))
+        scarf = pal4(look['scarf'])
+        part(lambda d: d.polygon([(19, 40), (23, 37), (34, 37), (38, 40), (35, 46), (21, 46)], fill=255), scarf)
+        part(lambda d: d.polygon([(22, 44), (15, 54), (19, 56), (26, 46)], fill=255), scarf)
+        put(19, 29, (220, 190, 110))                                                 # earring
     if look.get('stethoscope'):
-        for y in range(30, 38):
-            put(15 + (y - 30) // 3, y, (80, 84, 90))
-            put(26 - (y - 30) // 3, y, (80, 84, 90))
-        put(21, 38, (160, 164, 170))
-        put(22, 38, (160, 164, 170))
+        # Round glasses and a stethoscope
+        rim = (182, 166, 120)
+        for x, y in ((25, 19), (26, 19), (27, 19), (28, 19), (29, 20), (29, 21), (29, 22), (28, 23), (27, 23),
+                     (26, 23), (25, 23), (24, 22), (24, 21), (24, 20), (30, 21), (31, 21),
+                     (32, 20), (33, 19), (34, 19), (35, 20), (35, 21), (35, 22), (34, 23), (33, 23), (32, 22)):
+            put(x, y, rim)
+        put(25, 20, (250, 250, 240))
+        tube = (70, 74, 80)
+        for i in range(12):
+            put(21 + i // 4, 41 + i, tube), put(35 - i // 5, 41 + i, tube)
+        part(lambda d: d.ellipse((30, 51, 35, 56), fill=255), pal4((176, 180, 188)))
+        part(lambda d: d.polygon([(44, 47), (46, 47), (46, 45), (48, 45), (48, 47), (50, 47), (50, 49), (48, 49),
+                                  (48, 51), (46, 51), (46, 49), (44, 49)], fill=255), pal4((196, 58, 50)))
+    if hw == 'helmet':
+        # Dog tags on a chain
+        for i in range(8):
+            put(24 + i // 2, 42 + i, (150, 150, 144)), put(33 - i // 2, 42 + i, (150, 150, 144))
+        part(lambda d: d.rectangle((27, 49, 30, 53), fill=255), pal4((176, 176, 170)))
+    if look['beard'] == 'full':
+        # Suspenders over the work shirt
+        part(lambda d: d.polygon([(12, 56), (16, 43), (19, 43), (16, 56)], fill=255), pal4((70, 52, 40)))
+        part(lambda d: d.polygon([(44, 56), (40, 43), (37, 43), (40, 56)], fill=255), pal4((70, 52, 40)))
 
-    # Dark outline around everything
-    marks = []
-    for y in range(40):
-        for x in range(40):
-            if px[x, y][3] == 0 and any(get(x + dx, y + dy)[3] and get(x + dx, y + dy)[:3] != OUTLINE
-                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                marks.append((x, y))
-    for x, y in marks:
-        put(x, y, OUTLINE)
-
+    ca.outline(image, (0, 0, PORTRAIT, PORTRAIT))
     return image
 
 
-def make_portraits():
-    sheet = Image.new('RGBA', (40, 40 * len(LOOKS) * 2), (0, 0, 0, 0))
+def make_portraits_hd():
+    sheet = Image.new('RGBA', (PORTRAIT, PORTRAIT * len(LOOKS) * 2), (0, 0, 0, 0))
 
     for index, look in enumerate(LOOKS):
-        face = paint_portrait(look)
-        sheet.paste(face, (0, index * 40))
+        face = paint_portrait_hd(look)
+        sheet.alpha_composite(face, (0, index * PORTRAIT))
 
         # The same face, faded and grey, for someone who has died
         grey = face.copy()
         pixels = grey.load()
-        for y in range(40):
-            for x in range(40):
+        for y in range(PORTRAIT):
+            for x in range(PORTRAIT):
                 r, g, b, a = pixels[x, y]
                 if a:
                     v = int((r * 0.3 + g * 0.59 + b * 0.11) * 0.7)
                     pixels[x, y] = (v, v, int(v * 1.05), a)
-        sheet.paste(grey, (0, (index + len(LOOKS)) * 40))
+        sheet.alpha_composite(grey, (0, (index + len(LOOKS)) * PORTRAIT))
 
-    sheet.save(os.path.join(IMG_OUT, 'portraits_large.png'))
+    sheet.save(os.path.join(IMG_OUT, 'portraits_hd.png'))
 
 
 # ---- Icons -------------------------------------------------------------------------
@@ -552,7 +580,7 @@ def canvas_outline(image, box):
 
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
-    make_portraits()
+    make_portraits_hd()
     make_icons()
     make_vault_gear()
     make_banner_icons()

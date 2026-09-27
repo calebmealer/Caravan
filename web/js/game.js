@@ -522,7 +522,7 @@ async function crewScreen(state) {
                 const member = state.crew[index];
                 const special = info.special.map((value, stat) => `${crewData.specialLetters[stat]}${value}`).join(' ');
                 const conditions = member.alive ? (crew.conditions(member).join(', ') || crewData.healthy) : text.crewDead;
-                return `<li class="member${member.alive ? '' : ' dead'}"><canvas class="portrait" width="40" height="40" data-index="${index}"></canvas>` +
+                return `<li class="member${member.alive ? '' : ' dead'}"><canvas class="portrait" width="56" height="56" data-index="${index}"></canvas>` +
                     `<div class="member-info"><div class="member-name">${escapeHtml(info.name)} <span class="dim">${member.alive ? crew.healthWord(member.health) : ''}</span></div>` +
                     `<div class="member-detail">${escapeHtml(conditions)}${member.rads ? ` · Rads ${member.rads}` : ''}</div>` +
                     `<div class="member-detail dim">${escapeHtml(info.description)} <span class="special">${special}</span></div></div>` +
@@ -539,7 +539,7 @@ async function crewScreen(state) {
 
             element.querySelectorAll('canvas.portrait').forEach((portrait) => {
                 const index = Number(portrait.dataset.index);
-                drawFrame(portrait.getContext('2d'), 'portraits_large', 40, 40, state.crew[index].alive ? index : index + crew.count, 0, 0);
+                drawFrame(portrait.getContext('2d'), 'portraits_hd', 56, 56, state.crew[index].alive ? index : index + crew.count, 0, 0);
             });
 
             element.querySelectorAll('[data-treat]').forEach((button) => button.addEventListener('click', () => {
