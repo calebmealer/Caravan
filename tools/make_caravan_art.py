@@ -846,6 +846,8 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
     stride = (0, 3, 0, -3)[step] if walking else 0
     bob = (0, -1, 0, 1)[step] if walking else 0
     swish = (0, 1, 0, -1)[step] if walking else 0
+    # At full stride the body dips a pixel; as the legs pass under it, it rises
+    dy = 1 if walking and step % 2 else 0
 
     def leg_points(x, phase, hind):
         """Joints for one leg: shoulder or hip, knee or hock, fetlock, hoof. Diagonal pairs
@@ -855,10 +857,10 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
         up = 3 if lifted else 0
         if hind:
             # A heavy thigh, then the hock bending backward
-            return [(x + 2, 32), (x - 3 + offset * 0.4 - (1 if lifted else 0), 46 - up // 2),
+            return [(x + 2, 32 + dy), (x - 3 + offset * 0.4 - (1 if lifted else 0), 46 - up // 2),
                     (x - 1 + offset + (2 if lifted else 0), ground - 5 - up), (x + offset + (2 if lifted else 0), ground - 2 - up)], up
         # A muscled forearm, a knee that bends forward when lifted, a slim cannon bone
-        return [(x, 34), (x + offset * 0.4 + (2 if lifted else 0), 47 - up // 2),
+        return [(x, 34 + dy), (x + offset * 0.4 + (2 if lifted else 0), 47 - up // 2),
                 (x + offset - (1 if lifted else 0), ground - 5 - up), (x + offset, ground - 2 - up)], up
 
     def leg(d, x, phase, hind):
@@ -886,37 +888,37 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
         hooves(FAR_LEGS, darker(hoof, 0.8))
 
     # The tail, hanging from the rump with a dark tuft
-    tail = [(10, 24), (6 + swish, 34), (6 + swish, 44)]
+    tail = [(10, 24 + dy), (6 + swish, 34 + dy), (6 + swish, 44 + dy)]
     layer(lambda d: limb(d, tail, (2, 1.5, 1.2)), HIDE, texture=False)
     draw = ImageDraw.Draw(cell)
-    draw.ellipse((3 + swish, 42, 9 + swish, 50), fill=rgba((52, 30, 30)))
+    draw.ellipse((3 + swish, 42 + dy, 9 + swish, 50 + dy), fill=rgba((52, 30, 30)))
 
     # The body: a deep, heavy barrel, higher at the shoulders
     def body(d):
-        d.ellipse((6, 20, 62, 50), fill=255)
-        d.ellipse((38, 16, 66, 46), fill=255)
+        d.ellipse((6, 20 + dy, 62, 50 + dy), fill=255)
+        d.ellipse((38, 16 + dy, 66, 46 + dy), fill=255)
     layer(body, HIDE)
 
     if not resting:
         # The udder, pink and veined, and the near legs
         draw = ImageDraw.Draw(cell)
-        draw.ellipse((29, 43, 40, 51), fill=rgba((170, 96, 104)))
-        draw.ellipse((30, 43, 37, 47), fill=rgba((192, 118, 122)))
-        draw.line([(32, 46), (35, 48), (38, 46)], fill=rgba((128, 64, 90)))
+        draw.ellipse((29, 43 + dy, 40, 51 + dy), fill=rgba((170, 96, 104)))
+        draw.ellipse((30, 43 + dy, 37, 47 + dy), fill=rgba((192, 118, 122)))
+        draw.line([(32, 46 + dy), (35, 48 + dy), (38, 46 + dy)], fill=rgba((128, 64, 90)))
         for x in (32, 35, 38):
-            draw.line([(x, 51), (x, 52)], fill=rgba((170, 96, 104)))
+            draw.line([(x, 51 + dy), (x, 52 + dy)], fill=rgba((170, 96, 104)))
         layer(lambda d: [leg(d, x, ph, hind) for x, ph, hind in NEAR_LEGS], HIDE, inner=True)
         hooves(NEAR_LEGS, hoof)
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'
-    far_head = (65, 11 + bob) if not graze else (72, 44)
-    near_head = (62, 30 - bob) if not graze else (62, 49)
-    layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), FAR)
-    layer(lambda d: limb(d, [(52, 30), (near_head[0] - 3, near_head[1])], (10, 6.5)), HIDE)
+    far_head = (65, 11 + bob + dy) if not graze else (72, 44)
+    near_head = (62, 30 - bob + dy) if not graze else (62, 49)
+    layer(lambda d: limb(d, [(54, 26 + dy), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), FAR)
+    layer(lambda d: limb(d, [(52, 30 + dy), (near_head[0] - 3, near_head[1])], (10, 6.5)), HIDE)
     draw = ImageDraw.Draw(cell)
     for i in range(3):                                   # folds of skin down the neck
-        draw.arc((50 + i * 3, 24 + i * 3, 60 + i * 3, 34 + i * 3), 80, 170, fill=rgba(HIDE[2]))
+        draw.arc((50 + i * 3, 24 + i * 3 + dy, 60 + i * 3, 34 + i * 3 + dy), 80, 170, fill=rgba(HIDE[2]))
 
     def profile_head(hx, hy, palette, far, k=1.0):
         """A long cow's face in profile, looking ahead, or tipped down to graze.
@@ -961,8 +963,8 @@ def draw_brahmin(image, oy, pose, step=0, hide=0):
     draw = ImageDraw.Draw(cell)
 
     # A leather collar round the necks, where the harness hooks on
-    draw.line([(52, 22), (56, 38)], fill=rgba((92, 60, 40)), width=3)
-    draw.point((55, 30), fill=rgba((200, 186, 150)))                                      # the ring
+    draw.line([(52, 22 + dy), (56, 38 + dy)], fill=rgba((92, 60, 40)), width=3)
+    draw.point((55, 30 + dy), fill=rgba((200, 186, 150)))                                      # the ring
 
     if resting:
         # Lying down: the whole animal sinks, its legs folded under it
@@ -1105,6 +1107,11 @@ def make_brahmin_loads():
                 # Grazing, the brahmin is drawn 2 pixels further back
                 shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
                 shifted.alpha_composite(cell.crop((2, 0, BRAHMIN_W, BRAHMIN_H)), (0, 0))
+                cell = shifted
+            if frame in (1, 3):
+                # Walking at full stride, the body (and its load) dips a pixel
+                shifted = Image.new('RGBA', cell.size, (0, 0, 0, 0))
+                shifted.alpha_composite(cell.crop((0, 0, BRAHMIN_W, BRAHMIN_H - 1)), (0, 1))
                 cell = shifted
             if frame == 6:
                 # Resting, it lies down

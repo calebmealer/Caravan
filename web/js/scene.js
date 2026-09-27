@@ -1100,8 +1100,10 @@ export class Scene {
             context.stroke();
         }
 
-        const wheel = moving ? Math.floor(this.time * 16) % WAGON_SIZE.frames : 0;
-        const swing = moving ? Math.floor(this.time * 3) % WAGON_SWINGS : 0;
+        // (The clock can dip just below zero at the start of a day, so wrap round properly)
+        const cycle = (count, length) => ((Math.floor(count) % length) + length) % length;
+        const wheel = moving ? cycle(this.time * 16, WAGON_SIZE.frames) : 0;
+        const swing = moving ? cycle(this.time * 3, WAGON_SWINGS) : 0;
         // The wagon looks as worn as it is: clean, then worn, then battered
         const wear = state.wagon >= 67 ? 0 : state.wagon >= 34 ? 1 : 2;
         const wagonFrame = (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
@@ -1113,7 +1115,7 @@ export class Scene {
         // Brahmin farther back are drawn first
         const drawBrahmin = (beast) => {
             let pose = 5;
-            if (moving) pose = (Math.floor(this.time * 6) + beast.index) % 4;
+            if (moving) pose = cycle(this.time * 6 + beast.index, 4);
             // At camp they lie down to rest, one getting up now and then; stopped on the road
             // they stand about and graze
             else if (this.camp) pose = (Math.floor(this.time / 4) + beast.index) % 5 === 0 ? 5 : 6;
