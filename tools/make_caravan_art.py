@@ -774,10 +774,22 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     draw.line([(88, 40), (97, 42), (106, 40)], fill=rgba((110, 100, 90)))
 
     # A water barrel strapped to the back, and a crate
-    draw.rectangle((23, 36, 33, 54), fill=rgba((110, 78, 52)))
-    draw.rectangle((23, 36, 25, 54), fill=rgba((146, 104, 68)))
-    for y in (40, 50):
-        draw.line([(23, y), (33, y)], fill=rgba((66, 62, 60)))
+    # The water barrel: bulging staves, lit on the left, two iron hoops, and a brass tap
+    for y in range(36, 55):
+        bulge = round(math.sin((y - 36) / 18 * math.pi) * 1.5)
+        x0, x1 = 23 - bulge, 33 + bulge
+        for x in range(x0, x1 + 1):
+            t = (x - x0) / max(x1 - x0, 1)
+            color = (150, 108, 70) if t < 0.2 else (118, 84, 56) if t < 0.65 else (88, 62, 42)
+            if (x - x0) % 3 == 2 and 0.2 <= t < 0.9:
+                color = darker(color, 0.85)                                    # the joints between staves
+            cell.putpixel((x, y), rgba(color))
+    for y in (39, 51):
+        bulge = round(math.sin((y - 36) / 18 * math.pi) * 1.5)
+        draw.line([(23 - bulge, y), (33 + bulge, y)], fill=rgba((66, 62, 60)))
+        draw.point((24 - bulge, y), fill=rgba((150, 146, 140)))
+    draw.rectangle((21, 47, 22, 48), fill=rgba((196, 160, 80)))                # the tap
+    draw.point((21, 49), fill=rgba((150, 118, 60)))
     draw.rectangle((112, 30, 118, 36), fill=rgba((150, 118, 80)))
 
     # The lantern hanging at the front, swinging
