@@ -583,24 +583,27 @@ def draw_brahmin(image, oy, pose, step=0):
 
     # The necks, thick and wrinkled, reaching forward to the two heads
     graze = pose == 'graze'
-    far_head = (65, 11 + bob) if not graze else (72, 44)
-    near_head = (60, 27 - bob) if not graze else (62, 49)
+    far_head = (65, 9 + bob) if not graze else (72, 44)
+    near_head = (62, 30 - bob) if not graze else (62, 49)
     layer(lambda d: limb(d, [(54, 26), (far_head[0] - 4, far_head[1] + 4)], (9, 6)), BRAHMIN_FAR)
-    layer(lambda d: limb(d, [(54, 30), (near_head[0] - 2, near_head[1] - 2)], (10, 6)), BRAHMIN_HIDE)
+    layer(lambda d: limb(d, [(52, 30), (near_head[0] - 3, near_head[1])], (10, 6.5)), BRAHMIN_HIDE)
     draw = ImageDraw.Draw(cell)
     for i in range(3):                                   # folds of skin down the neck
         draw.arc((50 + i * 3, 24 + i * 3, 60 + i * 3, 34 + i * 3), 80, 170, fill=rgba(BRAHMIN_HIDE[2]))
 
-    def profile_head(hx, hy, palette, far):
-        """A long cow's face in profile, looking ahead, or tipped down to graze."""
+    def profile_head(hx, hy, palette, far, k=1.0):
+        """A long cow's face in profile, looking ahead, or tipped down to graze.
+        k scales it: the near head is a little bigger, being closer."""
         angle = 1.25 if graze else 0.3                   # which way the muzzle points
         ca, sa = math.cos(angle), math.sin(angle)
 
         def turn(dx, dy):
+            dx, dy = dx * k, dy * k
             return (hx + dx * ca - dy * sa, hy + dx * sa + dy * ca)
 
         def face(d):
-            d.ellipse((hx - 5, hy - 5, hx + 5, hy + 5), fill=255)
+            r = 5 * k
+            d.ellipse((hx - r, hy - r, hx + r, hy + r), fill=255)
             d.polygon([turn(0, -4), turn(11, -3), turn(13, 0), turn(12, 4), turn(0, 5)], fill=255)
         layer(face, palette, inner=not far)
         d = ImageDraw.Draw(cell)
@@ -611,11 +614,17 @@ def draw_brahmin(image, oy, pose, step=0):
         d.point(turn(2, -2), fill=rgba((24, 30, 38)))                             # eye
         d.point(turn(2, -3), fill=rgba(darker(palette[2], 0.8)))                  # a heavy lid
         d.point(turn(5, 1), fill=rgba((70, 70, 76)))                              # a stud of bone
-        # An ear flopping back, and a dark horn curving up and forward
-        d.polygon([turn(-3, -3), turn(-9, -2), turn(-8, 1), turn(-3, 1)], fill=rgba(palette[1]))
-        d.point(turn(-7, -1), fill=rgba((150, 80, 80) if not far else (110, 60, 60)))
+        # The jaw: a dark curve at the back of the skull, so the head stands off the neck
+        d.line([turn(-2, 5), turn(3, 6), turn(7, 5)], fill=rgba(palette[3]))
+        d.line([turn(-4, -2), turn(-4, 3), turn(-2, 5)], fill=rgba(palette[3]))
+        # An ear sticking out behind the eye, pink inside
+        ear = [turn(-3, -3), turn(-10, -4), turn(-10, 0), turn(-3, 0)]
+        d.polygon(ear, fill=rgba(palette[2]))
+        d.line([turn(-9, -2), turn(-5, -2)], fill=rgba((170, 92, 92) if not far else (120, 64, 64)))
+        d.line([ear[1], ear[2]], fill=rgba(palette[3]))
+        # A dark horn curving up and forward from the top of the head
         hc = horn_shade if far else horn
-        claw(d, turn(-1, -4), -1.9 + angle, 8, hc, darker(hc, 0.65), width=1.6, curl=1.3)
+        claw(d, turn(0, -4), -1.45 + angle, 8 * k, hc, darker(hc, 0.65), width=1.6 * k, curl=0.9)
 
     # The far head, behind and a little higher
     profile_head(far_head[0], far_head[1], BRAHMIN_FAR, True)
@@ -650,7 +659,7 @@ def draw_brahmin(image, oy, pose, step=0):
     draw.line([(18, 14), (18, 8)], fill=rgba((164, 130, 88)))
 
     # The near head, lower and in front
-    profile_head(near_head[0], near_head[1], BRAHMIN_HIDE, False)
+    profile_head(near_head[0], near_head[1], BRAHMIN_HIDE, False, k=1.15)
     draw = ImageDraw.Draw(cell)
 
     # A leather collar round the necks, where the harness hooks on
