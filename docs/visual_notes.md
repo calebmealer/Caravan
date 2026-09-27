@@ -362,3 +362,8 @@ animation briefly pointed at a frame that doesn't exist.
 
 ## Ideas for the next passes
 
+
+- **Weather in event pictures.** Pictures already have dust, radstorm and lightning effects; rain
+  and puddles could be added the same way.
+- **Weather that matters.** It's only for looks now; rain could refill some water, radstorms add
+  a few rads, dust storms slow the day.
