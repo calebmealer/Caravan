@@ -531,6 +531,10 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     turn = wheel * math.pi / 24
     sway = (0, 1, 0, -1)[swing]
     canvas_lit, canvas_mid, canvas_shade, canvas_deep = (238, 228, 202), (216, 202, 172), (178, 162, 134), (140, 124, 100)
+    # Old canvas yellows, then goes dingy
+    stain = ((0, 0), (0.24, (214, 188, 124)), (0.38, (164, 144, 116)))[wear]
+    if wear:
+        canvas_lit, canvas_mid, canvas_shade, canvas_deep = (mix(c, stain[1], stain[0]) for c in (canvas_lit, canvas_mid, canvas_shade, canvas_deep))
     wood, wood_lit, wood_dark = (126, 88, 56), (158, 114, 74), (82, 56, 40)
     iron, iron_lit = (64, 60, 62), (150, 146, 140)
 
