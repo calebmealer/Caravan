@@ -555,7 +555,7 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     # ---- The canvas bonnet: a prairie schooner's arched cover, bulging in panels between the
     # hoops, flaring out at the back into a gathered end, open at the front
     seams = [36, 56, 76, 96, 117]
-    bulge = 3.0 - wear * 0.7                  # a tired canvas sags between the hoops
+    bulge = 3.0 - wear * 0.7 + (0, 0.5, 0, -0.5)[swing]   # a tired canvas sags; the wind fills it and lets go
 
     def top_at(x):
         for a_, b_ in zip(seams, seams[1:]):

@@ -20,7 +20,7 @@
  *             deathclaw, mrHandy, securitron,
  *             wagon, brahmin, fire, rock, boulder, car
  *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit)
- *             wagon: stand, worn, broken
+ *             wagon: stand, worn, broken, parked (at camp, unhitched)
  *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve); brahmin: walk, graze, stand, rest
  *     x:      across the picture, 0 (left) to 200 (right)
  *     y:      where their feet are; 56 is the front of the road, smaller is farther back
@@ -107,7 +107,7 @@ export const pictures = {
         time: 90,
         actors: [
             { who: 'fire', x: 70 },
-            { who: 'brahmin', pose: 'stand', x: 130, y: 52 },
+            { who: 'brahmin', pose: 'rest', x: 130, y: 52 },
             { who: 'raider', pose: 'walk', x: 176, y: 50, flip: true },
         ],
     },
@@ -250,7 +250,7 @@ export const pictures = {
             { who: 'marlow', pose: 'stand', x: 76 },
             { who: 'fire', x: 100 },
             { who: 'ines', pose: 'stand', x: 126, flip: true },
-            { who: 'wagon', x: 170, y: 48 },
+            { who: 'wagon', pose: 'parked', x: 170, y: 48 },
         ],
     },
     doctor: {

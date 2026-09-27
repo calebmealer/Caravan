@@ -1120,6 +1120,13 @@ export class Scene {
 
         // Shadows first, all on the ground
         this.drawShadow(context, wagon.x + 42, wagon.y + 39, 25);
+        // Where each wheel meets the road, a small darker patch
+        context.fillStyle = 'rgba(28, 18, 20, 0.3)';
+        for (const [wx, half] of [[26, 7], [54, 6]]) {
+            context.beginPath();
+            context.ellipse(wagon.x + wx, wagon.y + 39.5, half, 1.2, 0, 0, Math.PI * 2);
+            context.fill();
+        }
         for (const beast of brahmin) this.drawShadow(context, beast.x + 18, beast.y + 31, 14);
         for (const { index } of walkers) {
             const x = this.camp ? CAMP_CREW_X[index] : CREW_X[index];
