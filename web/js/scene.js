@@ -726,7 +726,9 @@ export class Scene {
         layer.globalCompositeOperation = 'source-atop';
 
         const nearness = 1 - depth;
-        const dark = Math.min(light.dark * (0.55 + 0.45 * nearness) + extraDark * (0.4 + light.dark), 0.92);
+        // (the road and the caravan never go all the way dark: there's always a little
+        // moonlight or lantern light to see them by, even in a storm)
+        const dark = Math.min(light.dark * (0.55 + 0.45 * nearness) + extraDark * (0.4 + light.dark), depth === 0 && !extraDark ? 0.76 : 0.92);
 
         if (this.camp && depth < 0.5) {
             // Firelight: dark far from the fire, warm close to it
