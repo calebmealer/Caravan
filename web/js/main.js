@@ -26,9 +26,50 @@ function fit() {
 window.addEventListener('resize', fit);
 fit();
 
+// While the pictures load: a RobCo terminal booting up, typing out a few lines, with a
+// count of what's loaded so far
+function bootScreen() {
+    const boot = document.getElementById('boot');
+    const lines = ['ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL', 'ESTABLISHING CONNECTION TO NCR CARAVAN NETWORK...', '',
+        '> LOAD CARAVAN_TRAIL.EXE'];
+    let shown = '';
+    let line = 0;
+    let letter = 0;
+    let count = '';
+
+    const draw = () => {
+        boot.textContent = shown + (count ? `\n\n${count}` : '') + '\u2588';
+    };
+    const timer = setInterval(() => {
+        if (line >= lines.length) return;
+        if (letter < lines[line].length) {
+            shown += lines[line][letter++];
+        } else {
+            shown += '\n';
+            ++line;
+            letter = 0;
+        }
+        draw();
+    }, 14);
+
+    return {
+        progress(loaded, total) {
+            const width = 20;
+            const filled = Math.round(loaded / total * width);
+            count = `[${'#'.repeat(filled)}${'.'.repeat(width - filled)}] ${loaded}/${total}`;
+            draw();
+        },
+        finish() {
+            clearInterval(timer);
+            boot.remove();
+        },
+    };
+}
+
 async function start() {
     ui.init(document.getElementById('panel'), document.getElementById('fader'));
     game.init(stage, canvas, hud);
+    const boot = bootScreen();
 
     try {
         const [events] = await Promise.all([
@@ -36,10 +77,12 @@ async function start() {
                 if (!response.ok) throw new EventsError('The events file (events.txt) is missing.');
                 return response.text();
             }).then(parseEvents),
-            loadImages(),
+            loadImages((loaded, total) => boot.progress(loaded, total)),
         ]);
         setEvents(events);
+        boot.finish();
     } catch (error) {
+        boot.finish();
         document.getElementById('panel').hidden = false;
         document.getElementById('panel').innerHTML = '<header class="panel-head"><h1>Problem in the events file</h1></header>' +
             `<div class="panel-body reading"><p>${escapeHtml(error.message)}</p><p class="dim">Fix that line in events.txt and reload.</p></div>`;

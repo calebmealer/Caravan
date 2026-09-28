@@ -16,11 +16,18 @@ const IMAGES = [
 
 export const images = {};
 
-export function loadImages() {
+// onProgress(loaded, total) is called as each picture arrives
+export function loadImages(onProgress = null) {
+    let loaded = 0;
+    const done = (resolve) => () => {
+        onProgress?.(++loaded, IMAGES.length);
+        resolve();
+    };
+
     return Promise.all(IMAGES.map((name) => new Promise((resolve) => {
         const image = new Image();
-        image.onload = () => resolve();
-        image.onerror = () => resolve();
+        image.onload = done(resolve);
+        image.onerror = done(resolve);
         image.src = `assets/img/${name}.png`;
         images[name] = image;
     })));

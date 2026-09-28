@@ -84,6 +84,24 @@
 
     #fader.dark { opacity: 1; }
 
+    /* The RobCo terminal shown while the game loads */
+    #boot {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: calc(var(--u) * 14) calc(var(--u) * 18);
+        font: inherit;
+        font-size: calc(var(--u) * 10);
+        line-height: 1.25;
+        color: var(--green);
+        text-shadow: 0 0 calc(var(--u) * 2) var(--glow);
+        background:
+            repeating-linear-gradient(to bottom, rgba(70, 255, 110, 0.05) 0 1px, transparent 1px 3px),
+            radial-gradient(ellipse at 50% 45%, #0b2414, #020805 75%);
+        white-space: pre-wrap;
+        pointer-events: none;
+    }
+
     /* ---- The HUD over the scene ----------------------------------------
        Framed dark panels with brass edges and cream text, over the travel
        scene. Menus and event screens keep the green Pip-Boy look. */
@@ -941,6 +959,7 @@
         <div id="hud"></div>
         <div id="panel" class="panel" hidden></div>
         <div id="fader" class="dark"></div>
+        <pre id="boot" aria-live="polite"></pre>
     </div>
     <p id="rotate">Turn your phone sideways for the full view.</p>
 </div>
