@@ -9,7 +9,7 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { milesToNextLandmark, dailyMiles, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
+import { milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 import { Weather } from './weather.js';
@@ -123,6 +123,8 @@ function temperature(region, dayProgress, weather) {
 
 // Where the fire's light comes from at camp
 const FIRE_LIGHT = { x: CAMP_FIRE.x + 16, y: CAMP_FIRE.y + 20 };
+const FIRE_GROUND = CAMP_FIRE.y + 28;           // where the fire's stones sit on the ground
+const CREW_FOOT = 29;                            // from the top of a crew sprite to its feet
 const NIGHT_SHADE = [6, 8, 26];
 
 // Dark shapes that slide past in front (frames in framing.png, drawn at double
@@ -305,8 +307,23 @@ export class Scene {
         }
 
         this.nextName.textContent = landmarks[state.nextLandmark].name;
-        this.nextMiles.textContent = fill(text.hudMiles, { n: milesToNextLandmark(state) });
+        this.shownMiles = null;
+        this.updateMiles();
         this.updateWeather();
+    }
+
+    // Miles to the next stop, counting down one at a time as the wagon covers the day's miles
+    updateMiles() {
+        if (!this.nextMiles || !this.state) return;
+
+        const moving = !this.camp && !this.stopped && this.dailyMiles !== undefined;
+        const covered = moving ? Math.floor(this.dailyMiles * Math.min(this.dayProgress, 1)) : 0;
+        const miles = Math.max(milesToNextLandmark(this.state) - covered, 0);
+
+        if (miles !== this.shownMiles) {
+            this.nextMiles.textContent = fill(text.hudMiles, { n: miles });
+            this.shownMiles = miles;
+        }
     }
 
     // The weather icon and temperature, which change through the day
@@ -396,6 +413,7 @@ export class Scene {
 
     newDay(state) {
         this.state = state;
+        this.dayProgress = 0;
         // The day's weather is rolled with the journey (caravan.js); the scene just shows it
         // At camp only rain and radstorms show (it's night, by the fire)
         const weather = this.showWeather ? todaysWeather(state) : null;
@@ -415,7 +433,7 @@ export class Scene {
         this.near = this.region === 'california' ? 'bg_near_california' : 'bg_near_mojave';
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
-        this.dailyMiles = dailyMiles(state);
+        this.dailyMiles = milesToday(state);
 
         // What each crew member might say today, going by how they're doing
         this.lines = state.crew.map((member) => {
@@ -439,7 +457,10 @@ export class Scene {
         this.time += seconds;
         this.dayProgress = dayProgress;
 
-        if (!this.camp && !this.stopped) this.updateWeather();
+        if (!this.camp && !this.stopped) {
+            this.updateWeather();
+            this.updateMiles();
+        }
 
         if (!this.camp && !this.stopped) {
             for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
@@ -618,13 +639,12 @@ export class Scene {
             this.air.drawGround(layer, light, scroll.near);
             this.drawCaravan(layer, frame);
         }, 0, light, flicker);
+        if (this.camp) this.drawFire(context, frame, flicker);
         this.drawRims(context, light);
         this.drawLanterns(context, light);
         this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
 
         if (this.framing.length) this.drawGraded((layer) => this.drawFraming(layer), 0, light, flicker, 0.6);
-
-        if (this.camp) this.drawFire(context, frame, flicker);
 
         this.drawRays(context, sun, light);
 
@@ -859,32 +879,96 @@ export class Scene {
     }
 
     // The campfire, its sparks, its smoke, and its glow
+    // The campfire, its sparks, smoke and glow. Drawn after the crew, but anyone standing in
+    // front of it (nearer the viewer than its stones) is cut out of it, so they stand before
+    // the flames, dark against them, with the firelight on their edges.
     drawFire(context, frame, flicker) {
+        const front = this.rims.filter((rim) => rim.name === 'crew_hd' && rim.y + CREW_FOOT > FIRE_GROUND + 1);
+
+        // Someone just in front of the fire is backlit: their face side falls into shadow
+        for (const rim of front) {
+            const near = Math.abs(rim.x + rim.width / 4 - FIRE_LIGHT.x);
+            if (near > 48) continue;
+            rim.backlit = true;
+            const dark = 0.5 * (1 - near / 48) + 0.2;
+            this.drawTinted(context, rim, `rgba(10, 8, 20, ${dark.toFixed(3)})`);
+        }
+
+        if (!this.fireCanvas) this.fireCanvas = document.createElement('canvas');
+        const layer = this.fireCanvas;
+        if (layer.width !== context.canvas.width || layer.height !== context.canvas.height) {
+            layer.width = context.canvas.width;
+            layer.height = context.canvas.height;
+        }
+        const fire = layer.getContext('2d');
+        const cutOut = () => {
+            fire.globalCompositeOperation = 'destination-out';
+            for (const rim of front) drawFrameHD(fire, rim.name, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+            fire.globalCompositeOperation = 'source-over';
+        };
+        const begin = () => {
+            fire.setTransform(1, 0, 0, 1, 0, 0);
+            fire.clearRect(0, 0, layer.width, layer.height);
+            fire.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+            fire.imageSmoothingEnabled = false;
+        };
+        const put = (mode) => {
+            context.save();
+            context.setTransform(1, 0, 0, 1, 0, 0);
+            context.globalCompositeOperation = mode;
+            context.drawImage(layer, 0, 0);
+            context.restore();
+        };
+
+        // The fire itself, its smoke and sparks
+        begin();
         for (const puff of this.smoke) {
             const t = puff.age / 5;
             const size = 2 + t * 9;
-            context.fillStyle = rgba([112 + (1 - t) * 60, 104 + (1 - t) * 20, 120], 0.3 * (1 - t) * Math.min(puff.age * 3, 1));
-            context.beginPath();
-            context.arc(puff.x, puff.y, size, 0, Math.PI * 2);
-            context.fill();
+            fire.fillStyle = rgba([112 + (1 - t) * 60, 104 + (1 - t) * 20, 120], 0.3 * (1 - t) * Math.min(puff.age * 3, 1));
+            fire.beginPath();
+            fire.arc(puff.x, puff.y, size, 0, Math.PI * 2);
+            fire.fill();
         }
-
-        drawFrameHD(context, 'fire_hd', 64, 64, Math.floor(frame / 5) % 6, CAMP_FIRE.x, CAMP_FIRE.y);
-
+        drawFrameHD(fire, 'fire_hd', 64, 64, Math.floor(frame / 5) % 6, CAMP_FIRE.x, CAMP_FIRE.y);
         this.sparks.forEach((spark, index) => {
             const drift = ((Math.floor(frame / 8) + index * 3) % 7) - 3;
-            drawFrame(context, 'spark', 8, 8, (Math.floor(frame / 6) + index) % 2, CAMP_FIRE.x + 12 + drift, spark.y);
+            drawFrame(fire, 'spark', 8, 8, (Math.floor(frame / 6) + index) % 2, CAMP_FIRE.x + 12 + drift, spark.y);
         });
+        cutOut();
+        put('source-over');
 
+        // Its glow, which doesn't reach the fronts of those standing before it
+        begin();
         const radius = 64 * flicker;
-        const glow = context.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 0, FIRE_LIGHT.x, FIRE_LIGHT.y, radius);
+        const glow = fire.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 0, FIRE_LIGHT.x, FIRE_LIGHT.y, radius);
         glow.addColorStop(0, rgba([255, 170, 80], 0.45 * flicker));
         glow.addColorStop(0.4, rgba([255, 120, 50], 0.12 * flicker));
         glow.addColorStop(1, rgba([255, 100, 40], 0));
-        context.globalCompositeOperation = 'lighter';
-        context.fillStyle = glow;
-        context.fillRect(FIRE_LIGHT.x - radius, FIRE_LIGHT.y - radius, radius * 2, radius * 2);
-        context.globalCompositeOperation = 'source-over';
+        fire.fillStyle = glow;
+        fire.fillRect(FIRE_LIGHT.x - radius, FIRE_LIGHT.y - radius, radius * 2, radius * 2);
+        cutOut();
+        put('lighter');
+    }
+
+    // A sprite drawn again in one flat color (for shading it after it's drawn)
+    drawTinted(context, rim, color) {
+        if (!images[rim.name]?.complete) return;
+        if (!this.shadeCanvas) this.shadeCanvas = document.createElement('canvas');
+        const off = this.shadeCanvas;
+        if (off.width !== rim.width || off.height !== rim.height) {
+            off.width = rim.width;
+            off.height = rim.height;
+        }
+        const c = off.getContext('2d');
+        c.globalCompositeOperation = 'source-over';
+        c.clearRect(0, 0, rim.width, rim.height);
+        c.imageSmoothingEnabled = false;
+        c.drawImage(images[rim.name], 0, rim.frame * rim.height, rim.width, rim.height, 0, 0, rim.width, rim.height);
+        c.globalCompositeOperation = 'source-in';
+        c.fillStyle = color;
+        c.fillRect(0, 0, rim.width, rim.height);
+        drawFrameHD(context, off, rim.width, rim.height, 0, rim.x, rim.y, rim.flip);
     }
 
     drawLayer(context, name, offset) {
@@ -983,9 +1067,18 @@ export class Scene {
         let strength = 0.28;
 
         if (this.camp) {
-            direction = Math.sign(x - FIRE_LIGHT.x);
-            length = Math.min(Math.abs(x - FIRE_LIGHT.x) / 6, 14);
-            strength = 0.4;
+            // Away from the fire: sideways, and toward the viewer for someone standing in front of it
+            const dx = x - FIRE_LIGHT.x;
+            const dy = (footY - FIRE_GROUND) * 4;
+            const distance = Math.hypot(dx, dy) || 1;
+            const reach = Math.min(distance / 5, 16);
+            const ox = dx / distance * reach / 2;
+            const oy = Math.max(dy, 0) / distance * reach * 0.3;
+            context.fillStyle = 'rgba(20, 12, 14, 0.45)';
+            context.beginPath();
+            context.ellipse(x + ox, footY + oy, halfWidth + Math.abs(ox), 1.8 + oy * 0.8, 0, 0, Math.PI * 2);
+            context.fill();
+            return;
         } else if (this.sun) {
             direction = Math.sign(x - this.sun.x) || 1;
             const low = Math.min(Math.max((this.sun.y - 22) / 60, 0), 1);
@@ -1110,12 +1203,18 @@ export class Scene {
 
             if (strength < 0.05) continue;
 
-            // Light from the left lights the left edges, unless the sprite is flipped
+            // Light from the left lights the left edges, unless the sprite is flipped. Someone
+            // with the fire right behind them is edged with light on both sides.
             const fromLeft = source < center;
             const side = fromLeft !== rim.flip ? 'l' : 'r';
             rimContext.globalCompositeOperation = 'source-over';
             rimContext.globalAlpha = strength;
             drawFrameHD(rimContext, `${rim.name}_rim_${side}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+            if (rim.backlit) {
+                const other = side === 'l' ? 'r' : 'l';
+                rimContext.globalAlpha = strength * 0.7;
+                drawFrameHD(rimContext, `${rim.name}_rim_${other}`, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
+            }
 
             // Firelight wraps a little further round, like a torch on a figure in the dark:
             // a second, softer rim a pixel further in
@@ -1318,7 +1417,7 @@ export class Scene {
         this.hud.innerHTML = '';
         audio.ambience(null);                     // the rain stops with the scene
         // Let go of the offscreen canvases now: iOS limits canvas memory and frees it lazily
-        for (const canvas of [this.layer, this.rimLayer, this.shadeCanvas, this.shimmerCanvas]) {
+        for (const canvas of [this.layer, this.rimLayer, this.shadeCanvas, this.shimmerCanvas, this.fireCanvas]) {
             if (canvas) canvas.width = canvas.height = 0;
         }
     }

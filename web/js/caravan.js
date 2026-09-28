@@ -146,6 +146,20 @@ export function dailyMiles(state) {
     return Math.max(miles, 0);
 }
 
+// Today's miles, rolled once and kept, so the scene can count them down on the HUD and
+// the day ends exactly where it said. Rolled again if what sets them changes (pace,
+// brahmin, weather), and never past the next stop.
+export function milesToday(state) {
+    const key = `${state.day}:${state.pace}:${Math.min(state.brahmin, 3)}:${todaysWeather(state) || ''}`;
+
+    if (state.milesKey !== key) {
+        state.milesKey = key;
+        state.milesRoll = dailyMiles(state);
+    }
+
+    return Math.min(state.milesRoll, milesToNextLandmark(state));
+}
+
 // Uses a spare part if the wagon has broken down. Returns true if it did.
 export function fixWagon(state) {
     if (state.wagon > 0) return false;
@@ -233,7 +247,7 @@ export function advanceDay(state, resting) {
         state.wagon > 0 && state.brahmin > 0;
 
     if (!resting && (status === 'traveling' || lastLegs)) {
-        const miles = Math.min(dailyMiles(state), milesToNextLandmark(state));
+        const miles = milesToday(state);
         const reaches = miles >= milesToNextLandmark(state);
         state.miles += lastLegs && !reaches ? 0 : miles;
 
