@@ -161,6 +161,22 @@ export function drawPicture(canvas, name, region, weather = null) {
     if (light.stars > 0.3) {
         context.fillStyle = `rgba(255, 255, 255, ${light.stars * 0.8})`;
         for (let i = 0; i < 18; ++i) context.fillRect((i * 53 + view) % PICTURE_WIDTH, (i * 17) % 22, 0.5, 0.5);
+
+        // The moon, with a soft halo, somewhere the saucer isn't
+        const moonX = effects.has('saucer') ? 40 : 30 + (view * 7) % 140;
+        const halo = context.createRadialGradient(moonX, 8, 0, moonX, 8, 16);
+        halo.addColorStop(0, `rgba(220, 230, 255, ${0.28 * light.stars})`);
+        halo.addColorStop(1, 'rgba(220, 230, 255, 0)');
+        context.fillStyle = halo;
+        context.fillRect(moonX - 16, 0, 32, 24);
+        context.fillStyle = `rgba(240, 240, 226, ${light.stars})`;
+        context.beginPath();
+        context.arc(moonX, 8, 2.5, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = rgba(light.skyTop, 1);
+        context.beginPath();
+        context.arc(moonX + 1.2, 7.4, 2.1, 0, Math.PI * 2);
+        context.fill();
     }
 
     // Storm clouds: a heavy grey lid over the sky
@@ -200,7 +216,8 @@ export function drawPicture(canvas, name, region, weather = null) {
         layerContext.clearRect(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT);
         draw(layerContext);
         layerContext.globalCompositeOperation = 'source-atop';
-        const dark = light.dark * (0.55 + 0.45 * (1 - depth));
+        // (the figures up front keep a little moonlight, so a night picture still reads)
+        const dark = light.dark * (0.55 + 0.45 * (1 - depth)) * (depth === 0 ? 0.72 : 1);
         if (dark > 0.01) {
             layerContext.fillStyle = rgba([6, 8, 26], dark);
             layerContext.fillRect(0, 0, PICTURE_WIDTH, PICTURE_HEIGHT);
@@ -317,6 +334,33 @@ export function drawPicture(canvas, name, region, weather = null) {
                 context.restore();
             }
             context.restore();
+        }
+    }
+
+    // A campfire lights up the dark around it
+    if (light.dark > 0.2) {
+        context.globalCompositeOperation = 'lighter';
+        for (const actor of spec.actors || []) {
+            if (actor.who !== 'fire') continue;
+            const foot = actor.y ?? GROUND;
+            const glow = context.createRadialGradient(actor.x, foot - 4, 0, actor.x, foot - 4, 38);
+            glow.addColorStop(0, `rgba(255, 150, 60, ${0.42 * light.dark})`);
+            glow.addColorStop(0.4, `rgba(220, 100, 40, ${0.16 * light.dark})`);
+            glow.addColorStop(1, 'rgba(200, 80, 30, 0)');
+            context.fillStyle = glow;
+            context.fillRect(actor.x - 40, foot - 44, 80, 60);
+        }
+        context.globalCompositeOperation = 'source-over';
+    }
+
+    // Dark shapes in the near corners (the same ones that pass in front on the trail),
+    // so the picture has a foreground to look past
+    const framing = images.framing;
+    if (framing?.complete && framing.naturalWidth) {
+        const frames = framing.naturalHeight / 128;
+        const corners = [[-30 + (view % 12), hash(name) % frames], [PICTURE_WIDTH - 26 - (view % 9), (hash(name) >> 3) % frames]];
+        for (const [x, frame] of corners) {
+            context.drawImage(framing, 0, frame * 128, 112, 128, x, PICTURE_HEIGHT - 26, 56, 64);
         }
     }
 

@@ -340,33 +340,49 @@
 
     /* ---- Title ------------------------------------------------------------ */
 
+    /* The title menu: one small Pip-Boy screen, its options all the same width */
     .title-menu {
         left: 50%;
-        top: calc(var(--u) * 76);
+        top: calc(var(--u) * 74);
         transform: translateX(-50%);
         display: grid;
-        gap: calc(var(--u) * 3);
-        justify-items: center;
+        gap: calc(var(--u) * 1.5);
+        min-width: calc(var(--u) * 150);
+        padding: calc(var(--u) * 4);
+        background:
+            repeating-linear-gradient(to bottom, rgba(70, 255, 110, 0.05) 0 1px, transparent 1px 3px),
+            rgba(4, 14, 8, 0.8);
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+        border: calc(var(--u) * 0.75) solid var(--frame);
+        border-radius: calc(var(--u) * 3);
+        box-shadow: 0 0 0 calc(var(--u) * 1.5) rgba(0, 0, 0, 0.6), 0 0 calc(var(--u) * 8) rgba(70, 255, 110, 0.18);
+        color: var(--green);
+        text-shadow: 0 0 calc(var(--u) * 2) var(--glow);
         pointer-events: auto;
     }
 
     .title-option {
         all: unset;
         cursor: pointer;
-        padding: calc(var(--u) * 2) calc(var(--u) * 10);
-        font-size: calc(var(--u) * 13);
-        border: calc(var(--u) * 0.75) solid transparent;
-        background: rgba(6, 18, 10, 0.7);
+        padding: calc(var(--u) * 1.5) calc(var(--u) * 8) calc(var(--u) * 1.5) calc(var(--u) * 5);
+        font-size: calc(var(--u) * 12);
+        white-space: nowrap;
     }
 
-    .title-option:hover, .title-option:focus-visible { border-color: var(--green); }
+    .title-option:hover, .title-option:focus-visible, .title-option:active {
+        background: var(--green);
+        color: #04140a;
+        text-shadow: none;
+        box-shadow: 0 0 calc(var(--u) * 4) var(--glow);
+    }
     .title-option::before { content: '▸ '; color: var(--dim); }
+    .title-option:hover::before, .title-option:focus-visible::before, .title-option:active::before { color: #04140a; }
 
     .tap-to-start {
-        padding: calc(var(--u) * 2) calc(var(--u) * 10);
-        background: rgba(6, 18, 10, 0.8);
-        border: calc(var(--u) * 0.75) solid var(--frame);
-        font-size: calc(var(--u) * 13);
+        padding: calc(var(--u) * 1.5) calc(var(--u) * 8);
+        text-align: center;
+        font-size: calc(var(--u) * 12);
         animation: blink 1.2s steps(2, jump-none) infinite;
     }
 
