@@ -196,7 +196,7 @@ async function supplies(state, percent) {
             const rows = storeItems.map((item, index) => {
                 const amount = state[item.stock];
                 return `<tr class="${index === selected ? 'current' : ''}" data-index="${index}">` +
-                    `<th>${escapeHtml(item.name)}</th>` +
+                    `<th>${ui.optionIcon(index)}${escapeHtml(item.name)}</th>` +
                     `<td class="num${amount ? '' : ' dim'}">${amount}${item.unit ? ' ' + item.unit : ''}</td>` +
                     `<td class="num dim">${supplyPrice(item, percent)}c</td>` +
                     `<td class="steppers"><button type="button" class="step" data-change="-1" data-index="${index}" ${bought[index] ? '' : 'disabled'}>−</button>` +
@@ -214,6 +214,7 @@ async function supplies(state, percent) {
                 `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
 
             drawFrame(element.querySelector('.pip-item').getContext('2d'), 'pip_items', 64, 64, selected, 0, 0);
+            ui.drawOptionIcons(element);
 
             element.querySelectorAll('tr').forEach((row) => row.addEventListener('click', () => {
                 selected = Number(row.dataset.index);
@@ -261,7 +262,7 @@ async function trade(state, town) {
             const rows = goods.map((good, index) => {
                 const price = town.goods[index];
                 return `<tr class="${index === selected ? 'current' : ''}${price ? '' : ' dim'}" data-index="${index}">` +
-                    `<th>${escapeHtml(good.name)}</th><td class="num">${state.goods[index]}</td>` +
+                    `<th>${ui.optionIcon(7 + index)}${escapeHtml(good.name)}</th><td class="num">${state.goods[index]}</td>` +
                     `<td class="num">${price ? crew.barterPrice(price) : '–'}</td>` +
                     `<td class="num">${price ? crew.barterSellPrice(price) : '–'}</td>` +
                     `<td class="steppers"><button type="button" class="step" data-change="-1" data-index="${index}" ${price && state.goods[index] ? '' : 'disabled'}>Sell</button>` +
@@ -278,6 +279,7 @@ async function trade(state, town) {
                 `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
 
             drawFrame(element.querySelector('.pip-item').getContext('2d'), 'pip_items', 64, 64, 7 + selected, 0, 0);
+            ui.drawOptionIcons(element);
 
             element.querySelectorAll('tbody tr').forEach((row) => row.addEventListener('click', () => {
                 selected = Number(row.dataset.index);
@@ -894,6 +896,25 @@ async function ending(state, result) {
         await ui.screen(html, (element, done) => {
             drawPlace(element.querySelector('.pip-picture'), vegas.art);
             element.querySelector('.continue').addEventListener('click', () => done());
+
+            // The rows count up one after another, then the total, like a Pip-Boy tallying up
+            const cells = [...element.querySelectorAll('.score dd')];
+            const targets = cells.map((cell) => Number(cell.textContent));
+            cells.forEach((cell) => { cell.textContent = '0'; });
+            let row = 0;
+            let started = performance.now();
+            const tick = (now) => {
+                if (row >= cells.length || !cells[row].isConnected) return;
+                const t = Math.min((now - started) / 350, 1);
+                cells[row].textContent = String(Math.round(targets[row] * t));
+                if (t >= 1) {
+                    audio.play('blip');
+                    ++row;
+                    started = now;
+                }
+                requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
         });
     } else {
         audio.music(null);
