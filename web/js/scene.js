@@ -476,6 +476,8 @@ export class Scene {
         if (!this.camp && !this.stopped) {
             this.updateWeather();
             this.updateMiles();
+            this.updateTumbleweed(seconds);
+            this.updateDustDevil(seconds);
         }
 
         if (!this.camp && !this.stopped) {
@@ -635,6 +637,7 @@ export class Scene {
         }, 0.38, light);
 
         if (approach) this.drawCityLights(context, approach, WELCOME, 'welcome_sign_lights', light);
+        this.drawDustDevil(context, light);
 
         for (const lamp of this.landmarkLights) {
             const glow = Math.min(light.dark * 1.3 + light.stars * 0.3, 1);
@@ -654,6 +657,7 @@ export class Scene {
             this.drawLayer(layer, this.near, scroll.near);
             this.air.drawGround(layer, light, scroll.near);
             this.drawCaravan(layer, frame);
+            this.drawTumbleweed(layer);
         }, 0, light, flicker);
         if (this.camp) this.drawFire(context, frame, flicker);
         this.drawRims(context, light);
@@ -770,6 +774,105 @@ export class Scene {
 
     // Darkened edges, like an old lens, which also help the HUD text stand out
     // Darker edges all round, drawn once and reused, since it never changes
+    // Now and then a tumbleweed comes bouncing down the road, faster than the wagon
+    updateTumbleweed(seconds) {
+        if (this.logo || this.weather === 'rain' || this.weather === 'radstorm') return;
+
+        if (!this.tumbleweed) {
+            this.tumbleWait = (this.tumbleWait ?? randRange(40, 120) / 10) - seconds;
+            if (this.tumbleWait > 0) return;
+            this.tumbleWait = randRange(90, 260) / 10;
+            this.tumbleweed = { x: WIDTH + 12, y: randRange(150, 163), speed: randRange(90, 130), time: 0, size: randRange(6, 9) };
+        }
+
+        const weed = this.tumbleweed;
+        weed.time += seconds;
+        weed.x -= weed.speed * seconds * (this.weather === 'dust' ? 1.5 : 1);
+        if (weed.x < -16) this.tumbleweed = null;
+    }
+
+    drawTumbleweed(context) {
+        const weed = this.tumbleweed;
+        if (!weed) return;
+
+        // Bounces that get lower, then a fresh hop
+        const hop = Math.abs(Math.sin(weed.time * 5.5)) * (4 + 3 * Math.abs(Math.sin(weed.time * 0.9)));
+        const cx = weed.x;
+        const cy = weed.y - weed.size - hop;
+        const spin = -weed.time * 9;
+
+        context.fillStyle = `rgba(40, 28, 24, ${0.28 - hop * 0.02})`;
+        context.beginPath();
+        context.ellipse(cx, weed.y, weed.size * 0.9, 1.2, 0, 0, Math.PI * 2);
+        context.fill();
+
+        // A tangle of twigs: a dark, see-through heart, then loops at different angles,
+        // turning as it rolls, lit on top
+        context.fillStyle = 'rgba(92, 64, 42, 0.55)';
+        context.beginPath();
+        context.arc(cx, cy, weed.size * 0.8, 0, Math.PI * 2);
+        context.fill();
+        context.lineWidth = 0.5;
+        for (let loop = 0; loop < 9; ++loop) {
+            context.strokeStyle = ['rgb(112, 80, 52)', 'rgb(150, 112, 72)', 'rgb(186, 146, 96)'][loop % 3];
+            context.beginPath();
+            context.ellipse(cx + Math.sin(loop * 2.1) * 0.8, cy + Math.cos(loop * 1.3) * 0.6, weed.size * (0.75 + 0.05 * (loop % 4)),
+                weed.size * (0.3 + 0.08 * loop), spin + loop * 0.7, 0, Math.PI * 2);
+            context.stroke();
+        }
+        context.fillStyle = 'rgba(214, 176, 120, 0.8)';
+        for (let twig = 0; twig < 5; ++twig) {
+            const angle = spin * 0.5 + twig * 1.26;
+            context.fillRect(cx + Math.cos(angle) * weed.size * 0.9, cy + Math.sin(angle) * weed.size * 0.9 - 0.5, 1, 0.5);
+        }
+    }
+
+    // Out in the Mojave on a hot, still day, a dust devil wanders across the flats
+    updateDustDevil(seconds) {
+        const hot = this.weather === 'heat' || !this.weather;
+        if (this.logo || this.region === 'california' || !hot) return;
+
+        if (!this.devil) {
+            this.devilWait = (this.devilWait ?? randRange(20, 90) / 10) - seconds;
+            if (this.devilWait > 0 || this.dayProgress < 0.25 || this.dayProgress > 0.7) return;
+            this.devilWait = randRange(200, 420) / 10;
+            this.devil = { x: randRange(240, 420), time: 0, life: randRange(90, 140) / 10, height: randRange(34, 50) };
+        }
+
+        this.devil.time += seconds;
+        this.devil.x -= (SPEEDS.mid * 0.8 + 4) * seconds;
+        if (this.devil.time > this.devil.life || this.devil.x < -20) this.devil = null;
+    }
+
+    drawDustDevil(context, light) {
+        const devil = this.devil;
+        if (!devil || light.dark > 0.4) return;
+
+        const fade = Math.min(devil.time / 1.5, (devil.life - devil.time) / 1.5, 1);
+        const base = 134;
+        // A funnel of dust: narrow and dense at the ground, wide and thin above, leaning
+        // and wobbling as it turns
+        for (let i = 0; i < 26; ++i) {
+            const up = i / 25;
+            const y = base - up * devil.height;
+            const width = 1.5 + up * up * 9;
+            const sway = Math.sin(devil.time * 2 + up * 3) * 2.5 * up + up * 5;
+            const turn = Math.sin(devil.time * 9 + i * 1.7) * width * 0.6;
+            context.fillStyle = `rgba(236, 214, 178, ${(0.5 - up * 0.28) * fade})`;
+            context.beginPath();
+            context.ellipse(devil.x + sway + turn * 0.3, y, width, 1.6, 0, 0, Math.PI * 2);
+            context.fill();
+            // Darker streaks of grit whipping round it
+            context.fillStyle = `rgba(150, 118, 88, ${(0.45 - up * 0.3) * fade})`;
+            context.fillRect(devil.x + sway + turn, y, 1, 0.5);
+        }
+        // Dust kicked up round its foot
+        context.fillStyle = `rgba(206, 176, 134, ${0.3 * fade})`;
+        context.beginPath();
+        context.ellipse(devil.x, base + 1, 8, 2, 0, 0, Math.PI * 2);
+        context.fill();
+    }
+
     drawVignette(context) {
         if (!vignette) {
             vignette = document.createElement('canvas');

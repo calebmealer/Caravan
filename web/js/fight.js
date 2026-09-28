@@ -422,8 +422,19 @@ async function battle(state, stage, canvas, hud, group) {
             const context = scene.context;
             const blink = Math.floor(time * 6) % 2 === 0;
 
-            // The scenery a shade darker, so the attackers stand out against it
-            context.fillStyle = 'rgba(24, 16, 22, 0.14)';
+            // The scenery darker, most of all the distance, so the attackers on the road stand
+            // out against it; and the edges drawn in, the way a fight narrows the eyes
+            const backdrop = context.createLinearGradient(0, 0, 0, HEIGHT);
+            backdrop.addColorStop(0, 'rgba(24, 16, 22, 0.3)');
+            backdrop.addColorStop(0.5, 'rgba(24, 16, 22, 0.26)');
+            backdrop.addColorStop(0.62, 'rgba(24, 16, 22, 0.08)');
+            backdrop.addColorStop(1, 'rgba(24, 16, 22, 0.04)');
+            context.fillStyle = backdrop;
+            context.fillRect(0, 0, WIDTH, HEIGHT);
+            const edges = context.createRadialGradient(WIDTH / 2, HEIGHT * 0.62, HEIGHT * 0.45, WIDTH / 2, HEIGHT * 0.62, WIDTH * 0.62);
+            edges.addColorStop(0, 'rgba(60, 10, 8, 0)');
+            edges.addColorStop(1, 'rgba(60, 10, 8, 0.32)');
+            context.fillStyle = edges;
             context.fillRect(0, 0, WIDTH, HEIGHT);
 
             // Shooters hide behind their rocks, so the rocks go on top
