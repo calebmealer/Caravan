@@ -104,6 +104,7 @@ class Event:
         self.unless = []
         self.wild = False
         self.weather = False          # waits for weather, which the GBA game doesn't have
+        self.sight = False            # happens at a sight the web game stops at (explore:/camp:)
         self.scene = ''
         self.choices = []
 
@@ -239,14 +240,14 @@ def parse(text):
         started = bool(event.scene or event.choices)
         choice = event.choices[-1] if event.choices else None
         outcome = choice.outcomes[-1] if choice and choice.outcomes else None
-        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather)\s*:\s*(.*)$', line,
+        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp)\s*:\s*(.*)$', line,
                              re.IGNORECASE)
 
         if key_match:
             key = key_match.group(1).lower()
             value = key_match.group(2).strip()
 
-            if key in ('where', 'weight', 'once', 'after', 'unless', 'wild') and started:
+            if key in ('where', 'weight', 'once', 'after', 'unless', 'wild', 'explore', 'camp') and started:
                 fail(line_number, '"' + key + ':" must go right under the event title, before the scene.')
 
             if key == 'where':
@@ -269,6 +270,8 @@ def parse(text):
 
             elif key == 'weather':
                 event.weather = True
+            elif key in ('explore', 'camp'):
+                event.sight = True
             elif key == 'weight':
                 if not value.isdigit() or int(value) <= 0:
                     fail(line_number, 'Write "weight:" as a whole number above zero, like "weight: 2".')
@@ -380,8 +383,8 @@ def parse(text):
             event.scene = add_text(event.scene, line, paragraph_break)
 
     validate(events)
-    # The GBA game has no weather, so events that wait for it are left out
-    return [event for event in events if not event.weather]
+    # The GBA game has no weather or stops at sights, so events that wait for them are left out
+    return [event for event in events if not event.weather and not event.sight]
 
 
 def validate(events):

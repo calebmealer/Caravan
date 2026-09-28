@@ -9,7 +9,7 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
+import { isSight, milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 import { Weather } from './weather.js';
@@ -312,6 +312,7 @@ export class Scene {
 
         this.nextName.textContent = landmarks[state.nextLandmark].name;
         this.shownMiles = null;
+        this.shownNext = state.nextLandmark;
         this.updateMiles();
         this.updateWeather();
     }
@@ -322,7 +323,16 @@ export class Scene {
 
         const moving = !this.camp && !this.stopped && this.dailyMiles !== undefined;
         const covered = moving ? Math.floor(this.dailyMiles * Math.min(this.dayProgress, 1)) : 0;
-        const miles = Math.max(milesToNextLandmark(this.state) - covered, 0);
+        const here = this.state.miles + covered;
+        // Sights passed today give way to the stop after them
+        let next = this.state.nextLandmark;
+        while (isSight(next) && landmarks[next].mile <= here && covered > 0) ++next;
+        const miles = Math.max(landmarks[next].mile - here, 0);
+
+        if (next !== this.shownNext) {
+            this.nextName.textContent = landmarks[next].name;
+            this.shownNext = next;
+        }
 
         if (miles !== this.shownMiles) {
             this.nextMiles.textContent = fill(text.hudMiles, { n: miles });
@@ -1020,23 +1030,26 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
-    // The next stop, growing on the horizon ahead, and the last one, shrinking away behind
+    // The stops ahead, growing on the horizon, and the ones passed, shrinking away behind.
+    // Sights slide by without stopping; the farthest are drawn first.
     drawLandmark(context) {
         if (!this.landmark) return;
 
-        const progress = this.dailyMiles * this.dayProgress;
-        const ahead = Math.max(this.milesLeft - progress, 0);
-        const previous = landmarks[this.state.nextLandmark - 1];
+        const here = this.state.miles + (this.camp ? 0 : this.dailyMiles * this.dayProgress);
+        const inView = [];
 
-        if (previous) {
-            const behind = this.state.miles - previous.mile + (this.camp ? 0 : progress);
-            if (behind <= LANDMARK_BEHIND) this.drawOneLandmark(context, previous, behind, -1);
-        }
+        landmarks.forEach((place, index) => {
+            const ahead = place.mile - here;
 
-        // New Vegas has its own skyline
-        if (this.region === 'vegas' && this.landmark === landmarks[landmarks.length - 1]) return;
+            // New Vegas has its own skyline
+            if (this.region === 'vegas' && index === landmarks.length - 1) return;
 
-        if (ahead <= LANDMARK_RANGE) this.drawOneLandmark(context, this.landmark, ahead, 1);
+            if (ahead >= 0 ? ahead <= LANDMARK_RANGE : -ahead <= LANDMARK_BEHIND) inView.push([place, ahead]);
+        });
+
+        inView.sort((first, second) => Math.abs(second[1]) - Math.abs(first[1]));
+
+        for (const [place, ahead] of inView) this.drawOneLandmark(context, place, Math.abs(ahead), ahead >= 0 ? 1 : -1);
     }
 
     // side: 1 ahead of the caravan, -1 behind it

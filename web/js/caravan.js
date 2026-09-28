@@ -51,6 +51,28 @@ export function newCaravan() {
 
 export const milesToNextLandmark = (state) => landmarks[state.nextLandmark].mile - state.miles;
 
+// Sights are passed on the road without stopping; the day only ends early at a town
+// (or New Vegas), or at a sight the player chose to stop at
+export const isSight = (index) => index > 0 && index < landmarks.length - 1 && !landmarks[index].town;
+
+export function nextTown(state) {
+    let index = state.nextLandmark;
+    while (isSight(index)) ++index;
+    return index;
+}
+
+// The town the caravan is still in (it hasn't set out yet), or -1
+export function atTown(state) {
+    const index = state.nextLandmark - 1;
+    return index >= 0 && landmarks[index].town && landmarks[index].mile === state.miles ? index : -1;
+}
+
+// The sight the caravan is stopped at, or -1 if it's out on the open road
+export function atSight(state) {
+    const index = state.nextLandmark - 1;
+    return isSight(index) && landmarks[index].mile === state.miles ? index : -1;
+}
+
 // ---- Weather ----------------------------------------------------------------------------
 // Each travel day has its weather, rolled when the day starts (see rules.js). It's
 // kept in the save with the day it belongs to.
@@ -148,7 +170,7 @@ export function dailyMiles(state) {
 
 // Today's miles, rolled once and kept, so the scene can count them down on the HUD and
 // the day ends exactly where it said. Rolled again if what sets them changes (pace,
-// brahmin, weather), and never past the next stop.
+// brahmin, weather), and never past the next town.
 export function milesToday(state) {
     const key = `${state.day}:${state.pace}:${Math.min(state.brahmin, 3)}:${todaysWeather(state) || ''}`;
 
@@ -157,7 +179,7 @@ export function milesToday(state) {
         state.milesRoll = dailyMiles(state);
     }
 
-    return Math.min(state.milesRoll, milesToNextLandmark(state));
+    return Math.min(state.milesRoll, landmarks[nextTown(state)].mile - state.miles);
 }
 
 // Uses a spare part if the wagon has broken down. Returns true if it did.
@@ -181,11 +203,12 @@ export function checkStatus(state) {
     return 'traveling';
 }
 
-// Moves the caravan through one day, either traveling or resting
-export function advanceDay(state, resting) {
+// Moves the caravan through one day, either traveling or resting. stopAt is a sight the
+// player asked to stop at today; the day's travel ends there.
+export function advanceDay(state, resting, stopAt = -1) {
     const result = {
         message: '', icon: null, stop: false, reachedLandmark: false, landmark: 0, event: -1, death: false,
-        result: 'traveling',
+        result: 'traveling', passed: [],
     };
     const pace = rules.paces[state.pace];
     const ration = rules.rations[state.rations];
@@ -247,9 +270,16 @@ export function advanceDay(state, resting) {
         state.wagon > 0 && state.brahmin > 0;
 
     if (!resting && (status === 'traveling' || lastLegs)) {
-        const miles = milesToday(state);
+        const stopping = isSight(stopAt) && landmarks[stopAt].mile > state.miles;
+        const miles = stopping ? Math.min(milesToday(state), landmarks[stopAt].mile - state.miles) : milesToday(state);
         const reaches = miles >= milesToNextLandmark(state);
         state.miles += lastLegs && !reaches ? 0 : miles;
+
+        // Sights along today's road go by, unless this is the one to stop at
+        while (isSight(state.nextLandmark) && landmarks[state.nextLandmark].mile <= state.miles &&
+            !(stopping && state.nextLandmark === stopAt)) {
+            result.passed.push(state.nextLandmark++);
+        }
 
         if (milesToNextLandmark(state) === 0) {
             result.reachedLandmark = true;

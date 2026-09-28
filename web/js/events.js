@@ -158,7 +158,7 @@ export function parseEvents(source) {
 
             event = {
                 title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false, picture: 'road', weather: [],
-                needs: [], after: [], unless: [], scene: '', choices: [],
+                needs: [], after: [], unless: [], scene: '', choices: [], sight: null, stay: null,
             };
             events.push(event);
             return;
@@ -169,13 +169,13 @@ export function parseEvents(source) {
         const started = Boolean(event.scene || event.choices.length);
         const choice = event.choices[event.choices.length - 1];
         const outcome = choice && choice.outcomes[choice.outcomes.length - 1];
-        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather)\s*:\s*(.*)$/i);
+        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp)\s*:\s*(.*)$/i);
 
         if (key) {
             const name = key[1].toLowerCase();
             const value = key[2].trim();
 
-            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture', 'weather'].includes(name) && started) {
+            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture', 'weather', 'explore', 'camp'].includes(name) && started) {
                 fail(lineNumber, `"${name}:" must go right under the event title, before the scene.`);
             }
 
@@ -194,6 +194,19 @@ export function parseEvents(source) {
 
                     if (event.minMile > event.maxMile) fail(lineNumber, 'The first mile number should be the smaller one.');
                 }
+            } else if (name === 'explore' || name === 'camp') {
+                // Tied to a sight: happens when the crew stops there and looks around, or
+                // makes camp there; never at random on the road
+                const index = landmarks.findIndex((place) => place.name.toLowerCase() === value.toLowerCase());
+                const sights = landmarks.filter((place, at) => at > 0 && at < landmarks.length - 1 && !place.town).map((place) => place.name);
+
+                if (event.sight) fail(lineNumber, 'An event can only have one "explore:" or "camp:" line.');
+                if (index < 0 || !sights.includes(landmarks[index].name)) {
+                    fail(lineNumber, `Write "${name}:" with the name of a sight (a stop that isn't a town): ${sights.join(', ')}.`);
+                }
+
+                event.sight = landmarks[index].name;
+                event.stay = name;
             } else if (name === 'weather') {
                 if (!value) fail(lineNumber, `Write "weather:" as one or more of: ${WEATHERS.join(', ')}.`);
                 for (const kind of value.toLowerCase().split(',').map((word) => word.trim()).filter(Boolean)) {
@@ -418,13 +431,15 @@ function rememberByTitle(state) {
     state.eventKeys = 'title';
 }
 
-export function pickEvent(state) {
+export function pickEvent(state, sight = null, stay = null) {
     rememberByTitle(state);
 
     const weights = allEvents.map((event) => {
+        if (event.sight !== sight || event.stay !== stay) return 0;
+
         const key = keyOf(event);
         const weather = (state.weatherDay === state.day ? state.weather : null) || 'clear';
-        let fits = state.miles >= event.minMile && state.miles <= event.maxMile &&
+        let fits = (sight || (state.miles >= event.minMile && state.miles <= event.maxMile)) &&
             (!event.weather.length || event.weather.includes(weather)) &&
             !(event.once && state.eventSeen[key]) && !(state.eventGap[key] > 0) &&
             (!event.wild || state.wildWasteland) && hasNeeds(state, event.needs);

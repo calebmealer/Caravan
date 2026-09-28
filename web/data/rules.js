@@ -30,6 +30,11 @@ export const daySeconds = 10;
 // How long the campfire scene shows when the crew rests (a tap skips it).
 export const restSeconds = 3.5;
 
+// Sights (stops that aren't towns) go by without stopping. A tap while one is within the
+// day's travel stops the caravan there for the day; this many miles after passing one, a
+// tap still pulls up at it.
+export const sightStopGrace = 3;
+
 // Random wobble in miles traveled each day (plus or minus this many).
 export const dailyMilesWobble = 2;
 

@@ -93,6 +93,14 @@ export const menuPace = "Change pace";
 export const menuRations = "Change rations";
 export const menuRest = "Rest for a day";
 export const menuMap = "Look at the map";
+export const menuTown = "Back into {name}";              // still in town, before setting out
+export const menuExplore = "Look around {name}";         // stopped at a sight
+export const menuRestAt = "Make camp at {name}";         // resting at a sight, the first time
+
+// Sights on the road: the caravan rolls past unless you tap to stop
+export const sightAhead = "{name} ahead. Tap to stop there.";
+export const sightStopping = "Pulling up at {name}.";
+export const sightPassed = "You pass {name}.";
 
 // The map of the route
 export const mapHeading = "The Long 15";

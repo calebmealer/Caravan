@@ -48,6 +48,16 @@
 #                  Nipton 308, Camp Searchlight 317, Novac 327, Primm 345,
 #                  Goodsprings 362, Sloan 385, New Vegas 420.
 #
+#  explore:        Optional. Ties the event to a sight (a stop that isn't a
+#                  town): Necropolis, Baker, Nipton, Camp Searchlight, or
+#                  Sloan. The caravan rolls past sights unless the player taps
+#                  to stop there. Stopped at one, "Look around" plays one of
+#                  its explore: events, once per trip. Write it like
+#                  "explore: Nipton". These never happen at random on the road.
+#
+#  camp:           Optional. Like explore:, but for the first night the crew
+#                  rests at that sight: "camp: Baker".
+#
 #  weather:        Optional. The event only happens on a day with this
 #                  weather: rain, dust, radstorm, heat, or clear (no weather).
 #                  Several can go on one line: "weather: rain, radstorm".
@@ -1406,3 +1416,256 @@ raiders pass twenty feet away and never see a thing.
 70% You turn off the road and wait. The raiders walk right past.
 30% A raider trips over a brahmin, and the shooting starts.
 fight: raiders
+
+
+# =============================================================================
+#  SIGHTS
+#  What happens when the caravan stops at a sight and looks around (explore:)
+#  or makes camp there for the night (camp:). See "explore:" at the top.
+# =============================================================================
+
+=== The Ghoul City
+explore: Necropolis
+picture: ghouls
+
+The streets of Necropolis are drifts of sand between broken walls. A manhole
+cover sits propped open on a brick, and there's lamplight down there, and the
+smell of cooking.
+
+A few ghouls watch you from a doorway. None of them wave.
+
+> Knock and ask to trade
+needs: caps 30
+70% An old ghoul in a waterworks uniform lets you down the ladder. The sewers
+are dry, clean, and full of salvage. He sells you the lot for thirty caps and
+throws in a tin of something he swears is peaches.
+effects: caps -30, stimpaks +1, parts +1, food +10
+30% A ghoul takes your caps through a gap in the grate, then slams it shut.
+Laughter echoes down the tunnels.
+effects: caps -30
+
+> Ask about the city
+needs: charisma 6
+100% {name} sits on the curb with the ghouls and asks what the city was like
+before. It takes an hour. By the end they are showing {name} where the old
+watershed stores are hidden, and filling your bottles from it.
+effects: water +12
+
+> Pick through the ruins
+60% You work the collapsed houses at the edge of town and come up with a box
+of shotgun shells and a doctor's bag with one Stimpak still in it.
+effects: ammo +15, stimpaks +1
+40% The ghouls in the doorway were not the only ones watching. Feral ones come
+out of the cellars at a run.
+fight: ghouls
+
+
+=== A Night in Necropolis
+camp: Necropolis
+picture: ghoulTraders
+
+You make camp inside the shell of a church. After dark, an old ghoul woman
+shuffles up to your fire with a covered pot and asks if she might sit.
+
+> Share the fire
+100% Her name is Set-your-watch Sally. She has outlived three husbands and a
+war, and she tells you all about all four. The stew is mostly mole rat. Nobody
+complains. In the morning she's gone, and there's a Stimpak on your pack.
+effects: health +10, stimpaks +1
+
+> Send her on her way
+100% She nods like she expected it and goes back into the dark. Nobody sleeps
+well. The ruins creak all night, and every creak sounds like footsteps.
+effects: health -5
+
+
+=== The Thermometer
+explore: Baker
+picture: heat
+
+The World's Tallest Thermometer stands over what's left of Baker, stuck at 134
+degrees. The gift shop under it still has its roof. Barely.
+
+> Search the gift shop
+70% Behind the counter: two cases of warm Sunset Sarsaparilla, a box of
+bottle caps somebody never cashed in, and a snow globe of the thermometer.
+{name} keeps the snow globe.
+effects: water +10, caps +25
+30% The roof picks that moment to give up. {name} gets out, mostly.
+effects: hurt -20, injured
+
+> Fix the dial
+needs: intelligence 6
+100% {name} climbs the maintenance ladder with a wrench and a lot of opinions.
+Half an hour later the dial swings down to 109 and stays there. Half an hour
+after that, a trader passing on the highway stops to stare, then tips you a
+crate of supplies for "the most honest thing I've seen in Baker."
+effects: food +20, parts +1
+
+> Rest in its shade
+100% The crew lies in the long shadow of the thermometer all afternoon. Nobody
+says much. It's the coolest anyone has been in days.
+effects: health +10
+
+
+=== Camped at Baker
+camp: Baker
+picture: camp
+
+You make camp at the foot of the thermometer. The dry lake beyond it goes on
+forever, flat and white under the moon.
+
+70% The night is still and cool. For once, there's nothing out there but
+stars. The crew wakes rested.
+effects: health +10
+30% Around midnight, something big crosses the dry lake: two green lights,
+low and steady. It doesn't come any closer. In the morning there are tracks
+in the salt as wide as a wagon, going nowhere in particular.
+effects: health +5
+
+
+=== The Ruins of Nipton
+explore: Nipton
+picture: legion
+
+The town hall is a black shell, still smoking. On its steps, a man in a
+dog-pelt hood is waiting for you as if he knew you'd stop. Legion.
+
+"Tell everyone you meet what you saw here," he says. "That is all Caesar
+asks of you."
+
+> Nod and back away
+100% He smiles, as if you've understood something. When you look back from
+the edge of town, he's gone. So is the smile off {name}'s face, for the rest of
+the day.
+sets: met_vulpes
+
+> Search the houses anyway
+70% The Legion took what it wanted, which wasn't much. You find canned food
+in a cellar, and a lockbox of caps under a charred floorboard.
+effects: food +20, caps +40
+30% A pair of Legion recruits catch you at it. "Looters," one says, almost
+pleased. "We crucify looters."
+effects: hurt -15
+fight: raiders
+
+> Look for survivors
+needs: perception 7
+100% {name} hears it first: a knock, from under the floor of the general
+store. A woman and her son have been hiding in the root cellar for two days.
+You give them water and point them west. The boy gives {name} a lucky cap
+with a star on it.
+effects: water -4, caps +1
+sets: nipton_survivors
+
+
+=== Camped at Nipton
+camp: Nipton
+picture: camp
+
+You make camp by the well at the edge of Nipton. It's the only water for
+miles, and nobody wants to be here.
+
+> Stand watch all night
+100% Nobody sleeps, but nobody comes. At first light you fill every bottle
+you have from the well and roll out.
+effects: water +15, health -5
+
+> Try to sleep
+60% The night passes. You fill your bottles from the well in the morning, and
+nobody mentions the dreams.
+effects: water +15
+40% You wake to find the crosses along the road have been straightened.
+Someone was here in the night, working quietly, twenty yards from your fire.
+They didn't touch you. They wanted you to know that.
+effects: water +15, health -10
+
+
+=== Camp Searchlight
+explore: Camp Searchlight
+picture: glowing
+
+The Geiger counter never stops clicking in Searchlight. The NCR supply depot
+is right there on the main street, doors hanging open. Ghoul soldiers in NCR
+fatigues shamble up and down the road, still walking their last patrol.
+
+> Raid the supply depot
+needs: ammo 10
+100% You go in fast, grab what you can carry, and go out faster. The ghouls
+don't like it.
+effects: rads +120, radaway +2, ammo +40, stimpaks +1
+fight: ghouls
+
+> Sneak in the back
+needs: agility 7
+100% {name} slips in through the back, keeping low below the windows, and
+comes out with a duffel bag full of RadAway and a box of rifle rounds. Not a
+single ghoul looks up.
+effects: rads +60, radaway +2, ammo +30
+
+> Leave well alone
+100% You watch the ghouls walk their patrol for a while. One of them salutes
+the flagpole every time it passes. Then you leave.
+effects: rads +20
+
+
+=== The Night Patrol
+camp: Camp Searchlight
+picture: glowing
+
+You camp at the far edge of town, as far from the waste barrels as you can
+get and still see the road. Everything faintly glows.
+
+> Keep the RadAway handy
+needs: radaway 1
+100% You dose everyone before bed. Just before dawn a ghoul trooper walks up
+to the edge of your firelight, calls "Password?", waits, and walks away again.
+effects: radaway -1, rads +40
+
+> Sleep and hope
+100% It's a long night full of clicking. In the morning, everybody's hair is
+standing on end, and {name} can't stop scratching.
+effects: rads +150
+
+
+=== The Quarry
+explore: Sloan
+picture: deathclaw
+
+The workers' trailers in Sloan are empty, doors open, dinners still on the
+tables. Beyond them, the quarry. Something in it is breathing.
+
+> Search the trailers
+70% You find the foreman's lockbox, a crate of blasting caps, and spare
+parts for the rock crusher that happen to fit a wagon axle.
+effects: caps +30, parts +2
+30% You're halfway through the second trailer when the deathclaw puts its
+head through the wall. You run. Not everything makes it back to the wagon.
+effects: hurt -30, injured, wagon -15
+
+> Scout the quarry
+needs: perception 7
+100% {name} watches from the ridge for an hour and counts four deathclaws and
+one nest. {name} also spots the supply shed the workers left in a hurry, on
+the far side of the ridge, well away from all of them.
+effects: food +25, water +10, ammo +20
+
+> Keep quiet and leave
+100% You tiptoe the brahmin past the quarry mouth. Somewhere below, something
+huge shifts in its sleep.
+
+
+=== Camped at Sloan
+camp: Sloan
+picture: camp
+
+You make camp in the old workers' bunkhouse, with the door barred. It's the
+first real roof over your heads since Novac.
+
+70% The deathclaws keep to their quarry. You sleep in bunks, with walls, and
+wake up feeling almost human.
+effects: health +15
+30% Something scratches at the bunkhouse door all night, slow and patient.
+In the morning the door is scored six inches deep and the brahmin won't stop
+shaking. But it held.
+effects: health +5

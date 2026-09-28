@@ -14,8 +14,8 @@ import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
-import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, newCaravan, trailLength } from './caravan.js';
-import { runEvent } from './events.js';
+import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
+import { runEvent, pickEvent } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
 import * as hunting from '../data/hunting.js';
@@ -415,14 +415,57 @@ async function travel(state) {
     scene.showBanner(weather.message, weather.icon);
     ui.fadeIn();
 
+    // Sights go by on the road. While one is within today's travel (or just behind), a tap
+    // stops the caravan there for the day instead of stopping it where it is.
+    let dayStart = state.miles;
+    let stopAt = -1;
+    let told = { ahead: -1, passed: -1 };
+    const where = () => dayStart + milesToday(state) * Math.min(dayTime / rules.daySeconds, 1);
+    const sightInReach = () => {
+        for (let index = state.nextLandmark; isSight(index); ++index) {
+            const mile = landmarks[index].mile;
+            if (mile > dayStart + milesToday(state)) break;
+            if (mile > dayStart && mile + rules.sightStopGrace >= where()) return index;
+        }
+        return -1;
+    };
+
     await animate((seconds) => {
-        if (tapped) return false;
+        const sight = stopAt >= 0 ? stopAt : sightInReach();
+
+        if (tapped) {
+            tapped = false;
+
+            // Once it's pulling up at a sight, further taps wait for it to get there
+            if (stopAt < 0) {
+                if (sight < 0) return false;
+
+                stopAt = sight;
+                scene.showBanner(fill(text.sightStopping, { name: landmarks[sight].name }));
+            }
+        }
 
         dayTime += seconds;
 
-        if (dayTime >= rules.daySeconds) {
-            dayTime -= rules.daySeconds;
-            result = advanceDay(state, false);
+        // Pulled up at the sight: the day's travel ends there
+        const arrived = stopAt >= 0 && where() >= landmarks[stopAt].mile;
+
+        if (!arrived && sight >= 0 && stopAt < 0) {
+            if (where() < landmarks[sight].mile && told.ahead !== sight) {
+                told.ahead = sight;
+                scene.showBanner(fill(text.sightAhead, { name: landmarks[sight].name }));
+            } else if (where() >= landmarks[sight].mile && told.passed !== sight) {
+                told.passed = sight;
+                scene.showBanner(fill(text.sightPassed, { name: landmarks[sight].name }));
+            }
+        }
+
+        if (dayTime >= rules.daySeconds || arrived) {
+            dayTime = arrived ? 0 : dayTime - rules.daySeconds;
+            result = advanceDay(state, false, stopAt);
+            stopAt = -1;
+            dayStart = state.miles;
+            told = { ahead: -1, passed: -1 };
 
             // An arrival or event waiting to be shown is saved with the day, so reloading
             // on its page (or iOS closing the tab) shows it again instead of skipping it
@@ -498,6 +541,24 @@ async function trailMenu(state, message) {
         ['continue', text.menuContinue], ['supplies', text.menuSupplies], ['crew', text.menuCrew],
         ['pace', text.menuPaceRations], ['hunt', hunting.menuLabel], ['rest', text.menuRest], ['map', text.menuMap],
     ];
+    const town = atTown(state);
+    const sight = atSight(state);
+
+    // Still in town (not set out yet): its shops are still open
+    if (town >= 0) options.splice(1, 0, ['town', fill(text.menuTown, { name: landmarks[town].name })]);
+
+    // Stopped at a sight: it can be looked around once, and camping there the first night
+    // may bring something of its own
+    if (sight >= 0) {
+        const name = landmarks[sight].name;
+
+        if (!state.explored?.[name] && pickEvent(state, name, 'explore') >= 0) {
+            options.splice(1, 0, ['explore', fill(text.menuExplore, { name })]);
+        }
+        if (!state.camped?.[name] && pickEvent(state, name, 'camp') >= 0) {
+            options.find((option) => option[0] === 'rest')[1] = fill(text.menuRestAt, { name });
+        }
+    }
     const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1></header>` +
         `<div class="panel-body split">${statusHtml(state)}<div class="options">` +
         (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
@@ -655,7 +716,25 @@ async function trail(state) {
         } else if (action === 'pace') {
             await paceAndRations(state);
         } else if (action === 'rest') {
+            const sight = atSight(state);
             result = await rest(state);
+
+            // The first night camped at a sight, something may happen there
+            const name = sight >= 0 ? landmarks[sight].name : null;
+
+            if (name && !state.camped?.[name] && result.event < 0 && checkStatus(state) === 'traveling') {
+                result.event = pickEvent(state, name, 'camp');
+                if (result.event >= 0) (state.camped ||= {})[name] = true;
+            }
+        } else if (action === 'town') {
+            const index = atTown(state);
+            await town(state, index, index === 0);
+            audio.music('long15');
+        } else if (action === 'explore') {
+            const name = landmarks[atSight(state)].name;
+            const event = pickEvent(state, name, 'explore');
+            (state.explored ||= {})[name] = true;
+            if (event >= 0) result = { message: '', reachedLandmark: false, event, result: 'traveling' };
         } else if (action === 'map') {
             await showMap(state);
         } else if (action === 'hunt') {
