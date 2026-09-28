@@ -22,7 +22,7 @@
 
     body {
         margin: 0;
-        background: var(--night);
+        background: radial-gradient(ellipse at 50% 45%, #0e1c14 0%, #060b08 55%, #020403 100%) fixed, var(--night);
         color: var(--green);
         font-family: 'VT323', ui-monospace, 'SF Mono', Menlo, 'Courier New', monospace;
         overflow: hidden;
@@ -48,6 +48,7 @@
         position: relative;
         overflow: hidden;
         background: #000;
+        box-shadow: 0 0 0 1px rgba(70, 255, 110, 0.06), 0 12px 48px rgba(0, 0, 0, 0.7);
         font-size: calc(var(--u) * 9);
         line-height: 1;
     }
