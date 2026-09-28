@@ -724,6 +724,28 @@
 
     .option-label { font-size: calc(var(--u) * 12); padding-left: 1.1em; text-indent: -1.1em; }
 
+    /* Options with a Pip-Boy icon beside them */
+    button.option.has-icon { grid-template-columns: auto minmax(0, 1fr); column-gap: calc(var(--u) * 5); align-items: center; }
+    button.option.has-icon > :not(.option-icon) { grid-column: 2; }
+    .option-icon {
+        grid-row: 1 / span 3;
+        width: calc(var(--u) * 15);
+        height: calc(var(--u) * 15);
+        margin-block: calc(var(--u) * -1.5);
+        image-rendering: auto;
+        filter: drop-shadow(0 0 calc(var(--u) * 1) var(--glow));
+    }
+
+    /* The trail menu: every row on screen, icons and all */
+    .status-column + .options { gap: 0; }
+    .status-column + .options button.option { padding-block: calc(var(--u) * 1.5); }
+    .status-column + .options .option-label { font-size: calc(var(--u) * 11.5); white-space: nowrap; }
+    .has-icon .option-label { padding-left: 0; text-indent: 0; }
+    .has-icon .option-label::before { content: none; }
+    button.option.current .option-icon, button.option:active:not([disabled]) .option-icon { filter: brightness(0.12); }
+    button.option:hover .option-icon { filter: drop-shadow(0 0 calc(var(--u) * 2) var(--glow)) brightness(1.2); }
+    button.option[disabled] .option-icon { opacity: 0.45; }
+
     .more {
         -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--u) * 16), transparent);
         mask-image: linear-gradient(to bottom, #000 calc(100% - var(--u) * 16), transparent);

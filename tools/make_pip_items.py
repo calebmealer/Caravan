@@ -6,6 +6,8 @@ picked item's picture, the way the Pip-Boy's inventory shows what's selected.
     0 brahmin    1 food       2 water      3 spare parts   4 ammo       5 stimpak
     6 RadAway    7 hides      8 medicine   9 scrap metal  10 books     11 moonshine
     12 caps      13 a grave by the road
+    14 saucer    15 map        16 campfire     17 wagon      18 boot      19 crew
+    20 sign      21 binoculars
 
 Run it from the project folder:
 
@@ -259,7 +261,107 @@ def grave(p):
     p.line([(20, 20), (44, 20)], SHINE)
 
 
-DRAWINGS = [brahmin, food, water, parts, ammo, stimpak, radaway, hides, medicine, scrap, books, moonshine, caps, grave]
+def saucer(p):
+    # A flying saucer with a beam, for Wild Wasteland
+    p.poly([(26, 8), (38, 8), (42, 16), (22, 16)], LIT)            # dome
+    p.ellipse((6, 14, 58, 26), MID)
+    p.line([(8, 20), (56, 20)], SHINE)
+    for x in (16, 26, 38, 48):
+        p.dot(x, 23, SHINE)
+    p.poly([(24, 26), (40, 26), (50, 58), (14, 58)], SHADE, SHADE)  # the beam
+    for y in range(30, 58, 4):
+        p.line([(32 - (y - 26) // 2, y), (32 + (y - 26) // 2, y)], MID)
+    p.ellipse((26, 50, 38, 58), LIT)                               # a cow? a brahmin? nobody knows
+
+
+def folded_map(p):
+    # A folded road map with a route and an X
+    p.poly([(6, 14), (22, 8), (42, 14), (58, 8), (58, 50), (42, 56), (22, 50), (6, 56)], MID)
+    p.poly([(22, 8), (42, 14), (42, 56), (22, 50)], LIT)
+    p.line([(22, 8), (22, 50)], LINE)
+    p.line([(42, 14), (42, 56)], LINE)
+    p.line([(10, 46), (18, 36), (30, 38), (36, 26), (50, 22)], SHINE, 2)
+    p.line([(47, 17), (53, 23)], SHINE, 2)
+    p.line([(53, 17), (47, 23)], SHINE, 2)
+
+
+def campfire(p):
+    # A campfire: logs crossed under a tall flame
+    p.line([(10, 56), (54, 44)], MID, 5)
+    p.line([(10, 44), (54, 56)], MID, 5)
+    p.poly([(32, 6), (44, 30), (42, 44), (22, 44), (20, 30), (28, 22)], LIT)
+    p.poly([(32, 20), (38, 34), (36, 44), (28, 44), (26, 34)], SHINE, SHINE)
+    for x, y in ((14, 14), (48, 10), (52, 22)):
+        p.dot(x, y, SHINE)
+
+
+def wagon(p):
+    # The covered wagon, side on
+    p.ellipse((10, 8, 50, 44), MID)
+    p.rect((8, 26, 52, 42), MID)
+    p.line([(14, 14), (14, 40)], LINE)
+    p.line([(30, 8), (30, 40)], LINE)
+    p.line([(44, 12), (44, 40)], LINE)
+    p.rect((6, 40, 56, 46), LIT)
+    for cx in (16, 46):
+        p.ellipse((cx - 9, 42, cx + 9, 60), 0)
+        p.line([(cx - 8, 51), (cx + 8, 51)], MID)
+        p.line([(cx, 43), (cx, 59)], MID)
+    p.line([(56, 44), (62, 40)], LINE, 2)
+    p.shade_right((10, 8, 52, 46), SHADE, 8)
+
+
+def boot(p):
+    # A hiking boot, for the pace
+    p.poly([(18, 6), (34, 6), (36, 36), (56, 44), (58, 54), (12, 54), (14, 30)], MID)
+    p.rect((10, 54, 58, 58), LINE)
+    for y in range(12, 34, 6):
+        p.line([(22, y), (32, y + 2)], SHINE)
+    p.shade_right((12, 6, 58, 54), SHADE, 6)
+
+
+def crew_group(p):
+    # Two travelers side by side: one in a wide-brimmed hat, one bareheaded with a pack
+    for x, hat in ((22, True), (43, False)):
+        p.ellipse((x - 5, 14, x + 5, 25), LIT)                     # head
+        p.poly([(x - 9, 27), (x + 9, 27), (x + 10, 44), (x - 10, 44)], MID)   # coat
+        p.rect((x - 7, 44, x - 2, 58), MID)                        # legs
+        p.rect((x + 2, 44, x + 7, 58), MID)
+        if hat:
+            p.rect((x - 11, 12, x + 11, 14), LINE)
+            p.rect((x - 6, 6, x + 6, 12), MID)
+        else:
+            p.ellipse((x - 6, 12, x + 6, 20), MID)                 # hair
+            p.rect((x + 9, 28, x + 14, 42), SHADE)                 # pack
+    p.line([(14, 30), (14, 42)], SHINE)
+
+
+def road_sign(p):
+    # The Interstate 15 shield on its post
+    p.rect((30, 34, 34, 60), MID)
+    p.poly([(12, 6), (52, 6), (52, 22), (32, 40), (12, 22)], LIT)
+    p.rect((14, 8, 50, 12), SHINE, SHINE)
+    p.rect((22, 17, 24, 31), SHADE, SHADE)                          # 1
+    p.rect((30, 17, 40, 18), SHADE, SHADE)                          # 5
+    p.rect((30, 17, 31, 24), SHADE, SHADE)
+    p.rect((30, 23, 40, 24), SHADE, SHADE)
+    p.rect((39, 23, 40, 31), SHADE, SHADE)
+    p.rect((30, 30, 40, 31), SHADE, SHADE)
+
+
+def binoculars(p):
+    # A pair of binoculars, for looking around
+    for x in (8, 34):
+        p.rect((x + 4, 14, x + 18, 26), MID)
+        p.ellipse((x, 22, x + 22, 56), MID)
+        p.ellipse((x + 4, 36, x + 18, 52), SHADE)
+        p.line([(x + 6, 40), (x + 9, 38)], SHINE, 2)
+    p.rect((28, 24, 36, 36), LIT)
+    p.line([(10, 22), (10, 40)], SHINE)
+
+
+DRAWINGS = [brahmin, food, water, parts, ammo, stimpak, radaway, hides, medicine, scrap, books, moonshine, caps, grave,
+            saucer, folded_map, campfire, wagon, boot, crew_group, road_sign, binoculars]
 
 if __name__ == '__main__':
     sheet = Image.new('RGBA', (SIZE, SIZE * len(DRAWINGS)))

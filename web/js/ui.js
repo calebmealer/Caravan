@@ -4,6 +4,7 @@
 import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
 import { drawPicture } from './picture.js';
+import { drawFrame } from './assets.js';
 import { drawCaravan, drawItem, drawPlace } from './pipview.js';
 
 let panel = null;
@@ -146,14 +147,25 @@ export function pages(title, body, lines = [], picture = null) {
     });
 }
 
+// A small Pip-Boy picture beside an option (a frame of pip_items.png), like the icons
+// beside the Pip-Boy's inventory lists
+export const optionIcon = (frame) => `<canvas class="option-icon" width="64" height="64" data-icon="${frame}"></canvas>`;
+
+export function drawOptionIcons(element) {
+    for (const canvas of element.querySelectorAll('canvas[data-icon]')) {
+        drawFrame(canvas.getContext('2d'), 'pip_items', 64, 64, Number(canvas.dataset.icon), 0, 0);
+    }
+}
+
 // A list of options. Each option: { label, description, disabled, note }.
 // With `text`, the text sits on the left and the options on the right.
 // Returns the chosen index, or -1 if the player backs out (when `back` is set).
 // With `aside` ({ html, draw(element) }), a panel of its own sits right of the options.
 export function choose({ heading: title, text = '', prompt = '', options, back = false, selected = -1, picture = null, aside = null, readout = '' }) {
     const list = options.map((option, index) =>
-        `<button class="option${index === selected ? ' current' : ''}" type="button" data-index="${index}"` +
+        `<button class="option${index === selected ? ' current' : ''}${option.icon !== undefined ? ' has-icon' : ''}" type="button" data-index="${index}"` +
         `${option.disabled ? ' disabled' : ''}>` +
+        (option.icon !== undefined ? optionIcon(option.icon) : '') +
         `<span class="option-label">${escapeHtml(option.label)}</span>` +
         (option.description ? `<span class="option-description">${escapeHtml(option.description)}</span>` : '') +
         (option.note ? `<span class="option-note">${escapeHtml(option.note)}</span>` : '') +
@@ -166,6 +178,7 @@ export function choose({ heading: title, text = '', prompt = '', options, back =
         `<div class="panel-body"><div class="options wide">${list}</div></div>`;
 
     return screen(heading(title, back, readout) + body, (element, done) => {
+        drawOptionIcons(element);
         showPicture(element, picture);
         aside?.draw?.(element);
         element.querySelectorAll('.option').forEach((button) => {

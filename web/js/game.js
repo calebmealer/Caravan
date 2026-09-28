@@ -176,8 +176,8 @@ async function traits(state) {
     const picked = await ui.choose({
         heading: text.traitsHeading,
         options: [
-            { label: text.traitWild, description: text.traitWildDescription },
-            { label: text.traitNone, description: text.traitNoneDescription },
+            { label: text.traitWild, description: text.traitWildDescription, icon: 14 },
+            { label: text.traitNone, description: text.traitNoneDescription, icon: 20 },
         ],
     });
     state.wildWasteland = picked === 0;
@@ -369,18 +369,18 @@ async function town(state, index, starting) {
 
     while (true) {
         const options = [
-            { action: 'supplies', label: text.townSupplies, description: fill(text.townSuppliesTip, { n: place.supplies }) },
-            { action: 'trade', label: text.townTrade, description: fill(text.townTradeTip, { n: `${cargoUsed(state)} of ${cargoCapacity(state)}` }) },
+            { action: 'supplies', icon: 1, label: text.townSupplies, description: fill(text.townSuppliesTip, { n: place.supplies }) },
+            { action: 'trade', icon: 12, label: text.townTrade, description: fill(text.townTradeTip, { n: `${cargoUsed(state)} of ${cargoCapacity(state)}` }) },
         ];
 
         if (!starting) {
             options.push(
-                { action: 'repair', label: text.townRepair, description: fill(text.townRepairTip, { n: state.wagon, cost: (100 - state.wagon) * rules.repairCost }) },
-                { action: 'doctor', label: text.townDoctor, description: fill(text.townDoctorTip, { cost: crew.living(state) * rules.doctorCost }) });
+                { action: 'repair', icon: 3, label: text.townRepair, description: fill(text.townRepairTip, { n: state.wagon, cost: (100 - state.wagon) * rules.repairCost }) },
+                { action: 'doctor', icon: 8, label: text.townDoctor, description: fill(text.townDoctorTip, { cost: crew.living(state) * rules.doctorCost }) });
         }
 
-        options.push({ action: 'map', label: text.townMap, description: text.townMapTip });
-        options.push({ action: 'leave', label: starting ? text.townStart : text.townLeave, description: starting ? text.townStartTip : text.townLeaveTip });
+        options.push({ action: 'map', icon: 15, label: text.townMap, description: text.townMapTip });
+        options.push({ action: 'leave', icon: 17, label: starting ? text.townStart : text.townLeave, description: starting ? text.townStartTip : text.townLeaveTip });
 
         // Beside the menu, the town on the Pip-Boy, and what things cost here
         const facts = [
@@ -580,6 +580,7 @@ async function trailMenu(state, message) {
         ['continue', text.menuContinue], ['supplies', text.menuSupplies], ['crew', text.menuCrew],
         ['pace', text.menuPaceRations], ['hunt', hunting.menuLabel], ['rest', text.menuRest], ['map', text.menuMap],
     ];
+    const icons = { continue: 17, town: 12, explore: 21, supplies: 1, crew: 19, pace: 18, hunt: 4, rest: 16, map: 15 };
     const town = atTown(state);
     const sight = atSight(state);
 
@@ -603,11 +604,13 @@ async function trailMenu(state, message) {
         `<div class="panel-body split"><div class="status-column"><canvas class="route-strip" width="360" height="30"></canvas>` +
         `${statusHtml(state, false)}</div><div class="options">` +
         (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
-        options.map(([action, label]) => `<button type="button" class="option" data-action="${action}"><span class="option-label">${escapeHtml(label)}</span></button>`).join('') +
+        options.map(([action, label]) => `<button type="button" class="option has-icon" data-action="${action}">${ui.optionIcon(icons[action])}` +
+            `<span class="option-label">${escapeHtml(label)}</span></button>`).join('') +
         '</div></div>';
 
     return ui.screen(html, (element, done) => {
         drawRoute(element.querySelector('.route-strip'), state);
+        ui.drawOptionIcons(element);
         element.querySelectorAll('.option').forEach((button) => button.addEventListener('click', () => {
             audio.play('select');
             done(button.dataset.action);
