@@ -10,7 +10,7 @@ import * as audio from './audio.js';
 import * as save from './save.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
-import { Scene } from './scene.js';
+import { Scene, SCALE } from './scene.js';
 import { drawFrame } from './assets.js';
 import { drawPlace, drawRoute } from './pipview.js';
 import { dateText } from './calendar.js';
@@ -866,8 +866,90 @@ async function trail(state) {
 
 const GRAVE_PICTURE = 13;             // in pip_items.png
 
+// Journey's end: the caravan stands under the Strip at night while fireworks go up over
+// the city, until a tap (or a few seconds pass)
+async function celebration(state) {
+    await ui.fadeOut();
+    ui.hidePanel();
+    const scene = new Scene(canvas, hud, state, { stopped: true });
+    scene.arrive(landmarks[landmarks.length - 1]);
+    scene.discover(landmarks[landmarks.length - 1].name, text.journeyEndNote);
+    const context = scene.context;
+    const colors = [[255, 200, 90], [255, 110, 150], [120, 220, 255], [190, 255, 140], [255, 240, 220]];
+    const shells = [];
+    let wait = 0.2;
+    let time = 0;
+    tapped = false;
+    ui.fadeIn();
+
+    await animate((seconds) => {
+        time += seconds;
+        wait -= seconds;
+
+        // A new shell goes up now and then: it climbs, bursts into a ring of sparks,
+        // and the sparks fall and fade
+        if (wait <= 0) {
+            wait = 0.25 + Math.random() * 0.45;
+            shells.push({ x: 140 + Math.random() * 240, y: 118, top: 16 + Math.random() * 36, time: 0, size: 26 + Math.random() * 16,
+                color: colors[Math.floor(Math.random() * colors.length)], burst: null });
+            audio.play('click');
+        }
+
+        scene.update(seconds, 0.88);
+        scene.render();
+        context.save();
+        context.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        context.globalCompositeOperation = 'lighter';
+        for (const shell of shells) {
+            shell.time += seconds;
+            if (shell.burst === null) {
+                shell.y -= 130 * seconds;
+                context.fillStyle = 'rgba(255, 230, 180, 0.9)';
+                context.fillRect(shell.x, shell.y, 0.75, 2);
+                if (shell.y <= shell.top) {
+                    shell.burst = 0;
+                    audio.play('gunshot');
+                }
+                continue;
+            }
+            shell.burst += seconds;
+            const age = shell.burst;
+            const fade = Math.max(1 - age / 1.6, 0);
+            const [r, g, b] = shell.color;
+            const glow = context.createRadialGradient(shell.x, shell.y, 0, shell.x, shell.y, shell.size * 1.6);
+            glow.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.4 * Math.max(1 - age * 1.5, 0)})`);
+            glow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            context.fillStyle = glow;
+            context.fillRect(shell.x - shell.size * 1.6, shell.y - shell.size * 1.6, shell.size * 3.2, shell.size * 3.2);
+            for (let spark = 0; spark < 24; ++spark) {
+                const angle = spark / 24 * Math.PI * 2;
+                const reach = shell.size * (1 - Math.exp(-age * 3));
+                const x = shell.x + Math.cos(angle) * reach;
+                const y = shell.y + Math.sin(angle) * reach + age * age * 9;
+                context.fillStyle = `rgba(${r}, ${g}, ${b}, ${fade})`;
+                context.fillRect(x - 0.5, y - 0.5, 1.5, 1.5);
+                // A trail behind each spark
+                context.fillStyle = `rgba(${r}, ${g}, ${b}, ${fade * 0.45})`;
+                context.fillRect(x - Math.cos(angle) * 2.5, y - Math.sin(angle) * 2.5 - 0.5, 1, 1);
+                context.fillStyle = `rgba(${r}, ${g}, ${b}, ${fade * 0.2})`;
+                context.fillRect(x - Math.cos(angle) * 5, y - Math.sin(angle) * 5 - 1, 1, 1);
+            }
+        }
+        context.restore();
+        for (let index = shells.length - 1; index >= 0; --index) {
+            if (shells[index].burst > 1.6) shells.splice(index, 1);
+        }
+
+        return time < 7 && !(tapped && time > 0.8);
+    });
+
+    await ui.fadeOut();
+    scene.destroy();
+}
+
 async function ending(state, result) {
     if (result === 'arrived') {
+        await celebration(state);
         let survivors = 0;
         let health = 0;
 

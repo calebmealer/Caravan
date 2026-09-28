@@ -108,6 +108,7 @@ export const sightAhead = "{name} ahead. Tap to stop there.";
 export const sightStopping = "Pulling up at {name}.";
 export const sightPassed = "Passed by";
 export const discovered = "Arrived";
+export const journeyEndNote = "Journey's end";
 
 // The map of the route
 export const mapHeading = "The Long 15";
