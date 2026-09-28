@@ -3,6 +3,7 @@
 
 import { drawFrame, images } from './assets.js';
 import { LANDMARK_HD } from './scene.js';
+import { landmarks } from '../data/trail.js';
 
 // New Vegas has no landmark picture of its own; the Strip skyline stands in
 const PICTURES = { ...Object.fromEntries(Object.entries(LANDMARK_HD).map(([art, hd]) => [art, hd.name])), 7: 'vegas_skyline' };
@@ -29,7 +30,7 @@ function trimmed(image) {
 
     for (let y = 0; y < canvas.height; ++y) {
         for (let x = 0; x < canvas.width; ++x) {
-            if (data[(y * canvas.width + x) * 4 + 3] > 40) {
+            if (data[(y * canvas.width + x) * 4 + 3] > 200) {           // solid parts only, not smoke or glow
                 left = Math.min(left, x); right = Math.max(right, x);
                 top = Math.min(top, y); bottom = Math.max(bottom, y);
             }
@@ -127,4 +128,43 @@ export function drawItem(canvas, frame) {
     context.scale(2, 2);
     drawFrame(context, 'pip_items', 64, 64, frame, 0, 0);
     context.restore();
+}
+
+// The whole road as one line across the screen: a tick at every stop (tall for towns),
+// the miles covered drawn bright, and a marker where the caravan is now
+export function drawRoute(canvas, state, ramp = 'green') {
+    const context = canvas.getContext('2d');
+    const { width, height } = canvas;
+    const colors = RAMPS[ramp];
+    const color = (step) => `rgb(${colors[step].join(',')})`;
+    const total = landmarks[landmarks.length - 1].mile;
+    const left = 6;
+    const right = width - 8;
+    const line = Math.round(height * 0.6);
+    const at = (mile) => Math.round(left + (right - left) * mile / total);
+
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = color(2);
+    context.fillRect(left, line, right - left, 2);
+    context.fillStyle = color(4);
+    context.fillRect(left, line, at(state.miles) - left, 2);
+
+    landmarks.forEach((place, index) => {
+        const x = at(place.mile);
+        const passed = place.mile <= state.miles;
+        const town = place.town || index === landmarks.length - 1;
+        context.fillStyle = color(passed ? 4 : index === state.nextLandmark ? 3 : 2);
+        if (town) context.fillRect(x - 1, line - 5, 3, 12);
+        else context.fillRect(x, line - 3, 1, 8);
+    });
+
+    // The caravan: a bright marker pointing down at the road
+    const x = at(state.miles);
+    context.fillStyle = color(5);
+    context.beginPath();
+    context.moveTo(x - 5, line - 12);
+    context.lineTo(x + 5, line - 12);
+    context.lineTo(x, line - 5);
+    context.closePath();
+    context.fill();
 }

@@ -440,6 +440,16 @@
 
     @keyframes refresh { to { transform: translateY(430%); } }
 
+    /* Switching on: a bright line that opens out into the screen */
+    .panel.boot { animation: boot 0.26s ease-out; }
+
+    @keyframes boot {
+        0% { transform: scale(0.7, 0.012); filter: brightness(3); opacity: 0.6; }
+        45% { transform: scale(1, 0.04); filter: brightness(2.2); opacity: 1; }
+        75% { transform: scale(1, 1.01); filter: brightness(1.3); }
+        100% { transform: none; filter: none; }
+    }
+
     /* The header rule, the way the Pip-Boy draws it: a bright line with its ends turned up
        like brackets, and readouts sitting in dark boxes on the right */
     .panel-head {
@@ -469,7 +479,10 @@
         font-weight: normal;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        text-wrap: balance;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
     }
 
     .caps {
@@ -591,6 +604,25 @@
     }
 
     .options.wide { max-width: calc(var(--u) * 330); }
+
+    .choice-columns { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 10); }
+    .choice-column { display: grid; gap: calc(var(--u) * 1.5); align-content: start; }
+    .choice-column h2 {
+        margin: 0 0 calc(var(--u) * 1);
+        font-size: calc(var(--u) * 10);
+        font-weight: normal;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--dim);
+        border-bottom: calc(var(--u) * 0.5) solid var(--dim);
+        padding-bottom: calc(var(--u) * 1);
+    }
+    .choice-column button.option { padding: calc(var(--u) * 1.5) calc(var(--u) * 5); gap: calc(var(--u) * 0.5); }
+    .choice-column .option-label { font-size: calc(var(--u) * 11); }
+    .choice-column .option-description { font-size: calc(var(--u) * 8.5); line-height: 1.05; }
+
+    .status-column { display: grid; gap: calc(var(--u) * 2); align-content: start; }
+    .route-strip { display: block; width: 100%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 0 calc(var(--u) * 1.5) var(--glow)); }
 
     .prompt, .message {
         margin: 0 0 calc(var(--u) * 2);
@@ -898,7 +930,7 @@
     button:focus-visible { outline: calc(var(--u) * 0.75) solid var(--amber); outline-offset: calc(var(--u) * 0.5); }
 
     @media (prefers-reduced-motion: reduce) {
-        .tap-to-start, .banner.show, .panel::after { animation: none; }
+        .tap-to-start, .banner.show, .panel::after, .panel.boot { animation: none; }
         #fader, .bar-fill { transition: none; }
     }
 </style>

@@ -12,7 +12,7 @@ import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
-import { drawPlace } from './pipview.js';
+import { drawPlace, drawRoute } from './pipview.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
 import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
@@ -544,10 +544,10 @@ async function rest(state) {
     return advanceDay(state, true);
 }
 
-function statusHtml(state) {
+function statusHtml(state, withMiles = true) {
     const rows = [
         ['Next stop', `${landmarks[state.nextLandmark].name}, ${milesToNextLandmark(state)} mi`],
-        ['Traveled', `${state.miles} of ${trailLength} mi`],
+        ...(withMiles ? [['Traveled', `${state.miles} of ${trailLength} mi`]] : []),
         ['Food', `${state.food} lb`], ['Water', `${state.water} bottles`],
         ['Crew health', crew.healthWord(crew.averageHealth(state))], ['Wagon', `${state.wagon}%`],
         ['Pace', rules.paces[state.pace].name], ['Rations', rules.rations[state.rations].name],
@@ -579,13 +579,16 @@ async function trailMenu(state, message) {
             options.find((option) => option[0] === 'rest')[1] = fill(text.menuRestAt, { name });
         }
     }
-    const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1></header>` +
-        `<div class="panel-body split">${statusHtml(state)}<div class="options">` +
+    const html = `<header class="panel-head"><h1>${escapeHtml(dateText(state.day))}</h1>` +
+        `<div class="caps">Mile ${state.miles} of ${trailLength}</div></header>` +
+        `<div class="panel-body split"><div class="status-column"><canvas class="route-strip" width="360" height="30"></canvas>` +
+        `${statusHtml(state, false)}</div><div class="options">` +
         (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
         options.map(([action, label]) => `<button type="button" class="option" data-action="${action}"><span class="option-label">${escapeHtml(label)}</span></button>`).join('') +
         '</div></div>';
 
     return ui.screen(html, (element, done) => {
+        drawRoute(element.querySelector('.route-strip'), state);
         element.querySelectorAll('.option').forEach((button) => button.addEventListener('click', () => {
             audio.play('select');
             done(button.dataset.action);
@@ -701,29 +704,31 @@ async function crewScreen(state) {
     }, { back: () => null });
 }
 
+// Pace and rations on one page, side by side: tap one in either column to switch to it
 async function paceAndRations(state) {
-    const which = await ui.choose({
-        heading: text.menuPaceRations,
-        back: true,
-        options: [
-            { label: text.menuPace, description: text.currently + rules.paces[state.pace].name },
-            { label: text.menuRations, description: text.currently + rules.rations[state.rations].name },
-        ],
-    });
+    await ui.screen('', (element, done) => {
+        const column = (heading, key, list) =>
+            `<section class="choice-column"><h2>${escapeHtml(heading)}</h2>` +
+            list.map((item, index) => `<button type="button" class="option${index === state[key] ? ' current' : ''}" data-${key}="${index}">` +
+                `<span class="option-label">${escapeHtml(item.name)}</span><span class="option-description">${escapeHtml(item.description)}</span></button>`).join('') +
+            '</section>';
 
-    if (which === 0) {
-        const choice = await ui.choose({
-            heading: text.menuPace, back: true, selected: state.pace,
-            options: rules.paces.map((pace) => ({ label: pace.name, description: pace.description })),
-        });
-        if (choice >= 0) state.pace = choice;
-    } else if (which === 1) {
-        const choice = await ui.choose({
-            heading: text.menuRations, back: true, selected: state.rations,
-            options: rules.rations.map((ration) => ({ label: ration.name, description: ration.description })),
-        });
-        if (choice >= 0) state.rations = choice;
-    }
+        const draw = () => {
+            element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.menuPaceRations)}</h1>` +
+                `<div class="caps">${fill(text.paceMiles, { n: rules.paces[state.pace].miles })} · ${fill(text.rationFood, { n: rules.rations[state.rations].food })}</div>` +
+                '<button class="back" data-back type="button">Back</button></header>' +
+                `<div class="panel-body choice-columns">${column(text.menuPace, 'pace', rules.paces)}${column(text.menuRations, 'rations', rules.rations)}</div>`;
+
+            element.querySelectorAll('[data-pace], [data-rations]').forEach((button) => button.addEventListener('click', () => {
+                if (button.dataset.pace !== undefined) state.pace = Number(button.dataset.pace);
+                else state.rations = Number(button.dataset.rations);
+                audio.play('select');
+                draw();
+            }));
+        };
+
+        draw();
+    }, { back: () => null });
 }
 
 // Runs the journey until it ends one way or another

@@ -70,8 +70,11 @@ function markOverflow(element) {
 // Shows a screen and waits for it to finish. `build` gets the panel element and
 // a `done(value)` function, and wires up its own buttons.
 export function screen(html, build, { back = null, className = '' } = {}) {
+    // Coming up over the scene, the screen switches on like an old tube; from one menu
+    // to the next it just changes
+    const booting = panel.hidden;
     showPanel();
-    panel.className = 'panel ' + className;
+    panel.className = 'panel ' + className + (booting ? ' boot' : '');
     panel.innerHTML = html;
     fadeIn();
 
