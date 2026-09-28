@@ -244,54 +244,101 @@ def make_far_mojave():
 
 
 def make_far_california():
-    """Dry rolling hills, with the broken skyline of an old city far off."""
-    palette = [
-        (204, 170, 124),   # 1 hill lit
-        (156, 126, 100),   # 2 hill shade
-        (182, 150, 112),   # 3 hill middle
-        (130, 122, 134),   # 4 skyline
-        (108, 102, 118),   # 5 skyline shade
-        (222, 194, 146),   # 6 crest highlight
-        (132, 112, 88),    # 7 scrub
-        (170, 138, 106),   # 8 near hills middle
-        (140, 112, 92),    # 9 near hills shade
-    ]
-    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    """The old NCR heartland seen from the road: a pale blue range far off, the broken
+    skyline of a pre-war city in the haze, and golden rolling hills in front, lit from the
+    left and dotted with dark scrub oaks in the folds."""
+    image = Image.new('RGBA', (WIDTH, HEIGHT))
+    pixels = image.load()
     rng = random.Random(170)
     ground = 122
+    back = [(182, 178, 190), (160, 158, 176), (142, 140, 162)]              # far range, lit to shade
+    city = [(150, 148, 166), (128, 126, 148), (112, 110, 134)]               # skyline, lit to shade
+    hills = [(230, 196, 138), (212, 176, 122), (188, 152, 108), (160, 126, 94), (132, 104, 84)]
+    near = [(198, 162, 112), (174, 138, 98), (148, 116, 88), (122, 96, 76)]
+    oak, oak_dark = (112, 104, 72), (84, 78, 58)
 
-    # A ruined city, far away between the hills
-    for left, width, height in ((250, 10, 34), (262, 8, 26), (272, 14, 44), (288, 7, 30), (297, 12, 38),
-                                (311, 9, 22), (322, 6, 28)):
-        top = ground - 22 - height
-        for x in range(left, left + width):
-            broken = rng.randint(0, 5) if rng.random() < 0.5 else 0
-            for y in range(top + broken, ground):
-                canvas.set(x, y, 5 if x >= left + width - 3 else 4)
+    def put(x, y, color):
+        if 0 <= y < HEIGHT:
+            pixels[x % WIDTH, y] = color + (255,)
 
-    # Two bands of rolling hills, the nearer one darker
-    for band, (base, amp, seed) in enumerate(((104, 14, 1), (113, 8, 2))):
-        rough = smooth_noise(seed, 24)
-        tops = [int(base - amp * (0.55 + 0.45 * wave(x, 3, seed)) - 5 * rough(x) - 2 * wave(x, 17))
-                for x in range(WIDTH)]
-        lit, middle, shade = (1, 3, 2) if band == 0 else (3, 8, 9)
-        for x in range(WIDTH):
-            light = facing(tops, x, 4)
-            for y in range(tops[x], ground):
-                color = lit if light > 1 else shade if light < -1 else middle
-                if y == tops[x] and light >= 0 and band == 0:
-                    color = 6
-                canvas.set(x, y, color)
+    def ridge(peaks, seed, rough):
+        heights = [0.0] * WIDTH
+        for peak_x, peak_h, spread in peaks:
+            for x in range(WIDTH):
+                for shift in (-WIDTH, 0, WIDTH):
+                    d = abs(x - peak_x + shift) / spread
+                    if d < 1:
+                        heights[x] = max(heights[x], peak_h * (1 - d * d) ** 1.5)
+        noise = smooth_noise(seed, 60)
+        return [max(0.0, h + noise(x) * rough) for x, h in enumerate(heights)]
 
-        # Scattered scrub
-        for _ in range(70 if band == 0 else 50):
-            x = rng.randrange(WIDTH)
-            y = rng.randint(tops[x] + 2, ground - 1)
-            canvas.set(x, y, 7)
-            if rng.random() < 0.5:
-                canvas.set(wrap(x + 1), y, 7)
+    def slope_of(tops, x, reach):
+        return tops[(x + reach) % WIDTH] - tops[(x - reach) % WIDTH]
 
-    save_png(canvas, 'bg_far_california')
+    # The far range: soft, two tones, a lit rim
+    far = ridge(((40, 22, 90), (130, 16, 60), (190, 28, 90), (300, 18, 80), (420, 26, 100)), 3, 3)
+    far_smooth = [sum(far[(x + d) % WIDTH] for d in range(-6, 7)) / 13 for x in range(WIDTH)]
+    for x in range(WIDTH):
+        top = round(ground - 22 - far[x])
+        slope = -slope_of(far_smooth, x, 5)
+        for y in range(top, ground):
+            lit = slope > 0.3 or (abs(slope) <= 0.3 and art.dither(x, y, 8))
+            put(x, y, back[0] if y == top and slope > 0 else back[1] if lit else back[2])
+
+    # The city: towers of different heights, some snapped off, one leaning, lit on the left
+    for left, width, height, lean in ((236, 9, 30, 0), (247, 7, 22, 0), (256, 12, 42, 0), (270, 6, 26, 0),
+                                      (278, 10, 36, 0), (290, 8, 18, 0), (300, 5, 30, 1), (308, 9, 24, 0)):
+        top = ground - 20 - height
+        for i in range(width):
+            x = left + i
+            broken = rng.randint(0, 4) if rng.random() < 0.45 else 0
+            for y in range(top + broken, ground - 10):
+                dx = (ground - 10 - y) // 8 if lean else 0
+                color = city[0] if i < 2 else city[2] if i >= width - 2 else city[1]
+                if (y - top) % 4 == 2 and 1 < i < width - 2 and rng.random() < 0.5:
+                    color = city[2]                                   # rows of empty windows
+                put(x + dx, y, color)
+
+    # The golden hills, rolling, lit from the left, darker in the folds
+    tops = [ground - 14 - 16 * (0.5 + 0.5 * wave(x, 3, 1.3)) - 7 * smooth_noise(11, 30)(x) - 3 * wave(x, 13)
+            for x in range(WIDTH)]
+    smooth = [sum(tops[(x + d) % WIDTH] for d in range(-4, 5)) / 9 for x in range(WIDTH)]
+    for x in range(WIDTH):
+        top = round(tops[x])
+        light = -slope_of(smooth, x, 3)                               # rising to the right: lit
+        for y in range(top, ground):
+            depth = y - top
+            level = 0 if light > 1.2 else 1 if light > 0.2 else 2 if light > -0.8 else 3
+            level = min(level + depth // 9, 4)
+            if 0 < level < 4 and art.dither(x, y, 6):
+                level -= 1
+            put(x, y, hills[level])
+        if light > 0:
+            put(x, top, (240, 212, 158))                              # sunlit crest
+    # Scrub oaks gathered in the folds, where the shade is
+    for _ in range(140):
+        x = rng.randrange(WIDTH)
+        if slope_of(smooth, x, 3) < -0.3 or round(tops[x]) + 3 > ground - 2:
+            continue
+        y = rng.randint(round(tops[x]) + 3, ground - 2)
+        size = rng.choice((1, 1, 2, 2, 3))
+        for dy in range(-size, 1):
+            for dx in range(-size - 1, size + 2):
+                if abs(dx) * 0.7 + abs(dy) <= size:
+                    put(x + dx, y + dy, oak_dark if dx > 0 or dy == 0 else oak)
+
+    # A nearer band of low hills, browner, closing off the foot of the view
+    front = [ground - 4 - 6 * (0.5 + 0.5 * wave(x, 5, 0.4)) - 3 * smooth_noise(21, 40)(x) for x in range(WIDTH)]
+    for x in range(WIDTH):
+        top = round(front[x])
+        light = -slope_of(front, x, 3)
+        for y in range(top, ground):
+            level = 0 if light > 0.6 else 1 if light > -0.4 else 2
+            if y > top + 5:
+                level = min(level + 1, 3)
+            put(x, y, near[level])
+
+    image.save(os.path.join(IMG_OUT, 'bg_far_california.png'))
 
 
 def make_big_clouds():
