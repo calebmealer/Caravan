@@ -63,7 +63,7 @@ PLACES = [
     ('Lost Hills', (70, 72), 'military', "The bunker of the Brotherhood of Steel, sealed tight. They don't answer the door."),
     ('Mariposa', (86, 50), 'military', "The old military base where the Master made his super mutants. Blown to rubble, officially."),
     ('The Boneyard', (72, 124), 'ruins', "What's left of Los Angeles. The Followers of the Apocalypse run a library there."),
-    ('Zzyzx', (226, 110), 'peaks', "An old spa on the shore of Soda Lake, long dry. The sign at the turnoff still stands."),
+    ('The Glow', (134, 138), 'crater', "West Tek's research lab, hit square by a bomb. The crater still glows at night, and the Brotherhood sends initiates down into it to prove themselves."),
     ('Death Valley', (244, 40), 'peaks', "Hotter than anywhere has a right to be. Nobody goes in on purpose."),
     ('The Big Empty', (208, 70), 'crater', "Old Big MT's crater. Strange lights, stranger scientists. Stay on the road."),
     ('The Divide', (280, 46), 'storm', "Where the storms never stop and the ground itself is torn open."),
@@ -360,7 +360,7 @@ def main():
                   for (name, (x, y), kind), index in zip(STOPS, stop_index)],
         'places': [{'name': name, 'x': x, 'y': y, 'icon': icon, 'about': about} for name, (x, y), icon, about in PLACES],
         'regions': [
-            {'name': 'NEW CALIFORNIA REPUBLIC', 'x': 196, 'y': 147},
+            {'name': 'NEW CALIFORNIA REPUBLIC', 'x': 226, 'y': 147},
             {'name': 'MOJAVE WASTELAND', 'x': 306, 'y': 7},
             {'name': 'PACIFIC OCEAN', 'x': 18, 'y': 75, 'vertical': True},
         ],
