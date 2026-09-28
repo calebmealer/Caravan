@@ -400,16 +400,17 @@ export class Scene {
 
     // "Location discovered", the way New Vegas announces a place: its map icon, its name,
     // sliding in at the top left, then fading
-    discover(name) {
+    discover(name, note = text.discovered, small = false) {
+        this.hud.querySelector('.discovery')?.remove();
         const box = document.createElement('div');
-        box.className = 'discovery';
+        box.className = 'discovery' + (small ? ' small' : '');
         const glyph = document.createElement('canvas');
         glyph.width = 64;
         glyph.height = 64;
         drawGlyph(glyph, name, '#ffb642');
         const words = document.createElement('div');
         words.className = 'discovery-words';
-        words.innerHTML = `<div class="discovery-name"></div><div class="discovery-note">${escapeHtml(text.discovered)}</div>`;
+        words.innerHTML = `<div class="discovery-name"></div><div class="discovery-note">${escapeHtml(note)}</div>`;
         words.firstChild.textContent = name;
         box.append(glyph, words);
         this.hud.appendChild(box);

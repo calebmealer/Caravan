@@ -479,7 +479,7 @@ async function travel(state) {
                 scene.showBanner(fill(text.sightAhead, { name: landmarks[sight].name }));
             } else if (where() >= landmarks[sight].mile && told.passed !== sight) {
                 told.passed = sight;
-                scene.showBanner(fill(text.sightPassed, { name: landmarks[sight].name }));
+                scene.discover(landmarks[sight].name, text.sightPassed, true);
             }
         }
 

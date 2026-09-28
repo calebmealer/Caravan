@@ -358,6 +358,17 @@
     }
 
     .discovery-name { font-size: calc(var(--u) * 15); letter-spacing: 0.06em; text-transform: uppercase; }
+    .discovery.small { animation: discover-pass 3s ease-out both; }
+    .discovery.small canvas { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+    .discovery.small .discovery-name { font-size: calc(var(--u) * 11); }
+    .discovery.small .discovery-note { font-size: calc(var(--u) * 7.5); }
+
+    @keyframes discover-pass {
+        0% { opacity: 0; transform: translateX(calc(var(--u) * -20)); }
+        10% { opacity: 1; transform: none; }
+        75% { opacity: 1; }
+        100% { opacity: 0; }
+    }
     .discovery-note { font-size: calc(var(--u) * 9); color: #d99a3a; letter-spacing: 0.2em; text-transform: uppercase; }
 
     @keyframes discover {

@@ -106,7 +106,7 @@ export const menuRestAt = "Make camp at {name}";         // resting at a sight, 
 // Sights on the road: the caravan rolls past unless you tap to stop
 export const sightAhead = "{name} ahead. Tap to stop there.";
 export const sightStopping = "Pulling up at {name}.";
-export const sightPassed = "You pass {name}.";
+export const sightPassed = "Passed by";
 export const discovered = "Arrived";
 
 // The map of the route
