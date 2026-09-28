@@ -642,7 +642,10 @@ export async function runEvent(ui, sound, state, index, fight) {
         sound.play('geiger');
     }
 
-    await ui.pages(event.title, body, lines, picture);
+    // Whoever the outcome is about, if it names them
+    const name = crew.members[victim].name;
+    const who = body.includes(name) ? { frame: state.crew[victim].alive ? victim : victim + crew.count, name } : null;
+    await ui.pages(event.title, body, lines, picture, who);
 
     if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
 }

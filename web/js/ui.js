@@ -130,16 +130,24 @@ function showPicture(element, picture) {
 
 // Pages of text with a Continue button. Extra lines (like "Ammo −20") show below.
 // With a picture ({ name, region }), it shows above the text.
-export function pages(title, body, lines = [], picture = null) {
+// With `who` ({ frame, name }), that crew member's portrait sits in the corner of the text,
+// the way a Pip-Boy message shows who it's about.
+export function pages(title, body, lines = [], picture = null, who = null) {
     const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
+    const portrait = who ? `<figure class="who"><canvas width="56" height="56" data-portrait="${who.frame}"></canvas>` +
+        `<figcaption>${escapeHtml(who.name)}</figcaption></figure>` : '';
     const placed = picture && (picture.place !== undefined || picture.item !== undefined || picture.caravan);
     const html = heading(title) +
         (placed ? `<div class="panel-body placed"><div class="reading">${paragraphs(body)}${summary}</div>${pictureHtml(picture)}</div>` :
-            `<div class="panel-body reading${picture ? ' pictured' : ''}">${pictureHtml(picture)}${paragraphs(body)}${summary}</div>`) +
+            picture ? `<div class="panel-body reading pictured"><div class="pictured-side">${pictureHtml(picture)}${portrait}</div>` +
+                `<div class="pictured-text">${paragraphs(body)}${summary}</div></div>` :
+            `<div class="panel-body reading">${portrait}${paragraphs(body)}${summary}</div>`) +
         '<footer class="panel-foot"><button class="continue" type="button" data-first>Continue ›</button></footer>';
 
     return screen(html, (element, done) => {
         showPicture(element, picture);
+        const face = element.querySelector('[data-portrait]');
+        if (face) drawFrame(face.getContext('2d'), 'portraits_hd', 56, 56, Number(face.dataset.portrait), 0, 0);
         element.querySelector('.continue').addEventListener('click', () => {
             audio.play('blip');
             done();

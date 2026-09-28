@@ -599,8 +599,8 @@
         align-content: start;
     }
 
-    .pictured > .event-picture { grid-row: 1 / span 30; margin: 0; position: sticky; top: 0; }
-    .pictured > :not(.event-picture) { grid-column: 2; }
+    .pictured-side { display: grid; gap: calc(var(--u) * 4); align-content: start; position: sticky; top: 0; }
+    .pictured-side .event-picture { margin: 0; }
 
     /* A choice with a picture: each column scrolls by itself, so the choices never
        fall off the bottom */
@@ -644,6 +644,25 @@
     .options.compact button.option { padding: calc(var(--u) * 2) calc(var(--u) * 5); gap: calc(var(--u) * 0.5); }
     .options.compact .option-label { font-size: calc(var(--u) * 11.5); }
     .options.compact .option-description { display: none; }
+
+    /* Who an event's outcome is about: their portrait, set into the text */
+    .who {
+        float: right;
+        margin: 0 0 calc(var(--u) * 3) calc(var(--u) * 6);
+        display: grid;
+        justify-items: center;
+        gap: calc(var(--u) * 1);
+    }
+    .who canvas {
+        width: calc(var(--u) * 30);
+        height: calc(var(--u) * 30);
+        image-rendering: pixelated;
+        border: calc(var(--u) * 0.75) solid var(--dim);
+        background: radial-gradient(circle at 50% 40%, rgba(70, 255, 110, 0.2), rgba(0, 0, 0, 0.4) 70%);
+    }
+    .who figcaption { font-size: calc(var(--u) * 8); color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+    .pictured-side .who { float: none; margin: 0; grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: calc(var(--u) * 5); }
+    .pictured-side .who figcaption { font-size: calc(var(--u) * 10); }
 
     .reading p {
         margin: 0 0 0.7em;
