@@ -398,67 +398,109 @@ def make_mid_highway():
     save_png(canvas, 'bg_mid_highway')
 
 
+def tile_noise(seed, cells_x, cells_y, height):
+    """Smooth 2D noise between -1 and 1 that repeats across the picture's width."""
+    rng = random.Random(seed)
+    grid = [[rng.uniform(-1, 1) for _ in range(cells_x)] for _ in range(cells_y + 2)]
+
+    def value(x, y):
+        fx = (x % WIDTH) / WIDTH * cells_x
+        fy = y / height * cells_y
+        ix, iy = int(fx), int(fy)
+        tx, ty = fx - ix, fy - iy
+        tx, ty = tx * tx * (3 - 2 * tx), ty * ty * (3 - 2 * ty)
+        a = grid[iy][ix % cells_x] * (1 - tx) + grid[iy][(ix + 1) % cells_x] * tx
+        b = grid[iy + 1][ix % cells_x] * (1 - tx) + grid[iy + 1][(ix + 1) % cells_x] * tx
+        return a * (1 - ty) + b * ty
+
+    return value
+
+
 def make_far_highway():
-    """The desert ranges along the highway past Baker: bare, rugged mountains close enough
-    to see their ridges and gullies, lit from the left."""
-    palette = [
-        (226, 196, 170),   # 1 lit ridge
-        (190, 160, 142),   # 2 lit face
-        (150, 124, 118),   # 3 shade
-        (116, 94, 96),     # 4 deep shade
-        (206, 176, 144),   # 5 fan (alluvial slope)
-        (176, 148, 122),   # 6 fan shade
-    ]
-    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    """The desert ranges along the highway past Baker: a pale blue range far off, and in
+    front of it bare, rugged brown mountains, close enough to see ridges and gullies, lit
+    from the left, with dark volcanic caps and long fans of gravel spilling out at their feet."""
+    from PIL import Image
+    image = Image.new('RGBA', (WIDTH, HEIGHT))
+    pixels = image.load()
     rng = random.Random(236)
     ground = 122
-    heights = [0.0] * WIDTH
-    peaks = ((30, 58, 70), (84, 36, 40), (120, 44, 60), (190, 66, 80), (238, 40, 44), (300, 50, 70), (380, 62, 90),
-             (430, 34, 40), (470, 40, 60))
-    for peak_x, peak_h, spread in peaks:
-        for x in range(WIDTH):
-            for shift in (-WIDTH, 0, WIDTH):
-                d = abs(x - peak_x + shift) / spread
-                if d < 1:
-                    heights[x] = max(heights[x], peak_h * (1 - d * d) ** 1.6)
-    # A craggy ridgeline: shoulders and notches at two scales
-    coarse = [rng.uniform(-6, 6) for _ in range(WIDTH // 16 + 2)]
-    fine = [rng.uniform(-2, 2) for _ in range(WIDTH // 3 + 2)]
+    back = [(186, 170, 184), (164, 150, 170), (144, 132, 156)]                 # haze-blue range, lit to shade
+    rock = [(232, 190, 150), (206, 160, 124), (176, 128, 102), (140, 98, 86), (104, 74, 72)]   # warm rock, lit to deep shade
+    cap = [(120, 92, 88), (90, 70, 72)]                                           # dark volcanic rock
+    fan = [(222, 194, 156), (200, 170, 136), (174, 146, 118)]                    # gravel fans
+
+    def envelope(peaks, rough_seed, rough):
+        heights = [0.0] * WIDTH
+        for peak_x, peak_h, spread in peaks:
+            for x in range(WIDTH):
+                for shift in (-WIDTH, 0, WIDTH):
+                    d = abs(x - peak_x + shift) / spread
+                    if d < 1:
+                        heights[x] = max(heights[x], peak_h * (1 - d * d) ** 1.4)
+        coarse = smooth_noise(rough_seed, 40)
+        fine = smooth_noise(rough_seed + 1, 150)
+        return [max(0.0, h + (coarse(x) * rough + fine(x) * rough * 0.35) * min(1, h / 20)) for x, h in enumerate(heights)]
+
+    # The far range: tall and soft, just two tones and a lit rim
+    far = envelope(((60, 70, 110), (180, 58, 90), (290, 76, 120), (420, 62, 100)), 11, 5)
+    far_smooth = [sum(far[(x + d) % WIDTH] for d in range(-8, 9)) / 17 for x in range(WIDTH)]
+    far_streaks = tile_noise(17, 70, 4, 80)
     for x in range(WIDTH):
-        t = (x % 16) / 16
-        c = coarse[x // 16] * (1 - t) + coarse[x // 16 + 1] * t
-        heights[x] = max(0.0, heights[x] + (c + fine[x // 3]) * min(1, heights[x] / 30))
-    # Gullies: a few dark creases running down each face, drifting with the slope
-    creases = [rng.randrange(WIDTH) for _ in range(24)]
-    # The broad shape, smoothed, decides which faces catch the light
-    smooth = [sum(heights[(x + d) % WIDTH] for d in range(-6, 7)) / 13 for x in range(WIDTH)]
+        top = round(ground - 4 - far[x])
+        slope = (far_smooth[(x + 4) % WIDTH] - far_smooth[x - 4]) / 8
+        for y in range(top, ground):
+            light = slope * 2 + far_streaks(x, y - top) * 0.35
+            if y - top < 1 and slope > 0:
+                color = back[0]
+            elif abs(light) < 0.15:
+                color = back[1] if art.dither(x, y, 8) else back[2] if light < 0 else back[1]
+            else:
+                color = back[1] if light > 0 else back[2]
+            pixels[x, y] = color + (255,)
+
+    # The near range: rugged, with streaks of ridge and gully running down its faces
+    near = envelope(((30, 50, 70), (98, 30, 44), (150, 44, 64), (214, 58, 80), (268, 34, 40), (330, 46, 66),
+                     (398, 56, 84), (452, 30, 40), (492, 38, 50)), 21, 7)
+    smooth = [sum(near[(x + d) % WIDTH] for d in range(-5, 6)) / 11 for x in range(WIDTH)]
+    streaks = tile_noise(31, 150, 10, 70)        # tall, thin: ridges and gullies
+    lumps = tile_noise(41, 30, 5, 70)            # broad patches of light and shade
+    mouths = [(rng.randrange(WIDTH), rng.uniform(9, 17), rng.uniform(20, 40)) for _ in range(12)]   # canyon mouths spilling gravel
+    caps = tile_noise(51, 18, 3, 60)
     for x in range(WIDTH):
-        top = round(ground - 6 - heights[x])
-        slope = smooth[(x + 3) % WIDTH] - smooth[x - 3]
+        top = round(ground - 8 - near[x])
+        slope = (smooth[(x + 3) % WIDTH] - smooth[x - 3]) / 6
         for y in range(top, ground):
             depth = y - top
-            if y > ground - 10:
-                color = 5 if slope > 0 else 6
-            elif slope > 1.2:
-                color = 1 if depth < 2 else 2
-            elif slope > -0.6:
-                color = 2 if depth < 3 and slope > 0 else 3 if art.dither(x, y, 8) else 2
-            else:
-                color = 3 if depth < 4 else 4
-            canvas.set(x, y, color)
-    for start in creases:
-        x = float(start)
-        top = round(ground - 6 - heights[start])
-        for y in range(top + 3, ground - 10):
-            slope = heights[int(x + 1) % WIDTH] - heights[(int(x) - 1) % WIDTH]
-            slope = smooth[int(x + 3) % WIDTH] - smooth[(int(x) - 3) % WIDTH]
-            x += (-0.5 if slope > 0 else 0.5) + rng.uniform(-0.3, 0.3)
-            xi = int(x) % WIDTH
-            if canvas.get(xi, y) in (1, 2):
-                canvas.set(xi, y, 3)
-            elif canvas.get(xi, y) == 3:
-                canvas.set(xi, y, 4)
-    save_png(canvas, 'bg_far_highway')
+            height_here = ground - y
+            # Gravel fans at the foot, wider under the big peaks
+            fan_top = 3 + near[x] * 0.06
+            for mouth_x, mouth_h, mouth_w in mouths:
+                for shift in (-WIDTH, 0, WIDTH):
+                    d = abs(x - mouth_x + shift) / mouth_w
+                    if d < 1:
+                        fan_top = max(fan_top, 3 + mouth_h * (1 - d) ** 1.5)
+            if height_here < fan_top:
+                shade = 0 if slope > 0.15 else 1 if slope > -0.2 else 2
+                if art.dither(x, y, 6) and shade < 2:
+                    shade += 1
+                pixels[x, y] = fan[shade] + (255,)
+                continue
+            light = slope * 1.4 + streaks(x, depth) * 0.45 + lumps(x, depth) * 0.2 - 0.12 - depth * 0.004
+            if depth < 2 and slope > -0.1:
+                light += 0.6                                   # a bright rim along the ridgeline
+            level = 0 if light > 0.55 else 1 if light > 0.1 else 2 if light > -0.3 else 3 if light > -0.7 else 4
+            if art.dither(x, y, 4) and 0 < level < 4 and abs(light - (0.55, 0.1, -0.3, -0.7)[level - 1]) < 0.12:
+                level -= 1
+            color = rock[level]
+            # Dark lava caps on some summits
+            if depth < 6 + caps(x, 0) * 5 and caps(x, 0) > 0.25 and near[x] > 26:
+                color = cap[0 if level < 2 else 1]
+            pixels[x, y] = color + (255,)
+        # A little ground line so the fans meet the flat
+        pixels[x, ground - 1] = fan[1] + (255,)
+
+    image.save(os.path.join(IMG_OUT, 'bg_far_highway.png'))
 
 
 def make_mid_california():

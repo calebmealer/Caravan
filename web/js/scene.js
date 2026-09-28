@@ -75,7 +75,7 @@ const LANDMARK_BEHIND = 30;          // miles a stop stays in sight after you le
 // the picture, its size, and how big it is on arrival (1 would be half the
 // picture's size; smaller keeps tall ones clear of the HUD), and optionally a
 // picture of its lights, which glow at dusk and night
-const LANDMARK_HD = {
+export const LANDMARK_HD = {
     0: { name: 'landmark_shady_sands', width: 240, height: 256, arrival: 0.7, lights: 'landmark_shady_sands_lights' },
     1: { name: 'landmark_necropolis', width: 240, height: 256, arrival: 0.7, lights: 'landmark_necropolis_lights' },
     2: { name: 'landmark_hub', width: 240, height: 256, arrival: 0.7, lights: 'landmark_hub_lights' },
@@ -1037,15 +1037,26 @@ export class Scene {
 
         const here = this.state.miles + (this.camp ? 0 : this.dailyMiles * this.dayProgress);
         const inView = [];
+        let aheadCount = 0;
+        let behind = null;
 
+        // The next two stops ahead, and the last one behind, so a cluster of stops doesn't
+        // crowd the horizon
         landmarks.forEach((place, index) => {
             const ahead = place.mile - here;
 
             // New Vegas has its own skyline
             if (this.region === 'vegas' && index === landmarks.length - 1) return;
 
-            if (ahead >= 0 ? ahead <= LANDMARK_RANGE : -ahead <= LANDMARK_BEHIND) inView.push([place, ahead]);
+            if (ahead >= 0 && ahead <= LANDMARK_RANGE && aheadCount < 2) {
+                inView.push([place, ahead]);
+                ++aheadCount;
+            } else if (ahead < 0 && -ahead <= LANDMARK_BEHIND) {
+                behind = [place, ahead];
+            }
         });
+
+        if (behind) inView.push(behind);
 
         inView.sort((first, second) => Math.abs(second[1]) - Math.abs(first[1]));
 
@@ -1140,6 +1151,22 @@ export class Scene {
             drawFrameHD(context, 'wagon_glow', 144, 80, 0, this.wagonGlow.x, this.wagonGlow.y);
             context.globalAlpha = 1;
         }
+        // The wagon's lantern throws a pool of warm light on the road under it
+        if (!this.camp && this.lanterns[0]) {
+            const lamp = this.lanterns[0];
+            const groundY = WAGON.y + 39.5;
+            context.save();
+            context.translate(lamp.x, groundY);
+            context.scale(1, 0.17);
+            const pool = context.createRadialGradient(0, 0, 0, 0, 0, 52);
+            pool.addColorStop(0, `rgba(255, 170, 90, ${0.26 * glow * flicker(3)})`);
+            pool.addColorStop(0.5, `rgba(255, 140, 70, ${0.1 * glow * flicker(3)})`);
+            pool.addColorStop(1, 'rgba(255, 130, 60, 0)');
+            context.fillStyle = pool;
+            context.fillRect(-52, -52, 104, 104);
+            context.restore();
+        }
+
         this.lanterns.forEach((lamp, index) => {
             const f = flicker(index);
             const halo = context.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 16);

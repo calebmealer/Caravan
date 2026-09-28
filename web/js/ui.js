@@ -4,6 +4,7 @@
 import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
 import { drawPicture } from './picture.js';
+import { drawPlace } from './pipview.js';
 
 let panel = null;
 let fader = null;
@@ -54,6 +55,18 @@ function focusKeys(event, back) {
     }
 }
 
+// Anything on the screen with more to read than fits fades out at the bottom, until it's
+// scrolled to the end, so it's clear there's more
+function markOverflow(element) {
+    requestAnimationFrame(() => {
+        for (const box of element.querySelectorAll('.panel-body, .split > *')) {
+            const update = () => box.classList.toggle('more', box.scrollHeight - box.scrollTop - box.clientHeight > 4);
+            update();
+            box.addEventListener('scroll', update, { passive: true });
+        }
+    });
+}
+
 // Shows a screen and waits for it to finish. `build` gets the panel element and
 // a `done(value)` function, and wires up its own buttons.
 export function screen(html, build, { back = null, className = '' } = {}) {
@@ -81,6 +94,7 @@ export function screen(html, build, { back = null, className = '' } = {}) {
         };
 
         build(panel, done);
+        markOverflow(panel);
 
         const first = panel.querySelector('[data-first]') || panel.querySelector('button:not([disabled]):not([data-back])');
 
@@ -88,24 +102,34 @@ export function screen(html, build, { back = null, className = '' } = {}) {
     });
 }
 
-const heading = (title, back) =>
+const heading = (title, back, readout = '') =>
     `<header class="panel-head"><h1>${escapeHtml(title)}</h1>` +
+    (readout ? `<div class="caps">${escapeHtml(readout)}</div>` : '') +
     (back ? '<button class="back" data-back type="button">Back</button>' : '') + '</header>';
 
-// An event picture: a canvas drawn once the screen is showing
-const pictureHtml = (picture) => (picture ? '<canvas class="event-picture" width="400" height="120"></canvas>' : '');
+// An event picture: a canvas drawn once the screen is showing. A picture with `place`
+// (a landmark's art number) is that place, drawn in the Pip-Boy's own color.
+const pictureHtml = (picture) => {
+    if (!picture) return '';
+    if (picture.place !== undefined) return '<canvas class="pip-picture" width="240" height="150"></canvas>';
+    return '<canvas class="event-picture" width="400" height="120"></canvas>';
+};
 
 function showPicture(element, picture) {
-    const canvas = picture && element.querySelector('.event-picture');
-    if (canvas) drawPicture(canvas, picture.name, picture.region, picture.weather);
+    const canvas = picture && element.querySelector('.event-picture, .pip-picture');
+    if (!canvas) return;
+    if (picture.place !== undefined) drawPlace(canvas, picture.place);
+    else drawPicture(canvas, picture.name, picture.region, picture.weather);
 }
 
 // Pages of text with a Continue button. Extra lines (like "Ammo −20") show below.
 // With a picture ({ name, region }), it shows above the text.
 export function pages(title, body, lines = [], picture = null) {
     const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
+    const placed = picture && picture.place !== undefined;
     const html = heading(title) +
-        `<div class="panel-body reading${picture ? ' pictured' : ''}">${pictureHtml(picture)}${paragraphs(body)}${summary}</div>` +
+        (placed ? `<div class="panel-body placed"><div class="reading">${paragraphs(body)}${summary}</div>${pictureHtml(picture)}</div>` :
+            `<div class="panel-body reading${picture ? ' pictured' : ''}">${pictureHtml(picture)}${paragraphs(body)}${summary}</div>`) +
         '<footer class="panel-foot"><button class="continue" type="button" data-first>Continue ›</button></footer>';
 
     return screen(html, (element, done) => {
@@ -120,7 +144,8 @@ export function pages(title, body, lines = [], picture = null) {
 // A list of options. Each option: { label, description, disabled, note }.
 // With `text`, the text sits on the left and the options on the right.
 // Returns the chosen index, or -1 if the player backs out (when `back` is set).
-export function choose({ heading: title, text = '', prompt = '', options, back = false, selected = -1, picture = null }) {
+// With `aside` ({ html, draw(element) }), a panel of its own sits right of the options.
+export function choose({ heading: title, text = '', prompt = '', options, back = false, selected = -1, picture = null, aside = null, readout = '' }) {
     const list = options.map((option, index) =>
         `<button class="option${index === selected ? ' current' : ''}" type="button" data-index="${index}"` +
         `${option.disabled ? ' disabled' : ''}>` +
@@ -132,10 +157,12 @@ export function choose({ heading: title, text = '', prompt = '', options, back =
     const body = text ?
         `<div class="panel-body split"><div class="reading">${pictureHtml(picture)}${paragraphs(text)}</div>` +
         `<div class="options">${prompt ? `<p class="prompt">${escapeHtml(prompt)}</p>` : ''}${list}</div></div>` :
+        aside ? `<div class="panel-body menu-split"><div class="options compact">${list}</div><aside class="pip-aside">${aside.html}</aside></div>` :
         `<div class="panel-body"><div class="options wide">${list}</div></div>`;
 
-    return screen(heading(title, back) + body, (element, done) => {
+    return screen(heading(title, back, readout) + body, (element, done) => {
         showPicture(element, picture);
+        aside?.draw?.(element);
         element.querySelectorAll('.option').forEach((button) => {
             button.addEventListener('click', () => {
                 audio.play('select');

@@ -57,6 +57,10 @@ export const townTrade = "Trade goods";
 export const townRepair = "Repair the wagon";
 export const townDoctor = "See a doctor";
 export const townLeave = "Move on";
+export const townPrices = "Prices";
+export const townCargo = "Cargo";
+export const townRepairCost = "Full repair";
+export const townDoctorCost = "Doctor";
 export const townStart = "Hit the trail";
 
 export const townSuppliesTip = "Food, water, brahmin, and the rest. Prices here: {n}%.";

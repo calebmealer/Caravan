@@ -12,6 +12,7 @@ import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { Scene } from './scene.js';
 import { drawFrame } from './assets.js';
+import { drawPlace } from './pipview.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
 import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
@@ -371,7 +372,18 @@ async function town(state, index, starting) {
         options.push({ action: 'map', label: text.townMap, description: text.townMapTip });
         options.push({ action: 'leave', label: starting ? text.townStart : text.townLeave, description: starting ? text.townStartTip : text.townLeaveTip });
 
-        const choice = await ui.choose({ heading: place.name, options, selected });
+        // Beside the menu, the town on the Pip-Boy, and what things cost here
+        const facts = [
+            [text.townPrices, `${place.supplies}%`], [text.townCargo, `${cargoUsed(state)}/${cargoCapacity(state)}`],
+            ...(starting ? [] : [[text.townRepairCost, `${(100 - state.wagon) * rules.repairCost}c`],
+                [text.townDoctorCost, `${crew.living(state) * rules.doctorCost}c`]]),
+        ];
+        const aside = {
+            html: '<canvas class="pip-picture" width="240" height="130"></canvas>' +
+                `<dl class="status pip-facts">${facts.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>`,
+            draw: (element) => drawPlace(element.querySelector('.pip-picture'), place.art),
+        };
+        const choice = await ui.choose({ heading: place.name, options, selected, aside, readout: `${state.caps} caps` });
         selected = choice;
         const action = options[choice].action;
 
@@ -586,38 +598,67 @@ async function suppliesScreen(state) {
     await ui.screen(html, () => {}, { back: () => null });
 }
 
-// Everyone's health, and treating them with medicine
+// Everyone's health, and treating them with medicine. Laid out like the Pip-Boy's STATS
+// page: the crew listed on the left, and whoever's picked in full on the right.
 async function crewScreen(state) {
     let message = '';
+    let picked = 0;
 
     await ui.screen('', (element, done) => {
+        const bar = (value, max, kind = '') =>
+            `<span class="pip-bar ${kind}"><span style="width:${Math.round(Math.min(value / max, 1) * 100)}%"></span></span>`;
+
         const draw = () => {
             const rows = crew.members.map((info, index) => {
                 const member = state.crew[index];
-                const special = info.special.map((value, stat) => `${crewData.specialLetters[stat]}${value}`).join(' ');
-                const conditions = member.alive ? (crew.conditions(member).join(', ') || crewData.healthy) : text.crewDead;
-                return `<li class="member${member.alive ? '' : ' dead'}"><canvas class="portrait" width="56" height="56" data-index="${index}"></canvas>` +
-                    `<div class="member-info"><div class="member-name">${escapeHtml(info.name)} <span class="dim">${member.alive ? crew.healthWord(member.health) : ''}</span></div>` +
-                    `<div class="member-detail">${escapeHtml(conditions)}${member.rads ? ` · Rads ${member.rads}` : ''}</div>` +
-                    `<div class="member-detail dim">${escapeHtml(info.description)} <span class="special">${special}</span></div></div>` +
-                    (member.alive ? `<div class="treat"><button type="button" class="step" data-treat="stimpak" data-index="${index}">Stimpak</button>` +
-                        `<button type="button" class="step" data-treat="radaway" data-index="${index}">RadAway</button></div>` : '') +
-                    '</li>';
+                const conditions = member.alive ? crew.conditions(member) : [];
+                return `<li><button type="button" class="crew-row${index === picked ? ' current' : ''}${member.alive ? '' : ' dead'}" data-pick="${index}">` +
+                    `<canvas class="portrait" width="56" height="56" data-index="${index}"></canvas>` +
+                    `<span class="crew-row-info"><span class="crew-row-name">${escapeHtml(info.name)}</span>` +
+                    (member.alive ? bar(member.health, rules.maxHealth, member.health < rules.healthPoor ? 'low' : '') : `<span class="dim">${escapeHtml(text.crewDead)}</span>`) +
+                    `</span>${conditions.length ? '<span class="crew-flag">!</span>' : ''}</button></li>`;
             }).join('');
+
+            const info = crew.members[picked];
+            const member = state.crew[picked];
+            const conditions = member.alive ? (crew.conditions(member).join(', ') || crewData.healthy) : text.crewDead;
+            const special = info.special.map((value, stat) =>
+                `<div class="special-row"><span class="special-letter">${crewData.specialLetters[stat]}</span>` +
+                `<span class="special-name">${crewData.specialNames[stat]}</span><span class="pip-segments">${'<i class="on"></i>'.repeat(value)}${'<i></i>'.repeat(10 - value)}</span><span class="special-value">${value}</span></div>`).join('');
 
             element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.crewHeading)}</h1>` +
                 `<div class="caps">Stimpaks ${state.stimpaks} · RadAway ${state.radaway}</div>` +
                 '<button class="back" data-back type="button">Back</button></header>' +
+                '<div class="panel-body crew-body">' +
+                `<ul class="crew-list">${rows}</ul>` +
+                `<section class="crew-card${member.alive ? '' : ' dead'}">` +
+                `<div class="crew-card-top"><canvas class="portrait big" width="56" height="56" data-index="${picked}"></canvas>` +
+                `<div class="crew-card-words"><div class="crew-card-name">${escapeHtml(info.name)} <span class="dim">${member.alive ? crew.healthWord(member.health) : ''}</span></div>` +
+                `<div class="crew-card-about">${escapeHtml(info.description)}</div>` +
+                `<div class="crew-card-status${member.alive && crew.conditions(member).length ? ' warn' : ''}">${escapeHtml(conditions)}</div></div></div>` +
+                (member.alive ? `<div class="crew-meters"><div><span class="dim">HP</span>${bar(member.health, rules.maxHealth, member.health < rules.healthPoor ? 'low' : '')}<span>${member.health}</span></div>` +
+                    `<div><span class="dim">RAD</span>${bar(member.rads, 1000, 'rads')}<span>${member.rads}</span></div></div>` : '') +
+                `<div class="special-grid">${special}</div>` +
+                (member.alive ? '<div class="treat"><button type="button" class="step" data-treat="stimpak">Use Stimpak</button>' +
+                    '<button type="button" class="step" data-treat="radaway">Use RadAway</button></div>' : '') +
                 (message ? `<p class="message">${escapeHtml(message)}</p>` : '') +
-                `<ul class="panel-body roster">${rows}</ul>`;
+                '</section></div>';
 
             element.querySelectorAll('canvas.portrait').forEach((portrait) => {
                 const index = Number(portrait.dataset.index);
                 drawFrame(portrait.getContext('2d'), 'portraits_hd', 56, 56, state.crew[index].alive ? index : index + crew.count, 0, 0);
             });
 
+            element.querySelectorAll('[data-pick]').forEach((button) => button.addEventListener('click', () => {
+                picked = Number(button.dataset.pick);
+                message = '';
+                audio.play('blip');
+                draw();
+                element.querySelector(`[data-pick="${picked}"]`)?.focus({ preventScroll: true });
+            }));
+
             element.querySelectorAll('[data-treat]').forEach((button) => button.addEventListener('click', () => {
-                const index = Number(button.dataset.index);
+                const index = picked;
                 const member = state.crew[index];
                 const name = crew.members[index].name;
 
@@ -764,7 +805,7 @@ async function trail(state) {
                 audio.play('arrive');
             }
 
-            await ui.pages(place.name, place.arrival);
+            await ui.pages(place.name, place.arrival, [], { place: place.art });
 
             if (place.town && result.result !== 'arrived') {
                 await town(state, result.landmark, false);
