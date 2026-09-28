@@ -25,7 +25,7 @@ const FONT = 'VT323, ui-monospace, monospace';
 // silhouettes on a 32-unit square. Each is a solid shape, and holes cut out of it (windows,
 // doors, the gaps in a star's ring).
 const ICON_SIZE = 32;
-const ICON_SCALE = 1.4;                 // canvas pixels per icon unit
+const ICON_SCALE = 1.9;                 // canvas pixels per icon unit
 
 function shape(build) {
     const solid = new Path2D();
@@ -200,7 +200,19 @@ function icon(context, kind, x, y, filled, color) {
     const { solid, holes } = iconCache[kind] ||= (ICONS[kind] || ICONS.village)();
     const size = ICON_SIZE * ICON_SCALE;
     const left = Math.round(x - size / 2);
-    const top = Math.round(y - size - 6);
+    const top = Math.round(y - size - 10);
+
+    // A dark tile behind it, like the boxed icons on the Pip-Boy's key
+    const pad = 7;
+    context.save();
+    context.fillStyle = 'rgba(12, 7, 2, 0.82)';
+    context.strokeStyle = filled ? 'rgba(255, 182, 66, 0.85)' : 'rgba(255, 182, 66, 0.5)';
+    context.lineWidth = 3;
+    context.beginPath();
+    context.roundRect(left - pad, top - pad, size + pad * 2, size + pad * 2, 6);
+    context.fill();
+    context.stroke();
+    context.restore();
 
     context.save();
     context.translate(left, top);
@@ -209,7 +221,7 @@ function icon(context, kind, x, y, filled, color) {
 
     // A dark edge, so it reads over the relief
     context.strokeStyle = DARK;
-    context.lineWidth = 4;
+    context.lineWidth = 5;
     context.stroke(solid);
     context.fillStyle = DARK;
     context.fill(solid);
@@ -224,14 +236,14 @@ function icon(context, kind, x, y, filled, color) {
         context.fill(holes);
     } else {
         context.strokeStyle = color;
-        context.lineWidth = 1.6;
+        context.lineWidth = 2.4;
         context.stroke(solid);
         context.shadowBlur = 0;
-        context.lineWidth = 1.1;
+        context.lineWidth = 1.6;
         context.stroke(holes);
     }
     context.restore();
-    return { left, top, width: size, height: size };
+    return { left: left - pad, top: top - pad, width: size + pad * 2, height: size + pad * 2 };
 }
 
 function textWithEdge(context, words, x, y, color) {
@@ -244,15 +256,15 @@ function textWithEdge(context, words, x, y, color) {
 }
 
 function label(context, words, x, y, side, highlight) {
-    context.font = `${highlight ? 28 : 24}px ${FONT}`;
+    context.font = `${highlight ? 34 : 30}px ${FONT}`;
     context.textBaseline = 'middle';
     const width = context.measureText(words).width;
     const gap = 16;
     const spots = {
-        above: [x - width / 2, y - 60],
-        below: [x - width / 2, y + gap + 6],
-        left: [x - gap - width, y - 4],
-        right: [x + gap, y - 4],
+        above: [x - width / 2, y - 96],
+        below: [x - width / 2, y + gap + 8],
+        left: [x - 42 - width, y - 40],
+        right: [x + 42, y - 40],
     };
     let [left, top] = spots[side] || spots.above;
     left = Math.min(Math.max(left, 12), map.width * ZOOM - width - 12);

@@ -47,8 +47,8 @@ STOPS = [
 ]
 
 # Which side of its marker each stop's name goes on (the pictogram sits above it)
-LABELS = {'Shady Sands': 'left', 'Necropolis': 'left', 'The Hub': 'below', 'Baker': 'below', 'Mojave Outpost': 'below',
-          'Novac': 'right', 'Primm': 'left', 'Goodsprings': 'right', 'Sloan': 'right', 'New Vegas': 'left'}
+LABELS = {'Shady Sands': 'below', 'Necropolis': 'left', 'The Hub': 'below', 'Baker': 'below', 'Mojave Outpost': 'below',
+          'Novac': 'right', 'Primm': 'left', 'Goodsprings': 'above', 'Sloan': 'right', 'New Vegas': 'below'}
 
 # Bends in the road between stops, so it winds through the valleys
 BENDS = {
