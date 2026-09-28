@@ -621,16 +621,18 @@ async function trailMenu(state, message) {
 }
 
 async function suppliesScreen(state) {
+    // Each with its Pip-Boy icon (frames of pip_items.png)
     const rows = [
-        ['Crew', `${crew.living(state)} of ${crew.count}`], ['Caps', state.caps], ['Food', `${state.food} lb`],
-        ['Water', `${state.water} bottles`], ['Brahmin', state.brahmin], ['Wagon', `${state.wagon}%`],
-        ['Spare parts', state.parts], ['Ammo', state.ammo], ['Stimpaks', state.stimpaks], ['RadAway', state.radaway],
-        ['Cargo', `${cargoUsed(state)} of ${cargoCapacity(state)} crates`],
-        ['Crew health', crew.healthWord(crew.averageHealth(state))],
+        ['Crew', `${crew.living(state)} of ${crew.count}`, 19], ['Caps', state.caps, 12], ['Food', `${state.food} lb`, 1],
+        ['Water', `${state.water} bottles`, 2], ['Brahmin', state.brahmin, 0], ['Wagon', `${state.wagon}%`, 17],
+        ['Spare parts', state.parts, 3], ['Ammo', state.ammo, 4], ['Stimpaks', state.stimpaks, 5], ['RadAway', state.radaway, 6],
+        ['Cargo', `${cargoUsed(state)} of ${cargoCapacity(state)} crates`, 9],
+        ['Crew health', crew.healthWord(crew.averageHealth(state)), 8],
     ];
     const html = `<header class="panel-head"><h1>${escapeHtml(text.suppliesHeading)}</h1><button class="back" data-back type="button">Back</button></header>` +
-        `<div class="panel-body"><dl class="status columns">${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl></div>`;
-    await ui.screen(html, () => {}, { back: () => null });
+        `<div class="panel-body"><dl class="status columns">${rows.map(([label, value, icon]) =>
+            `<div><dt>${ui.optionIcon(icon)}${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl></div>`;
+    await ui.screen(html, (element) => ui.drawOptionIcons(element), { back: () => null });
 }
 
 // Everyone's health, and treating them with medicine. Laid out like the Pip-Boy's STATS
