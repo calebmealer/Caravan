@@ -440,6 +440,7 @@ async function travel(state) {
     // Sights go by on the road. While one is within today's travel (or just behind), a tap
     // stops the caravan there for the day instead of stopping it where it is.
     let dayStart = state.miles;
+    let endProgress = 0;
     let stopAt = -1;
     let told = { ahead: -1, passed: -1 };
     const where = () => dayStart + milesToday(state) * Math.min(dayTime / rules.daySeconds, 1);
@@ -483,6 +484,7 @@ async function travel(state) {
         }
 
         if (dayTime >= rules.daySeconds || arrived) {
+            endProgress = Math.min(dayTime / rules.daySeconds, 1);
             dayTime = arrived ? 0 : dayTime - rules.daySeconds;
             result = advanceDay(state, false, stopAt);
             stopAt = -1;
@@ -516,6 +518,21 @@ async function travel(state) {
         scene.render();
         return true;
     });
+
+    // Pulling up at a stop: the caravan stands a moment in front of it while its name comes
+    // up, before the Pip-Boy page about it (a tap moves on)
+    if (result?.reachedLandmark && !result.death) {
+        scene.arrive(landmarks[result.landmark]);
+        scene.discover(landmarks[result.landmark].name);
+        tapped = false;
+        let held = 0;
+        await animate((seconds) => {
+            held += seconds;
+            scene.update(seconds, endProgress);
+            scene.render();
+            return held < rules.arrivalSeconds && !(tapped && held > 0.4);
+        });
+    }
 
     await ui.fadeOut();
     scene.destroy();

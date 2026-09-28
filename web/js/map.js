@@ -279,6 +279,23 @@ function caravanAt(miles, stops) {
     return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, passed: before.road + i - 1, heading };
 }
 
+// Just a location's glyph, filled, on a canvas of its own (for the "discovered" notice)
+export function drawGlyph(canvas, name, color) {
+    const stop = map.stops.find((place) => place.name === name);
+    const kind = stop?.icon || 'village';
+    const { solid, holes } = iconCache[kind] ||= (ICONS[kind] || ICONS.village)();
+    const context = canvas.getContext('2d');
+    const scale = canvas.width / ICON_SIZE;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.save();
+    context.scale(scale, scale);
+    context.fillStyle = color;
+    context.fill(solid);
+    context.globalCompositeOperation = 'destination-out';
+    context.fill(holes);
+    context.restore();
+}
+
 // A location icon: filled once visited, outlined until then
 function icon(context, kind, x, y, filled, color, scale = ICON_SCALE) {
     const { solid, holes } = iconCache[kind] ||= (ICONS[kind] || ICONS.village)();

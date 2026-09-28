@@ -11,6 +11,7 @@ import { dateText } from './calendar.js';
 import * as crew from './crew.js';
 import { isSight, milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
+import { drawGlyph } from './map.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 import { Weather } from './weather.js';
 import * as audio from './audio.js';
@@ -385,6 +386,35 @@ export class Scene {
     }
 
     // A framed message over the scene, like "Juno has come down with a fever."
+    // The caravan pulls up and stands where it is (arriving somewhere), the sky held at
+    // the time it got there
+    arrive(place) {
+        this.stopped = true;
+        this.dailyMiles = 0;
+        if (this.hint) this.hint.hidden = true;
+        if (this.nextName && place) {
+            this.nextName.textContent = place.name;
+            this.nextMiles.textContent = fill(text.hudMiles, { n: 0 });
+        }
+    }
+
+    // "Location discovered", the way New Vegas announces a place: its map icon, its name,
+    // sliding in at the top left, then fading
+    discover(name) {
+        const box = document.createElement('div');
+        box.className = 'discovery';
+        const glyph = document.createElement('canvas');
+        glyph.width = 64;
+        glyph.height = 64;
+        drawGlyph(glyph, name, '#ffb642');
+        const words = document.createElement('div');
+        words.className = 'discovery-words';
+        words.innerHTML = `<div class="discovery-name"></div><div class="discovery-note">${escapeHtml(text.discovered)}</div>`;
+        words.firstChild.textContent = name;
+        box.append(glyph, words);
+        this.hud.appendChild(box);
+    }
+
     showBanner(message, icon) {
         if (!message) return;
 

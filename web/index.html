@@ -337,6 +337,36 @@
         transform: translateX(-50%) rotate(45deg);
     }
 
+    /* A stop reached, announced the way New Vegas does it: an amber icon and the name */
+    .discovery {
+        left: calc(var(--u) * 6);
+        top: calc(var(--u) * 48);
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 5);
+        padding: calc(var(--u) * 3) calc(var(--u) * 14) calc(var(--u) * 3) calc(var(--u) * 4);
+        background: linear-gradient(to right, rgba(20, 12, 4, 0.85), rgba(20, 12, 4, 0.55) 70%, rgba(20, 12, 4, 0));
+        color: #ffb642;
+        text-shadow: 0 0 calc(var(--u) * 3) rgba(255, 170, 60, 0.6), 0 calc(var(--u) * 0.5) 0 #000;
+        animation: discover 2.4s ease-out both;
+    }
+
+    .discovery canvas {
+        width: calc(var(--u) * 26);
+        height: calc(var(--u) * 26);
+        filter: drop-shadow(0 0 calc(var(--u) * 2) rgba(255, 170, 60, 0.7));
+    }
+
+    .discovery-name { font-size: calc(var(--u) * 15); letter-spacing: 0.06em; text-transform: uppercase; }
+    .discovery-note { font-size: calc(var(--u) * 9); color: #d99a3a; letter-spacing: 0.2em; text-transform: uppercase; }
+
+    @keyframes discover {
+        0% { opacity: 0; transform: translateX(calc(var(--u) * -20)); }
+        12% { opacity: 1; transform: none; }
+        85% { opacity: 1; }
+        100% { opacity: 0.85; }
+    }
+
     /* Hunting and fights: the title, counters, and a button, in the same frames */
     .game-title { left: calc(var(--u) * 4); top: calc(var(--u) * 4); }
     .game-title .hud-big { font-size: calc(var(--u) * 13); }
@@ -949,7 +979,7 @@
     button:focus-visible { outline: calc(var(--u) * 0.75) solid var(--amber); outline-offset: calc(var(--u) * 0.5); }
 
     @media (prefers-reduced-motion: reduce) {
-        .tap-to-start, .banner.show, .panel::after, .panel.boot { animation: none; }
+        .tap-to-start, .banner.show, .panel::after, .panel.boot, .discovery { animation: none; }
         #fader, .bar-fill { transition: none; }
     }
 </style>

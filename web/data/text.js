@@ -107,6 +107,7 @@ export const menuRestAt = "Make camp at {name}";         // resting at a sight, 
 export const sightAhead = "{name} ahead. Tap to stop there.";
 export const sightStopping = "Pulling up at {name}.";
 export const sightPassed = "You pass {name}.";
+export const discovered = "Arrived";
 
 // The map of the route
 export const mapHeading = "The Long 15";

@@ -35,6 +35,9 @@ export const restSeconds = 3.5;
 // tap still pulls up at it.
 export const sightStopGrace = 3;
 
+// How long the caravan stands in front of a stop, its name showing, before the page about it
+export const arrivalSeconds = 2.4;
+
 // Random wobble in miles traveled each day (plus or minus this many).
 export const dailyMilesWobble = 2;
 
