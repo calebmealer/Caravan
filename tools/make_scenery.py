@@ -32,7 +32,7 @@ def canvas_with(width, height, palette):
 
 
 def put(canvas, x, y, color):
-    canvas.set(wrap(x), y, color)
+    canvas.set(x % canvas.width, y, color)
 
 
 def outline_wrapped(canvas, color, y0, y1):
@@ -503,7 +503,52 @@ def make_far_highway():
     image.save(os.path.join(IMG_OUT, 'bg_far_highway.png'))
 
 
+def draw_water_tower(canvas, left, ground, height, steel, steel_dark, tank_lit, tank, tank_shade):
+    """A water tower on four braced legs, its tank rusted and its roof a shallow cone."""
+    legs_top = ground - height + 14
+    for x in (left + 2, left + 5, left + 15, left + 18):
+        for y in range(legs_top, ground):
+            put(canvas, x, y, steel if x < left + 10 else steel_dark)
+    for y in range(legs_top + 2, ground - 2, 8):
+        for i in range(16):
+            put(canvas, left + 2 + i, y + i // 2, steel_dark)
+            put(canvas, left + 18 - i, y + i // 2, steel_dark)
+    for y in range(ground - height + 4, legs_top + 1):
+        for x in range(left - 1, left + 22):
+            put(canvas, x, y, tank_lit if x < left + 6 else tank if x < left + 16 else tank_shade)
+    for y in range(4):
+        for x in range(left + 1 + y * 2, left + 20 - y * 2):
+            put(canvas, x, ground - height + 3 - y, tank_shade if x > left + 12 else tank)
+    for x in range(left - 1, left + 22, 3):                       # a band of rivets
+        put(canvas, x, ground - height + 8, tank_shade)
+
+
+def draw_overpass(canvas, rng, left, ground, width, deck_y, colors):
+    """What's left of a freeway overpass: two pillars, the deck between them snapped off in
+    the middle, rebar hanging out of the break."""
+    lit, mid, shade, deep, rebar = colors
+    gap_from, gap_to = left + width // 2 - 7, left + width // 2 + 6
+    for x in range(left, left + width):
+        if gap_from <= x <= gap_to:
+            continue
+        sag = 0
+        if x < gap_from and x > gap_from - 12:
+            sag = (x - (gap_from - 12)) // 3                      # the broken end droops
+        for y in range(deck_y + sag, deck_y + sag + 6):
+            put(canvas, x, y, lit if y < deck_y + sag + 2 else mid if y < deck_y + sag + 5 else deep)
+    for pillar in (left + 8, left + width - 16):
+        for y in range(deck_y + 6, ground):
+            for x in range(pillar, pillar + 8):
+                put(canvas, x, y, mid if x < pillar + 5 else shade)
+    for x in (gap_from - 1, gap_to + 1):
+        for dy in range(rng.randint(3, 7)):
+            put(canvas, x + (dy // 3) * (1 if x > gap_to else -1), deck_y + 6 + dy, rebar)
+
+
 def make_mid_california():
+    """The ruins along the road through the old NCR heartland: shells of towers, billboards,
+    power pylons, a water tower, a snapped freeway overpass, little houses and dead cars.
+    Twice as wide as the other layers, so the ruins don't come round again so soon."""
     palette = [
         (212, 190, 156),   # 1 concrete lit
         (182, 160, 134),   # 2 concrete mid
@@ -526,29 +571,53 @@ def make_mid_california():
         (116, 110, 72),    # 19 scrub dark
         (54, 44, 44),      # 20 outline
         (176, 164, 108),   # 21 scrub lit
+        (196, 124, 84),    # 22 rust lit
+        (156, 90, 64),     # 23 rust
+        (112, 64, 50),     # 24 rust shade
+        (40, 36, 40),      # 25 tire
+        (140, 170, 164),   # 26 old paint
+        (200, 176, 146),   # 27 house wall
+        (160, 138, 118),   # 28 house wall shade
+        (122, 86, 70),     # 29 roof
     ]
-    canvas = canvas_with(WIDTH, HEIGHT, palette)
+    width = WIDTH * 2
+    canvas = canvas_with(width, HEIGHT, palette)
     rng = random.Random(15)
     ground = 122
     concrete = (1, 2, 3, 4, 5, 6, 7, 8)
 
-    for x in range(WIDTH):
+    for x in range(width):
         for y in range(ground - 2, 136):
             canvas.set(x, y, 17 if art.dither(x, y, 5 + (y - ground) // 3) else 16)
 
-    for left, width, height, collapsed in ((8, 34, 48, False), (46, 16, 26, False), (150, 30, 60, True),
-                                           (186, 14, 30, False), (310, 34, 40, False), (348, 18, 24, True),
-                                           (452, 26, 44, False)):
-        draw_building(canvas, rng, left, width, height, ground, concrete, collapsed)
+    # The first half as it was; the second half new
+    for left, w, height, collapsed in ((8, 34, 48, False), (46, 16, 26, False), (150, 30, 60, True),
+                                       (186, 14, 30, False), (310, 34, 40, False), (348, 18, 24, True),
+                                       (452, 26, 44, False),
+                                       (640, 22, 36, True), (666, 12, 20, False), (866, 40, 56, False),
+                                       (910, 16, 30, True), (996, 18, 22, False)):
+        draw_building(canvas, rng, left, w, height, ground, concrete, collapsed)
 
     draw_billboard(canvas, 84, ground, (14, 15, 11, 12, 13), rng)
     draw_billboard(canvas, 392, ground, (14, 15, 11, 12, 13), rng)
+    draw_billboard(canvas, 820, ground, (14, 15, 11, 12, 13), rng)
     draw_pylon(canvas, 252, ground, 48, 9, 10)
+    draw_pylon(canvas, 950, ground, 42, 9, 10)
 
-    for base, height in ((128, 22), (286, 26), (430, 18)):
+    draw_water_tower(canvas, 548, ground, 50, 9, 10, 22, 23, 24)
+    draw_overpass(canvas, rng, 692, ground, 96, ground - 30, (1, 2, 3, 4, 6))
+    house = (27, 28, 29, 5, 4, 11, 12, 14)
+    draw_small_building(canvas, rng, 590, 22, 11, ground, house)
+    draw_small_building(canvas, rng, 616, 16, 9, ground, house)
+    draw_small_building(canvas, rng, 800, 14, 9, ground, house)
+    draw_wreck(canvas, rng, 700, ground, (22, 23, 24, 5, 25), 'bare')
+    draw_wreck(canvas, rng, 760, ground, (26, 3, 4, 5, 25), 'parked')
+    draw_wreck(canvas, rng, 520, ground, (22, 23, 24, 5, 25), 'flipped', 0.9)
+
+    for base, height in ((128, 22), (286, 26), (430, 18), (576, 20), (846, 24), (982, 16)):
         draw_dead_tree(canvas, rng, base, ground, height, 14, 15)
 
-    for x in range(0, WIDTH, 11):
+    for x in range(0, width, 11):
         if rng.random() < 0.6:
             draw_scrub(canvas, rng, x + rng.randint(0, 6), ground + rng.randint(0, 8), (21, 18, 19), rng.randint(1, 3))
 

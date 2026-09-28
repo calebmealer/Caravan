@@ -481,7 +481,8 @@ export class Scene {
         }
 
         if (!this.camp && !this.stopped) {
-            for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % BG_WIDTH;
+            // (wrapping at a multiple of every layer's width, so wider layers repeat less often)
+            for (const layer of Object.keys(SPEEDS)) scroll[layer] = (scroll[layer] + SPEEDS[layer] * seconds) % (BG_WIDTH * 4);
 
             // Now and then something passes close in front
             this.framingWait -= seconds;
@@ -1095,7 +1096,8 @@ export class Scene {
 
         if (!image || !image.complete) return;
 
-        for (let x = -Math.round(offset); x < WIDTH; x += BG_WIDTH) context.drawImage(image, x, 0);
+        const width = image.width;
+        for (let x = -Math.round(offset % width); x < WIDTH; x += width) context.drawImage(image, x, 0);
     }
 
     // How far the caravan is from New Vegas on the final stretch, or null before it
