@@ -167,7 +167,9 @@ async function title() {
 // ---- Starting out -------------------------------------------------------------------
 
 async function intro() {
-    for (const page of text.intro) await ui.pages(page.heading, page.body);
+    // Each page with a picture on the Pip-Boy: where you're going, what you've got, where you start
+    const pictures = [{ place: landmarks[landmarks.length - 1].art }, { caravan: true }, { place: landmarks[0].art }];
+    for (const [index, page] of text.intro.entries()) await ui.pages(page.heading, page.body, [], pictures[index] || null);
 }
 
 async function traits(state) {

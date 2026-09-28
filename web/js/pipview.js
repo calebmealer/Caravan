@@ -21,8 +21,8 @@ function trimmed(image) {
     if (boxes.has(image)) return boxes.get(image);
 
     const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
+    canvas.width = image.naturalWidth || image.width;
+    canvas.height = image.naturalHeight || image.height;
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
     const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -46,16 +46,38 @@ function trimmed(image) {
 // Draws a landmark (by its art number in trail.js) onto the canvas, standing on a
 // horizon line under a sky of faint grid dots
 export function drawPlace(canvas, art, ramp = 'green') {
+    const image = images[PICTURES[art]];
+    drawPip(canvas, image?.complete && image.naturalWidth ? image : null, ramp);
+}
+
+// The caravan itself: the wagon, the brahmin pulling it, and three of the crew walking
+// beside it, drawn from the game's sprites
+export function drawCaravan(canvas, ramp = 'green') {
+    const parts = [['crew_hd', 32, 64, 0, 0, 16], ['crew_hd', 32, 64, 11, 26, 16], ['wagon_hd', 144, 80, 0, 48, 0],
+        ['brahmin_hd', 80, 64, 0, 176, 16], ['brahmin_hd', 80, 64, 8, 232, 16], ['crew_hd', 32, 64, 44, 300, 16]];
+    if (parts.some(([name]) => !images[name]?.complete)) return drawPip(canvas, null, ramp);
+
+    const source = document.createElement('canvas');
+    source.width = 336;
+    source.height = 80;
+    const context = source.getContext('2d');
+    for (const [name, width, height, frame, x, y] of parts) {
+        context.drawImage(images[name], 0, frame * height, width, height, x, y, width, height);
+    }
+    drawPip(canvas, source, ramp);
+}
+
+// Draws a picture (an image or canvas, trimmed to what's drawn in it) as big as fits,
+// standing on the ground line, then turns everything into the screen's color
+function drawPip(canvas, image, ramp) {
     const context = canvas.getContext('2d');
     const { width, height } = canvas;
     const colors = RAMPS[ramp];
-    const image = images[PICTURES[art]];
     const ground = Math.round(height * 0.84);
 
     context.clearRect(0, 0, width, height);
 
-    // The picture, trimmed to what's drawn in it, as big as fits, standing on the ground line
-    if (image?.complete && image.naturalWidth) {
+    if (image) {
         const box = trimmed(image);
         const scale = Math.min((ground - height * 0.06) / box.height, width * 0.9 / box.width);
         const drawWidth = Math.round(box.width * scale);

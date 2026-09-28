@@ -7,6 +7,8 @@ import * as audio from './audio.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { applyEffects } from './events.js';
+import { pictureNames } from './picture.js';
+import * as rules from '../data/rules.js';
 import { drawFrame, drawFrameHD, images } from './assets.js';
 import { Scene, CREW_X, CREW_Y, WIDTH, HEIGHT } from './scene.js';
 import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
@@ -513,7 +515,11 @@ export async function fight(state, stage, canvas, hud, name) {
     lines.push(...applyEffects(state, effects, crew.pickVictim(state)));
 
     const body = (ending === 'ran' ? fights.ranText + '\n\n' : '') + outcome.text;
-    await ui.pages(ending === 'won' ? fights.wonHeading : fights.lostHeading, body, lines);
+    // The fight's own event picture, where there is one, shown where the fight happened
+    const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' :
+        state.miles >= rules.highwayMile ? 'highway' : 'california';
+    const picture = pictureNames().includes(name) ? { name, region } : null;
+    await ui.pages(ending === 'won' ? fights.wonHeading : fights.lostHeading, body, lines, picture);
     return ending;
 }
 

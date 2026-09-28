@@ -179,7 +179,7 @@ export function milesToday(state) {
         state.milesRoll = dailyMiles(state);
     }
 
-    return Math.min(state.milesRoll, landmarks[nextTown(state)].mile - state.miles);
+    return Math.max(Math.min(state.milesRoll, landmarks[nextTown(state)].mile - state.miles), 0);
 }
 
 // Uses a spare part if the wagon has broken down. Returns true if it did.
