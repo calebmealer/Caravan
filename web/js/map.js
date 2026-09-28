@@ -15,106 +15,135 @@ import * as ui from './ui.js';
 import { escapeHtml, fill } from './util.js';
 
 const ZOOM = 4;                         // canvas pixels per map unit
-const PIXEL = 5;                        // canvas pixels per icon pixel
 const AMBER = 'rgb(255, 182, 66)';
 const BRIGHT = 'rgb(255, 226, 160)';
 const DIM = 'rgba(255, 190, 90, 0.9)';
 const DARK = 'rgba(12, 7, 2, 0.92)';
 const FONT = 'VT323, ui-monospace, monospace';
 
-// The location pictograms, New Vegas style, as little bitmaps
+// The location icons, after the Pip-Boy's map icons in Fallout 3, New Vegas and 4: clean
+// silhouettes on a 32-unit square. Each is a solid shape, and holes cut out of it (windows,
+// doors, the gaps in a star's ring).
+const ICON_SIZE = 32;
+const ICON_SCALE = 1.4;                 // canvas pixels per icon unit
+
+function shape(build) {
+    const solid = new Path2D();
+    const holes = new Path2D();
+    const poly = (path, points) => {
+        path.moveTo(...points[0]);
+        for (const point of points.slice(1)) path.lineTo(...point);
+        path.closePath();
+    };
+    build({
+        rect: (x, y, w, h) => solid.rect(x, y, w, h),
+        poly: (...points) => poly(solid, points),
+        disc: (x, y, r) => { solid.moveTo(x + r, y); solid.arc(x, y, r, 0, Math.PI * 2); },
+        hole: (x, y, w, h) => holes.rect(x, y, w, h),
+        holePoly: (...points) => poly(holes, points),
+        holeDisc: (x, y, r) => { holes.moveTo(x + r, y); holes.arc(x, y, r, 0, Math.PI * 2); },
+        solid,
+    });
+    return { solid, holes };
+}
+
+function star(cx, cy, outer, inner) {
+    return Array.from({ length: 10 }, (_, i) => {
+        const angle = -Math.PI / 2 + i * Math.PI / 5;
+        const r = i % 2 ? inner : outer;
+        return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+    });
+}
+
 const ICONS = {
-    farms: [          // a settlement
-        '....#....',
-        '...###...',
-        '..#####..',
-        '.#######.',
-        '..#####..',
-        '..##.##..',
-        '..##.##..',
-    ],
-    ruins: [          // a ruined city
-        '.#.......',
-        '.#..#....',
-        '.##.#..#.',
-        '.##.##.#.',
-        '#####.##.',
-        '#########',
-        '#########',
-    ],
-    walls: [          // a walled town
-        '#.#.#.#.#',
-        '#########',
-        '##.....##',
-        '##.###.##',
-        '##.###.##',
-        '##.....##',
-        '#########',
-    ],
-    thermometer: [    // a monument
-        '....#....',
-        '...###...',
-        '...#.#...',
-        '...#.#...',
-        '...#.#...',
-        '..#####..',
-        '.#######.',
-    ],
-    statues: [        // two figures shaking hands
-        '.#.....#.',
-        '###...###',
-        '.#######.',
-        '.#.....#.',
-        '.#.....#.',
-        '.#.....#.',
-        '###...###',
-    ],
-    dinosaur: [
-        '......##.',
-        '......###',
-        '......#..',
-        '.....##..',
-        '#..####..',
-        '.######..',
-        '..#..#...',
-    ],
-    coaster: [
-        '..###....',
-        '.#...#...',
-        '#.....#.#',
-        '#......#.',
-        '#########',
-        '#.#.#.#.#',
-        '#########',
-    ],
-    village: [
-        '...###...',
-        '..#####..',
-        '.#######.',
-        '#########',
-        '.#.....#.',
-        '.#.##..#.',
-        '.#.##..#.',
-    ],
-    quarry: [         // a mine
-        '..#####..',
-        '.#.....#.',
-        '#..###..#',
-        '#.#...#.#',
-        '#.#...#.#',
-        '#.#...#.#',
-        '#########',
-    ],
-    strip: [          // the Strip, the Lucky 38 over it
-        '....#....',
-        '...###...',
-        '....#....',
-        '.#..#..#.',
-        '.##.#.##.',
-        '#########',
-        '#########',
-    ],
+    // The Capitol: dome, columns and steps (Shady Sands, the NCR's capital)
+    farms: () => shape(({ rect, solid }) => {
+        rect(15.2, 1, 1.6, 4);
+        solid.moveTo(8, 12);
+        solid.arc(16, 12, 8, Math.PI, 0);
+        solid.closePath();
+        rect(5, 13, 22, 2.5);
+        for (const x of [6.5, 11.5, 17.5, 22.5]) rect(x, 16.5, 3, 8);
+        rect(4, 25, 24, 2.5);
+        rect(2, 28, 28, 2.5);
+    }),
+    // A ruined city (Necropolis)
+    ruins: () => shape(({ poly, hole }) => {
+        poly([2, 31], [2, 16], [4, 14], [5, 17], [7, 13], [9, 15], [9, 31]);
+        poly([11, 31], [11, 6], [14, 4], [15, 8], [17, 5], [18, 9], [18, 31]);
+        poly([20, 31], [20, 14], [23, 11], [24, 15], [27, 12], [29, 16], [29, 31]);
+        for (const [x, y] of [[13, 11], [13, 16], [13, 21], [22, 19], [22, 24], [4, 20], [25, 19]]) hole(x, y, 2.2, 2.2);
+    }),
+    // A walled town with a gate (the Hub)
+    walls: () => shape(({ poly, holePoly }) => {
+        poly([2, 30], [2, 11], [6, 11], [6, 14], [9, 14], [9, 11], [13, 11], [13, 14], [19, 14], [19, 11],
+            [23, 11], [23, 14], [26, 14], [26, 11], [30, 11], [30, 30]);
+        holePoly([13, 30], [13, 23], [14, 21], [16, 20], [18, 21], [19, 23], [19, 30]);
+    }),
+    // A monument (Baker's giant thermometer)
+    thermometer: () => shape(({ poly, rect }) => {
+        poly([16, 1], [19, 5], [19, 24], [13, 24], [13, 5]);
+        rect(10, 24, 12, 3);
+        rect(7, 27.5, 18, 3.5);
+    }),
+    // The military star (the Mojave Outpost)
+    statues: () => shape(({ solid, poly }) => {
+        // A ring (its inside wound the other way, so it stays open), and the star in it
+        solid.moveTo(30, 16);
+        solid.arc(16, 16, 14, 0, Math.PI * 2);
+        solid.moveTo(27, 16);
+        solid.arc(16, 16, 11, Math.PI * 2, 0, true);
+        poly(...star(16, 16.8, 9.5, 3.9));
+    }),
+    // Dinky the Dinosaur (Novac)
+    dinosaur: () => shape(({ poly, holeDisc }) => {
+        poly([1, 28], [8, 22], [13, 17], [17, 14], [19, 9], [20, 4], [23, 2], [28, 3], [30, 6], [25, 7.5], [23, 9],
+            [22, 13], [24, 17], [27, 21], [25, 22], [22, 20], [21, 24], [22, 31], [18.5, 31], [17, 26], [12, 26],
+            [12, 31], [8.5, 31], [8.5, 25]);
+        holeDisc(25.5, 4.5, 1);
+    }),
+    // A roller coaster (Primm)
+    coaster: () => shape(({ solid, poly, rect }) => {
+        solid.moveTo(20, 13);
+        solid.arc(12, 13, 8, 0, Math.PI * 2);
+        solid.moveTo(17.2, 13);
+        solid.arc(12, 13, 5.2, Math.PI * 2, 0, true);
+        poly([17, 19], [29, 5], [31, 7], [20, 21]);
+        rect(1, 27.5, 30, 3);
+        for (const [x, top] of [[5, 20], [11, 21], [18, 19], [26, 10]]) rect(x, top, 2, 27.5 - top);
+    }),
+    // A settlement house (Goodsprings)
+    village: () => shape(({ poly, rect, hole }) => {
+        poly([1, 16], [16, 3], [31, 16]);
+        rect(22, 5, 3.5, 7);
+        rect(5, 16, 22, 14);
+        hole(14, 21, 4.5, 9);
+        hole(8, 19, 4, 4);
+        hole(20.5, 19, 4, 4);
+    }),
+    // Pick and shovel (Sloan's quarry)
+    quarry: () => shape(({ poly, rect }) => {
+        poly([4, 27.5], [6.5, 30], [26.5, 9], [24, 6.5]);
+        poly([15, 4], [22, 4], [28, 8], [31, 14], [26, 11], [21, 8], [15, 7]);
+        poly([25.5, 30], [28, 27.5], [9.5, 8.5], [7, 11]);
+        poly([2, 2], [9, 3], [11.5, 7], [7, 11.5], [3, 9]);
+        rect(24.5, 28, 6, 2.5);
+    }),
+    // The Strip's skyline, the Lucky 38 over it all (New Vegas)
+    strip: () => shape(({ rect, solid, hole }) => {
+        rect(15.5, 0, 1, 5);
+        rect(14.5, 9, 3, 22);
+        solid.moveTo(22, 8);
+        solid.ellipse(16, 8, 6, 3, 0, 0, Math.PI * 2);
+        rect(2, 18, 5, 13);
+        rect(8, 13, 5, 18);
+        rect(19, 15, 5, 16);
+        rect(25, 20, 5, 11);
+        for (const [x, y] of [[3.5, 21], [3.5, 25], [9.5, 16], [9.5, 20], [9.5, 24], [20.5, 18], [20.5, 22], [26.5, 23]]) hole(x, y, 2, 2);
+    }),
 };
+
+const iconCache = {};
 
 // The stops that are on the map, with their miles, in trail order
 function stopsOnMap() {
@@ -166,27 +195,43 @@ function caravanAt(miles, stops) {
     return { x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, passed: before.road + i - 1, heading };
 }
 
-// A pictogram, filled or (for somewhere not yet visited) outlined
+// A location icon: filled once visited, outlined until then
 function icon(context, kind, x, y, filled, color) {
-    const rows = ICONS[kind] || ICONS.farms;
-    const width = rows[0].length;
-    const left = Math.round(x - width * PIXEL / 2);
-    const top = Math.round(y - rows.length * PIXEL - 8);
-    const on = (cx, cy) => cy >= 0 && cy < rows.length && cx >= 0 && cx < width && rows[cy][cx] === '#';
+    const { solid, holes } = iconCache[kind] ||= (ICONS[kind] || ICONS.village)();
+    const size = ICON_SIZE * ICON_SCALE;
+    const left = Math.round(x - size / 2);
+    const top = Math.round(y - size - 6);
 
-    // A dark edge first, so it reads over the relief
+    context.save();
+    context.translate(left, top);
+    context.scale(ICON_SCALE, ICON_SCALE);
+    context.lineJoin = 'round';
+
+    // A dark edge, so it reads over the relief
+    context.strokeStyle = DARK;
+    context.lineWidth = 4;
+    context.stroke(solid);
     context.fillStyle = DARK;
-    rows.forEach((row, cy) => [...row].forEach((cell, cx) => {
-        if (cell === '#') context.fillRect(left + cx * PIXEL - 2, top + cy * PIXEL - 2, PIXEL + 4, PIXEL + 4);
-    }));
+    context.fill(solid);
 
-    context.fillStyle = color;
-    rows.forEach((row, cy) => [...row].forEach((cell, cx) => {
-        if (cell !== '#') return;
-        const edge = !on(cx - 1, cy) || !on(cx + 1, cy) || !on(cx, cy - 1) || !on(cx, cy + 1);
-        if (filled || edge) context.fillRect(left + cx * PIXEL, top + cy * PIXEL, PIXEL, PIXEL);
-    }));
-    return { left, top, width: width * PIXEL, height: rows.length * PIXEL };
+    context.shadowColor = 'rgba(255, 170, 60, 0.8)';
+    context.shadowBlur = 8;
+    if (filled) {
+        context.fillStyle = color;
+        context.fill(solid);
+        context.shadowBlur = 0;
+        context.fillStyle = DARK;
+        context.fill(holes);
+    } else {
+        context.strokeStyle = color;
+        context.lineWidth = 1.6;
+        context.stroke(solid);
+        context.shadowBlur = 0;
+        context.lineWidth = 1.1;
+        context.stroke(holes);
+    }
+    context.restore();
+    return { left, top, width: size, height: size };
 }
 
 function textWithEdge(context, words, x, y, color) {
@@ -318,11 +363,10 @@ export function drawMap(canvas, state, selected = null) {
     context.save();
     context.translate(here.x * ZOOM, here.y * ZOOM);
     context.rotate(here.heading);
-    context.beginPath();
-    context.moveTo(16, 0);
-    context.lineTo(-11, -11);
-    context.lineTo(-5, 0);
-    context.lineTo(-11, 11);
+    context.beginPath();                    // Fallout 4's arrow: a plain, sharp triangle
+    context.moveTo(18, 0);
+    context.lineTo(-10, -11);
+    context.lineTo(-10, 11);
     context.closePath();
     context.lineWidth = 5;
     context.strokeStyle = DARK;
