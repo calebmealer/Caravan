@@ -340,6 +340,10 @@ LETTERS = {
     'U': ['101', '101', '101', '101', '111'], 'W': ['101', '101', '111', '111', '101'],
     'A': ['010', '101', '111', '101', '101'], 'R': ['110', '101', '110', '101', '101'],
     'C': ['011', '100', '100', '100', '011'], 'M': ['101', '111', '111', '101', '101'],
+    'J': ['001', '001', '001', '101', '010'], 'K': ['101', '110', '100', '110', '101'],
+    'P': ['110', '101', '110', '100', '100'], 'Z': ['111', '001', '010', '100', '111'],
+    'X': ['101', '101', '010', '101', '101'], 'D': ['110', '101', '101', '101', '110'],
+    'Y': ['101', '101', '010', '010', '010'], 'G': ['011', '100', '101', '101', '011'],
     ' ': ['000'] * 5,
 }
 
@@ -1335,6 +1339,238 @@ def make_novac():
     glow.save(os.path.join(IMG_OUT, 'landmark_novac_lights.png'))
 
 
+# ---- Junktown: a town walled in with scrap ------------------------------------------------------
+
+def make_junktown():
+    width, height = 240, 256
+    ground = height - 1
+    base = 250
+    rng = random.Random(45)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+    rusts = [(150, 88, 58, 255), (126, 72, 50, 255), (170, 110, 70, 255), (112, 104, 96, 255), (140, 132, 120, 255),
+             (96, 70, 56, 255), (132, 150, 140, 255)]
+    wood, wood_dark = (140, 100, 64, 255), (96, 66, 44, 255)
+
+    # Shacks and a water tower showing over the wall
+    for x, w, h in ((30, 28, 30), (70, 22, 40), (150, 30, 34), (192, 24, 26)):
+        top = base - 34 - h
+        draw.rectangle((x, top, x + w, base - 30), fill=(150, 136, 118, 255))
+        draw.rectangle((x + w - 6, top, x + w, base - 30), fill=(116, 104, 92, 255))
+        draw.polygon([(x - 2, top), (x + w // 2, top - 7), (x + w + 2, top)], fill=rng.choice(rusts))
+        draw.rectangle((x + 5, top + 6, x + 10, top + 12), fill=(60, 50, 46, 255))
+        lights.rectangle((x + 5, top + 6, x + 10, top + 12), fill=(255, 196, 110, 255))
+    tx = 122
+    for leg in (-9, 9):
+        draw.line([(tx + leg, base - 110), (tx + leg * 1.3, base - 30)], fill=wood_dark, width=2)
+    draw.rectangle((tx - 13, base - 132, tx + 13, base - 110), fill=(146, 136, 124, 255))
+    draw.rectangle((tx + 5, base - 132, tx + 13, base - 110), fill=(116, 106, 96, 255))
+    letters(draw, tx - 10, base - 124, 'JUNK', (90, 60, 44, 255))
+
+    # The wall: car hoods, doors and sheet metal, propped on posts
+    x = 0
+    while x < width:
+        w = rng.randint(10, 20)
+        h = rng.randint(30, 44)
+        color = rng.choice(rusts)
+        tilt = rng.randint(-3, 3)
+        draw.polygon([(x, base + 2), (x + tilt, base - h), (x + w + tilt, base - h + rng.randint(-3, 3)), (x + w, base + 2)], fill=color)
+        for _ in range(3):
+            rx, ry = x + rng.randint(2, max(3, w - 3)), base - rng.randint(4, h - 4)
+            draw.point((rx, ry), fill=(60, 40, 34, 255))
+        draw.line([(x + tilt + 1, base - h + 1), (x + w + tilt - 1, base - h + 1)], fill=tuple(min(255, c + 30) for c in color[:3]) + (255,))
+        x += w - 2
+
+    # The gate: two posts, a crossbar and the sign
+    gl, gr = 96, 146
+    draw.rectangle((gl, base - 34, gr, base + 2), fill=(40, 32, 30, 255))
+    for gx in (gl - 4, gr):
+        draw.rectangle((gx, base - 62, gx + 4, base + 2), fill=wood)
+        draw.line([(gx + 3, base - 62), (gx + 3, base + 2)], fill=wood_dark)
+    draw.rectangle((gl - 8, base - 70, gr + 8, base - 56), fill=(214, 196, 150, 255))
+    letters(draw, gl - 3, base - 67, 'JUNKTOWN', (150, 50, 40, 255))
+    for lx in (gl - 2, gr + 2):
+        draw.rectangle((lx, base - 52, lx + 3, base - 48), fill=(230, 200, 120, 255))
+        lights.ellipse((lx - 5, base - 57, lx + 8, base - 43), fill=(255, 190, 100, 200))
+
+    ground_patch(draw, rng, 120, 110, base - 2, ground, ((190, 156, 116, 255), (170, 138, 104, 255)))
+    outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
+    image.save(os.path.join(IMG_OUT, 'landmark_junktown.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_junktown_lights.png'))
+
+
+# ---- Dayglow: the ghouls' city on the coast --------------------------------------------------------
+
+def make_dayglow():
+    width, height = 240, 256
+    ground = height - 1
+    base = 250
+    rng = random.Random(135)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+    tower = ((186, 176, 160, 255), (150, 140, 128, 255), (110, 102, 96, 255))
+    window, green = (56, 52, 50, 255), (170, 255, 120, 255)
+
+    # A skyline of broken towers, windows glowing green at night
+    for x, w, h, lean in ((8, 26, 96, 0), (38, 20, 140, -2), (62, 30, 176, 0), (98, 22, 120, 3), (124, 34, 196, 0),
+                          (162, 20, 110, 0), (186, 30, 150, -1), (218, 18, 80, 0)):
+        top = base - h
+        broken = [rng.randint(0, 12) for _ in range(w + 1)]
+        for dx in range(w + 1):
+            for y in range(top + broken[dx], base + 2):
+                shift = round(lean * (base - y) / h)
+                draw.point((x + dx + shift, y), fill=tower[0] if dx < 2 else tower[1] if dx < w - 5 else tower[2])
+        for wy in range(top + 14, base - 8, 9):
+            for wx in range(x + 4, x + w - 5, 6):
+                shift = round(lean * (base - wy) / h)
+                draw.rectangle((wx + shift, wy, wx + shift + 2, wy + 4), fill=window)
+                if rng.random() < 0.3:
+                    lights.rectangle((wx + shift, wy, wx + shift + 2, wy + 4), fill=green)
+
+    # A trefoil painted on a wall, and a ghoul trader's stall
+    cx, cy = 140, base - 40
+    for i in range(3):
+        a = -90 + i * 120
+        draw.pieslice((cx - 10, cy - 10, cx + 10, cy + 10), a - 28, a + 28, fill=(222, 196, 70, 255))
+    draw.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=(222, 196, 70, 255))
+    draw.rectangle((70, base - 20, 104, base + 2), fill=(132, 104, 74, 255))
+    draw.polygon([(66, base - 20), (108, base - 20), (104, base - 28), (70, base - 28)], fill=(170, 70, 56, 255))
+    lights.ellipse((78, base - 18, 96, base - 6), fill=(255, 200, 110, 200))
+
+    ground_patch(draw, rng, 120, 110, base - 2, ground, ((180, 160, 130, 255), (150, 134, 112, 255)))
+    outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
+    image.save(os.path.join(IMG_OUT, 'landmark_dayglow.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_dayglow_lights.png'))
+
+
+# ---- Camp Searchlight: the irradiated NCR garrison ----------------------------------------------------
+
+def make_searchlight():
+    width, height = 240, 256
+    ground = height - 1
+    base = 250
+    rng = random.Random(317)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+    wall, wall_shade = (196, 180, 150, 255), (150, 136, 116, 255)
+    wood, wood_dark = (140, 100, 64, 255), (96, 66, 44, 255)
+
+    # The water tower, SEARCHLIGHT on its tank
+    tx = 176
+    for leg in (-12, 12):
+        draw.line([(tx + leg, base - 96), (tx + leg * 1.4, base + 2)], fill=wood_dark, width=2)
+    draw.line([(tx - 14, base - 60), (tx + 14, base - 30)], fill=wood_dark)
+    draw.line([(tx + 14, base - 60), (tx - 14, base - 30)], fill=wood_dark)
+    draw.rectangle((tx - 22, base - 124, tx + 22, base - 96), fill=(170, 162, 150, 255))
+    draw.rectangle((tx + 12, base - 124, tx + 22, base - 96), fill=(130, 122, 112, 255))
+    letters(draw, tx - 21, base - 114, 'SEARCHLIGHT', (80, 70, 64, 255))
+
+    # The church, the police station, a house
+    for x, w, h, steeple in ((24, 44, 44, True), (78, 50, 34, False), (136, 22, 26, False)):
+        top = base - h
+        draw.rectangle((x, top, x + w, base + 2), fill=wall)
+        draw.rectangle((x + w - 9, top, x + w, base + 2), fill=wall_shade)
+        draw.polygon([(x - 2, top), (x + w // 2, top - 10), (x + w + 2, top)], fill=(120, 90, 70, 255))
+        if steeple:
+            draw.rectangle((x + w // 2 - 5, top - 34, x + w // 2 + 5, top - 8), fill=wall)
+            draw.polygon([(x + w // 2 - 7, top - 34), (x + w // 2, top - 48), (x + w // 2 + 7, top - 34)], fill=(120, 90, 70, 255))
+            draw.line([(x + w // 2, top - 56), (x + w // 2, top - 48)], fill=wood_dark)
+            draw.line([(x + w // 2 - 3, top - 53), (x + w // 2 + 3, top - 53)], fill=wood_dark)
+        for wx in range(x + 6, x + w - 12, 12):
+            draw.rectangle((wx, top + 8, wx + 5, top + 16), fill=(60, 50, 46, 255))
+
+    # An NCR flag, tattered, and the Legion's barrels, glowing
+    draw.line([(116, base - 34), (116, base - 74)], fill=(150, 150, 150, 255))
+    ncr_flag(draw, 117, base - 74)
+    for bx in (60, 70, 124, 206):
+        draw.rectangle((bx, base - 10, bx + 7, base + 2), fill=(196, 170, 60, 255))
+        draw.line([(bx, base - 5), (bx + 7, base - 5)], fill=(120, 100, 40, 255))
+        lights.ellipse((bx - 6, base - 18, bx + 13, base + 4), fill=(170, 255, 110, 200))
+    # A radiation sign by the road
+    draw.rectangle((222, base - 30, 224, base + 2), fill=(120, 120, 120, 255))
+    draw.polygon([(214, base - 30), (223, base - 44), (232, base - 30)], fill=(222, 196, 70, 255))
+    draw.ellipse((220, base - 38, 226, base - 32), fill=(40, 34, 30, 255))
+
+    ground_patch(draw, rng, 120, 110, base - 2, ground, ((190, 156, 116, 255), (170, 138, 104, 255)))
+    outline(image, (0, 0, width, height))
+    feather([image, glow], 200)
+    image.save(os.path.join(IMG_OUT, 'landmark_searchlight.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_searchlight_lights.png'))
+
+
+# ---- Nipton: the town the Legion burned ------------------------------------------------------------
+
+def make_nipton():
+    width, height = 240, 256
+    ground = height - 1
+    base = 250
+    rng = random.Random(310)
+    image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    glow = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    lights = ImageDraw.Draw(glow)
+    char, char_lit, soot = (84, 70, 64, 255), (118, 100, 88, 255), (46, 38, 36, 255)
+
+
+    # The town hall with its clock tower, burned out
+    hl, hr, ht = 60, 130, base - 52
+    draw.rectangle((hl, ht, hr, base + 2), fill=char_lit)
+    draw.rectangle((hr - 14, ht, hr, base + 2), fill=char)
+    draw.polygon([(hl, ht), (hl + 10, ht - 6), (hl + 26, ht + 2), (hl + 40, ht - 4), (hr, ht)], fill=char)
+    draw.rectangle((88, ht - 34, 104, ht), fill=char_lit)
+    draw.rectangle((99, ht - 34, 104, ht), fill=char)
+    draw.ellipse((91, ht - 30, 101, ht - 20), fill=(214, 204, 180, 255))
+    draw.line([(96, ht - 25), (96, ht - 29)], fill=soot)
+    for x in range(hl + 6, hr - 16, 12):
+        draw.rectangle((x, ht + 12, x + 6, ht + 24), fill=soot)
+        lights.rectangle((x, ht + 18, x + 6, ht + 24), fill=(255, 120, 50, 170))        # embers
+    draw.rectangle((88, base - 18, 100, base + 2), fill=soot)
+
+    # Charred houses either side
+    for x, w, h in ((12, 34, 28), (150, 30, 34), (192, 36, 24)):
+        top = base - h
+        draw.rectangle((x, top, x + w, base + 2), fill=char_lit)
+        draw.rectangle((x + w - 8, top, x + w, base + 2), fill=char)
+        for bx in range(x + 2, x + w - 2, 5):
+            draw.line([(bx, top), (bx + rng.randint(-2, 2), top - rng.randint(2, 9))], fill=soot)
+        draw.rectangle((x + 6, top + 8, x + 12, top + 16), fill=soot)
+        lights.rectangle((x + 6, top + 12, x + 12, top + 16), fill=(255, 110, 50, 150))
+
+    # Crosses by the road into town, a Legion warning
+    for cx in (136, 146, 176):
+        cy = base + 6
+        draw.rectangle((cx, cy - 44, cx + 2, cy + 2), fill=(110, 80, 56, 255))
+        draw.rectangle((cx - 9, cy - 38, cx + 11, cy - 36), fill=(110, 80, 56, 255))
+        draw.ellipse((cx - 1, cy - 44, cx + 3, cy - 40), fill=(70, 56, 50, 255))
+        draw.rectangle((cx, cy - 39, cx + 2, cy - 26), fill=(70, 56, 50, 255))
+
+    ground_patch(draw, rng, 120, 110, base - 2, ground, ((150, 130, 110, 255), (120, 104, 92, 255)))
+    outline(image, (0, 0, width, height))
+
+    # Smoke still rising from the town hall: soft puffs, no outline, thinning as it climbs
+    smoke = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    puffs = ImageDraw.Draw(smoke)
+    for i in range(26, -1, -1):
+        x = 96 + i * 1.8 + math.sin(i * 0.45) * 7
+        y = base - 90 - i * 5
+        r = 5 + i * 0.55
+        shade = 96 + i * 3
+        puffs.ellipse((x - r, y - r, x + r, y + r), fill=(shade, shade - 6, shade - 6, max(40, 170 - i * 5)))
+    image = Image.alpha_composite(smoke, image)
+    feather([image, glow], 190)
+    image.save(os.path.join(IMG_OUT, 'landmark_nipton.png'))
+    glow.save(os.path.join(IMG_OUT, 'landmark_nipton_lights.png'))
+
+
+
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_outpost_statues()
@@ -1346,4 +1582,8 @@ if __name__ == '__main__':
     make_sloan()
     make_goodsprings()
     make_novac()
+    make_junktown()
+    make_dayglow()
+    make_searchlight()
+    make_nipton()
     print('Landmark art written to web/assets/img/')

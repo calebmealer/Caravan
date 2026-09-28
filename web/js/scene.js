@@ -85,6 +85,10 @@ const LANDMARK_HD = {
     8: { name: 'landmark_goodsprings', width: 240, height: 256, arrival: 0.7, lights: 'landmark_goodsprings_lights' },
     9: { name: 'landmark_novac', width: 240, height: 256, arrival: 0.74, lights: 'landmark_novac_lights' },
     5: { name: 'landmark_primm', width: 240, height: 256, arrival: 0.7, lights: 'landmark_primm_lights' },
+    10: { name: 'landmark_junktown', width: 240, height: 256, arrival: 0.7, lights: 'landmark_junktown_lights' },
+    11: { name: 'landmark_dayglow', width: 240, height: 256, arrival: 0.7, lights: 'landmark_dayglow_lights' },
+    13: { name: 'landmark_searchlight', width: 240, height: 256, arrival: 0.7, lights: 'landmark_searchlight_lights' },
+    12: { name: 'landmark_nipton', width: 240, height: 256, arrival: 0.7, lights: 'landmark_nipton_lights' },
 };
 
 const STARS = [

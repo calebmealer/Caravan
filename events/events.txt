@@ -43,9 +43,10 @@
 #                    california   before the Mojave Outpost (miles 0-299)
 #                    mojave       the Mojave Outpost and beyond (miles 300-420)
 #                    miles 170-300   any range of miles you like
-#                  For reference: Shady Sands 0, Necropolis 95, The Hub 170,
-#                  Baker 235, Mojave Outpost 300, Primm 345, Sloan 385,
-#                  New Vegas 420.
+#                  For reference: Shady Sands 0, Junktown 45, Necropolis 95,
+#                  Dayglow 135, The Hub 170, Baker 235, Mojave Outpost 300,
+#                  Nipton 308, Camp Searchlight 317, Novac 327, Primm 345,
+#                  Goodsprings 362, Sloan 385, New Vegas 420.
 #
 #  weather:        Optional. The event only happens on a day with this
 #                  weather: rain, dust, radstorm, heat, or clear (no weather).

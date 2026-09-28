@@ -103,6 +103,7 @@ export const mapSight = "Sight";
 export const mapAhead = "{n} mi ahead";
 export const mapHere = "You are here";
 export const mapBehind = "Visited";
+export const mapOffRoute = "Off the caravan route";
 export const currently = "Currently: ";
 export const travelingHint = "Tap to stop";
 

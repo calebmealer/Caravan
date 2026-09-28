@@ -30,37 +30,61 @@ DATA_OUT = os.path.join(ROOT, 'web', 'data')
 W, H = 400, 150                 # the whole map, parchment and all
 MARGIN = 0                      # the land fills the whole map
 DETAIL = 2                      # the land is painted this many times finer than the map's grid
-BORDER_X = 248                  # California / Nevada
+BORDER_X = 262                  # California / Nevada
 
-# Every stop, in trail order: its name (as in trail.js), where it sits, and what's drawn there
+# The map takes in the West from the Pacific to New Vegas, which sits at its east edge.
+# Every stop, in trail order: its name (as in trail.js), where it sits, and its icon
 STOPS = [
-    ('Shady Sands', (46, 38), 'farms'),
-    ('Necropolis', (70, 102), 'ruins'),
-    ('The Hub', (130, 114), 'walls'),
-    ('Baker', (192, 102), 'thermometer'),
-    ('Mojave Outpost', (240, 82), 'statues'),
-    ('Novac', (282, 114), 'dinosaur'),
-    ('Primm', (278, 68), 'coaster'),
-    ('Goodsprings', (300, 40), 'village'),
-    ('Sloan', (330, 64), 'quarry'),
-    ('New Vegas', (362, 32), 'strip'),
+    ('Shady Sands', (150, 32), 'farms'),
+    ('Junktown', (160, 58), 'gate'),
+    ('Necropolis', (118, 94), 'ruins'),
+    ('Dayglow', (108, 138), 'trefoil'),
+    ('The Hub', (170, 118), 'walls'),
+    ('Baker', (252, 104), 'thermometer'),
+    ('Mojave Outpost', (282, 92), 'statues'),
+    ('Nipton', (292, 118), 'flame'),
+    ('Camp Searchlight', (316, 140), 'trefoil'),
+    ('Novac', (348, 126), 'dinosaur'),
+    ('Primm', (312, 94), 'coaster'),
+    ('Goodsprings', (322, 66), 'village'),
+    ('Sloan', (356, 80), 'quarry'),
+    ('New Vegas', (386, 44), 'strip'),
 ]
 
-# Which side of its marker each stop's name goes on (the pictogram sits above it)
-LABELS = {'Shady Sands': 'below', 'Necropolis': 'left', 'The Hub': 'below', 'Baker': 'below', 'Mojave Outpost': 'below',
-          'Novac': 'right', 'Primm': 'left', 'Goodsprings': 'above', 'Sloan': 'right', 'New Vegas': 'below'}
+# Which side of its icon each stop's name goes on
+LABELS = {'Shady Sands': 'right', 'Junktown': 'right', 'Necropolis': 'left', 'Dayglow': 'right', 'The Hub': 'below',
+          'Baker': 'below', 'Mojave Outpost': 'left', 'Nipton': 'below', 'Camp Searchlight': 'left', 'Novac': 'right',
+          'Primm': 'below', 'Goodsprings': 'above', 'Sloan': 'below', 'New Vegas': 'below'}
+
+# Places off the route, shown on the map for the lore: name, where, icon, and a line or two
+PLACES = [
+    ('Vault 13', (112, 24), 'vault', "Where it all started. The Vault Dweller came out of here to save it, and was thanked with exile."),
+    ('Vault 15', (228, 20), 'vault', "Its survivors founded Shady Sands. Squatters and scavengers pick over it now."),
+    ('Lost Hills', (70, 72), 'military', "The bunker of the Brotherhood of Steel, sealed tight. They don't answer the door."),
+    ('Mariposa', (86, 50), 'military', "The old military base where the Master made his super mutants. Blown to rubble, officially."),
+    ('The Boneyard', (72, 124), 'ruins', "What's left of Los Angeles. The Followers of the Apocalypse run a library there."),
+    ('Zzyzx', (226, 110), 'peaks', "An old spa on the shore of Soda Lake, long dry. The sign at the turnoff still stands."),
+    ('Death Valley', (244, 40), 'peaks', "Hotter than anywhere has a right to be. Nobody goes in on purpose."),
+    ('The Big Empty', (208, 70), 'crater', "Old Big MT's crater. Strange lights, stranger scientists. Stay on the road."),
+    ('The Divide', (280, 46), 'storm', "Where the storms never stop and the ground itself is torn open."),
+    ('Red Rock Canyon', (350, 30), 'peaks', "The Great Khans' camp, in the red rocks west of the Strip."),
+]
 
 # Bends in the road between stops, so it winds through the valleys
 BENDS = {
-    0: [(52, 62), (62, 84)],
-    1: [(92, 112), (112, 118)],
-    2: [(152, 116), (174, 106)],
-    3: [(212, 96), (228, 88)],
-    4: [(258, 90), (272, 104)],
-    5: [(290, 100), (286, 80)],
-    6: [(286, 54)],
-    7: [(314, 44), (324, 54)],
-    8: [(340, 50), (352, 40)],
+    0: [(154, 46)],
+    1: [(142, 74), (128, 86)],
+    2: [(112, 116)],
+    3: [(136, 134), (156, 126)],
+    4: [(210, 120), (236, 112)],
+    5: [(268, 98)],
+    6: [(286, 106)],
+    7: [(302, 132)],
+    8: [(334, 138)],
+    9: [(332, 112)],
+    10: [(316, 80)],
+    11: [(340, 72)],
+    12: [(374, 62)],
 }
 
 BAYER4 = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
@@ -146,29 +170,35 @@ def distance_to_road(x, y, road):
 
 # Mountain ranges as ridge lines: points and height
 RANGES = [
-    ([(12, 8), (20, 40), (14, 78), (20, 120), (14, 150)], 0.6),  # the coast ranges, west of Shady Sands
-    ([(96, 10), (110, 60), (100, 84)], 0.55),                   # the Tehachapis, between the farms and the ruins
-    ([(150, 70), (170, 60), (206, 54)], 0.45),                  # hills north of the Hub
-    ([(160, 146), (200, 142), (236, 140)], 0.42),
-    ([(236, 10), (246, 46), (256, 62)], 0.65),                  # the Clark Mountains, over the border
-    ([(300, 92), (316, 104), (320, 150)], 0.5),                 # the McCulloughs
-    ([(318, 4), (330, 22), (346, 26)], 0.45),                   # the Spring Mountains
-    ([(386, 60), (394, 100), (390, 150)], 0.5),                 # the River Mountains, over the Colorado
+    ([(52, 0), (60, 40), (58, 80)], 0.55),                      # the coast ranges
+    ([(96, 58), (104, 0)], 0.5),                                # the Sierra's southern end
+    ([(84, 104), (110, 114), (146, 132)], 0.45),                # the San Gabriels, over the Boneyard
+    ([(130, 60), (128, 76)], 0.35),                             # the Tehachapis
+    ([(232, 0), (236, 30), (232, 62)], 0.6),                    # the Panamints, west of Death Valley
+    ([(260, 12), (266, 44), (262, 70)], 0.55),                  # the Amargosa Range
+    ([(186, 132), (214, 142), (240, 136)], 0.4),
+    ([(270, 76), (282, 84)], 0.4),                              # the Clark Mountains
+    ([(340, 20), (346, 48), (340, 62)], 0.6),                   # the Spring Mountains, west of Vegas
+    ([(360, 96), (372, 118), (366, 150)], 0.45),                # the McCulloughs
 ]
 
-LAKES = [((200, 82), 16, 5), ((274, 92), 10, 4), ((150, 138), 12, 3)]   # Soda Lake, Ivanpah, a salt flat
-RIVER = [(388, 0), (381, 30), (388, 58), (380, 92), (386, 120), (382, 150)]   # the Colorado
+# Soda Lake by Zzyzx, Ivanpah by Primm, a salt flat, and Death Valley's floor
+LAKES = [((224, 124), 12, 4), ((312, 108), 9, 3), ((180, 136), 10, 3), ((248, 44), 5, 12)]
+
+# The Pacific coast: the land lies east of this line
+COAST = [(40, 0), (46, 26), (40, 52), (44, 76), (54, 98), (66, 116), (82, 132), (96, 144), (102, 150)]
 
 # Old highways leading off the map
 SIDE_ROADS = [
-    [(46, 38), (30, 18), (6, 4)], [(46, 38), (70, 10), (88, 0)], [(130, 114), (126, 132), (120, 150)],
-    [(192, 102), (210, 128), (214, 150)], [(282, 114), (300, 128), (330, 150)], [(362, 32), (376, 20), (400, 12)],
-    [(282, 114), (318, 96), (350, 70), (362, 32)],             # Highway 95, Novac up to Vegas
+    [(150, 32), (120, 14), (100, 0)], [(150, 32), (190, 12), (200, 0)], [(118, 94), (80, 116), (70, 126)],
+    [(118, 94), (72, 72)], [(170, 118), (140, 140), (112, 146)], [(252, 104), (248, 70), (244, 44)],
+    [(348, 126), (364, 104), (376, 76), (386, 44)],            # Highway 95, Novac up to Vegas
+    [(384, 48), (396, 30), (400, 20)],
 ]
 
 # How big a cluster of buildings each stop is on the map
-TOWN_SIZE = {'farms': 16, 'ruins': 14, 'walls': 14, 'thermometer': 5, 'statues': 5, 'dinosaur': 7, 'coaster': 8,
-             'village': 5, 'quarry': 3, 'strip': 30}
+TOWN_SIZE = {'farms': 16, 'gate': 10, 'ruins': 14, 'walls': 14, 'palm': 4, 'thermometer': 5, 'statues': 5,
+             'flame': 7, 'trefoil': 10, 'dinosaur': 7, 'coaster': 8, 'village': 5, 'quarry': 3, 'strip': 30}
 
 # Amber, from black to the brightest glow
 RAMP = [(0.0, (6, 4, 2)), (0.25, (58, 34, 10)), (0.5, (140, 88, 30)), (0.75, (214, 146, 58)), (1.0, (255, 214, 142))]
@@ -258,14 +288,27 @@ def paint_marks(light):
             x, y = cx + rng.uniform(-rx + 2, rx - 2), cy + rng.uniform(-ry + 1, ry - 1)
             draw.line([(x * d, y * d), ((x + rng.choice((-1.5, 1.5))) * d, (y + 0.6) * d)], fill=128)
 
-    # The Colorado: dark water between pale banks
-    draw.line(scaled(RIVER), fill=110, width=4)
-    draw.line(scaled(RIVER), fill=12, width=2)
+    # The Pacific: flat and dark, with long swells, and a bright line of surf on the coast
+    ocean = [(0, 0)] + COAST + [(0, H)]
+    draw.polygon(scaled(ocean), fill=26)
+    for y in range(0, hh, 5):
+        for x in range(0, w, 1):
+            if draw.im.getpixel((x, y)) == 26 and (x // 9 + y // 5) % 3 == 0:
+                draw.point((x, y), fill=44)
+    draw.line(scaled(COAST), fill=190, width=2)
+    # The Big Empty's crater: a dark bowl with a bright rim
+    bx, by = 208, 72
+    draw.ellipse(((bx - 12) * d, (by - 8) * d, (bx + 12) * d, (by + 8) * d), fill=200)
+    draw.ellipse(((bx - 10) * d, (by - 6.5) * d, (bx + 10) * d, (by + 6.5) * d), fill=40)
+    # The Divide: a torn scar across the ground
+    for i in range(10):
+        x0 = 278 + i * 2.6
+        draw.line([(x0 * d, (48 + i * 1.3) * d), ((x0 + 3) * d, (50 + i * 1.3) * d)], fill=12, width=3)
 
     # NCR farmland round Shady Sands: a patchwork of fields
-    for fx in range(24, 76, 5):
-        for fy in range(20, 64, 4):
-            if math.hypot(fx - 46, fy - 40) > 19 or rng.random() < 0.35:
+    for fx in range(124, 176, 5):
+        for fy in range(10, 54, 4):
+            if math.hypot(fx - 146, fy - 30) > 19 or rng.random() < 0.35:
                 continue
             tone = rng.choice((110, 125, 140, 155))
             draw.rectangle((fx * d, fy * d, (fx + 4) * d, (fy + 3) * d), fill=tone)
@@ -315,10 +358,11 @@ def main():
         'road': [[round(x + MARGIN, 1), round(y + MARGIN, 1)] for x, y in road],
         'stops': [{'name': name, 'x': x + MARGIN, 'y': y + MARGIN, 'road': index, 'label': LABELS.get(name, 'above'), 'icon': kind}
                   for (name, (x, y), kind), index in zip(STOPS, stop_index)],
+        'places': [{'name': name, 'x': x, 'y': y, 'icon': icon, 'about': about} for name, (x, y), icon, about in PLACES],
         'regions': [
-            {'name': 'NEW CALIFORNIA', 'x': 150, 'y': 22},
-            {'name': 'MOJAVE WASTELAND', 'x': 296, 'y': 142},
-            {'name': 'LEGION', 'x': 394, 'y': 40, 'vertical': True},
+            {'name': 'NEW CALIFORNIA REPUBLIC', 'x': 196, 'y': 147},
+            {'name': 'MOJAVE WASTELAND', 'x': 306, 'y': 7},
+            {'name': 'PACIFIC OCEAN', 'x': 18, 'y': 75, 'vertical': True},
         ],
     }
     with open(os.path.join(DATA_OUT, 'map_route.js'), 'w') as out:

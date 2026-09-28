@@ -25,7 +25,8 @@ const FONT = 'VT323, ui-monospace, monospace';
 // silhouettes on a 32-unit square. Each is a solid shape, and holes cut out of it (windows,
 // doors, the gaps in a star's ring).
 const ICON_SIZE = 32;
-const ICON_SCALE = 1.9;                 // canvas pixels per icon unit
+const ICON_SCALE = 1.6;                 // canvas pixels per icon unit, for stops on the route
+const PLACE_SCALE = 1.15;               // and for places off it
 
 function shape(build) {
     const solid = new Path2D();
@@ -39,6 +40,7 @@ function shape(build) {
         rect: (x, y, w, h) => solid.rect(x, y, w, h),
         poly: (...points) => poly(solid, points),
         disc: (x, y, r) => { solid.moveTo(x + r, y); solid.arc(x, y, r, 0, Math.PI * 2); },
+        holes,
         hole: (x, y, w, h) => holes.rect(x, y, w, h),
         holePoly: (...points) => poly(holes, points),
         holeDisc: (x, y, r) => { holes.moveTo(x + r, y); holes.arc(x, y, r, 0, Math.PI * 2); },
@@ -143,6 +145,88 @@ const ICONS = {
     }),
 };
 
+Object.assign(ICONS, {
+    // A gate in a wall of scrap, its sign over it (Junktown)
+    gate: () => shape(({ poly, rect, hole }) => {
+        poly([1, 31], [1, 14], [4, 12], [7, 15], [10, 11], [10, 31]);
+        poly([22, 31], [22, 11], [25, 14], [28, 12], [31, 15], [31, 31]);
+        rect(9, 6, 14, 5);
+        rect(10, 11, 2, 20);
+        rect(20, 11, 2, 20);
+        hole(12, 7.5, 8, 2);
+    }),
+    // A palm (unused for now; kept for a desert oasis)
+    palm: () => shape(({ poly, rect }) => {
+        poly([15, 31], [14, 20], [15, 12], [17, 12], [17.5, 20], [18, 31]);
+        poly([16, 11], [4, 12], [1, 17], [7, 13]);
+        poly([16, 11], [28, 12], [31, 17], [25, 13]);
+        poly([16, 11], [8, 4], [3, 5], [10, 7]);
+        poly([16, 11], [24, 4], [29, 5], [22, 7]);
+        poly([16, 11], [15, 2], [18, 1], [17.5, 7]);
+        rect(4, 29, 24, 2.5);
+    }),
+    // Flames (Nipton, burned)
+    flame: () => shape(({ poly, holePoly, rect }) => {
+        poly([16, 1], [22, 9], [25, 16], [24, 24], [19, 29], [13, 29], [8, 24], [7, 17], [10, 10], [12, 14], [14, 8]);
+        holePoly([16, 14], [19, 19], [19, 24], [16, 26], [13, 24], [13, 19]);
+        rect(5, 29, 22, 2.5);
+    }),
+    // A vault door: the cog
+    vault: () => shape(({ solid, holeDisc }) => {
+        const teeth = 10;
+        const points = [];
+        for (let i = 0; i < teeth * 2; ++i) {
+            const angle = i / (teeth * 2) * Math.PI * 2;
+            const r = i % 2 ? 11.5 : 14.5;
+            points.push([16 + Math.cos(angle - 0.12) * r, 16 + Math.sin(angle - 0.12) * r]);
+            points.push([16 + Math.cos(angle + 0.12) * r, 16 + Math.sin(angle + 0.12) * r]);
+        }
+        solid.moveTo(...points[0]);
+        for (const point of points.slice(1)) solid.lineTo(...point);
+        solid.closePath();
+        holeDisc(16, 16, 6.5);
+    }),
+    // A military base or bunker: the star, with a bar under it
+    military: () => shape(({ poly, rect }) => {
+        poly(...star(16, 13, 12, 5));
+        rect(4, 27, 24, 3);
+    }),
+    // A radiation trefoil (Dayglow)
+    trefoil: () => shape(({ solid, holeDisc }) => {
+        for (let i = 0; i < 3; ++i) {
+            const a = -Math.PI / 2 + i * Math.PI * 2 / 3;
+            solid.moveTo(16, 16);
+            solid.arc(16, 16, 14, a - 0.5, a + 0.5);
+            solid.closePath();
+        }
+        solid.moveTo(19.5, 16);
+        solid.arc(16, 16, 3.5, 0, Math.PI * 2);
+        holeDisc(16, 16, 5.5);
+    }),
+    // Mountains (Death Valley, Red Rock)
+    peaks: () => shape(({ poly, holePoly }) => {
+        poly([1, 29], [11, 9], [16, 16], [21, 5], [31, 29]);
+        holePoly([19, 10.5], [21, 7.5], [23.5, 12], [21, 11]);
+    }),
+    // A crater (the Big Empty)
+    crater: () => shape(({ solid, holes }) => {
+        solid.moveTo(31, 18);
+        solid.ellipse(16, 18, 15, 10, 0, 0, Math.PI * 2);
+        holes.moveTo(26, 19);
+        holes.ellipse(16, 19, 10, 6, 0, 0, Math.PI * 2);
+    }),
+    // A storm cloud and lightning (the Divide)
+    storm: () => shape(({ solid, poly }) => {
+        solid.moveTo(8, 14);
+        solid.arc(10, 12, 7, Math.PI * 0.6, Math.PI * 1.8);
+        solid.arc(18, 9, 8, Math.PI * 1.1, Math.PI * 2.1);
+        solid.arc(25, 13, 6, Math.PI * 1.5, Math.PI * 2.5);
+        solid.lineTo(8, 19);
+        solid.closePath();
+        poly([15, 18], [11, 26], [15, 26], [12, 32], [21, 22], [17, 22], [20, 18]);
+    }),
+});
+
 const iconCache = {};
 
 // The stops that are on the map, with their miles, in trail order
@@ -196,9 +280,9 @@ function caravanAt(miles, stops) {
 }
 
 // A location icon: filled once visited, outlined until then
-function icon(context, kind, x, y, filled, color) {
+function icon(context, kind, x, y, filled, color, scale = ICON_SCALE) {
     const { solid, holes } = iconCache[kind] ||= (ICONS[kind] || ICONS.village)();
-    const size = ICON_SIZE * ICON_SCALE;
+    const size = ICON_SIZE * scale;
     const left = Math.round(x - size / 2);
     const top = Math.round(y - size - 10);
 
@@ -216,7 +300,7 @@ function icon(context, kind, x, y, filled, color) {
 
     context.save();
     context.translate(left, top);
-    context.scale(ICON_SCALE, ICON_SCALE);
+    context.scale(scale, scale);
     context.lineJoin = 'round';
 
     // A dark edge, so it reads over the relief
@@ -255,21 +339,38 @@ function textWithEdge(context, words, x, y, color) {
     context.fillText(words, x, y);
 }
 
-function label(context, words, x, y, side, highlight) {
-    context.font = `${highlight ? 34 : 30}px ${FONT}`;
+function label(context, words, x, y, side, highlight, small = false) {
+    context.font = `${highlight ? 32 : small ? 22 : 28}px ${FONT}`;
     context.textBaseline = 'middle';
     const width = context.measureText(words).width;
     const gap = 16;
     const spots = {
-        above: [x - width / 2, y - 96],
-        below: [x - width / 2, y + gap + 8],
-        left: [x - 42 - width, y - 40],
-        right: [x + 42, y - 40],
+        above: [x - width / 2, y - (small ? 66 : 84)],
+        below: [x - width / 2, y + gap + 4],
+        left: [x - (small ? 30 : 38) - width, y - (small ? 28 : 36)],
+        right: [x + (small ? 30 : 38), y - (small ? 28 : 36)],
     };
     let [left, top] = spots[side] || spots.above;
     left = Math.min(Math.max(left, 12), map.width * ZOOM - width - 12);
     top = Math.min(Math.max(top, 16), map.height * ZOOM - 16);
     textWithEdge(context, words, left, top, highlight ? BRIGHT : DIM);
+}
+
+// Words broken into lines no wider than `width`
+function wrap(context, words, width) {
+    const lines = [];
+    let line = '';
+    for (const word of words.split(' ')) {
+        const tryLine = line ? `${line} ${word}` : word;
+        if (context.measureText(tryLine).width > width && line) {
+            lines.push(line);
+            line = word;
+        } else {
+            line = tryLine;
+        }
+    }
+    if (line) lines.push(line);
+    return lines;
 }
 
 // Selection brackets round a location, like the Pip-Boy's cursor
@@ -306,12 +407,12 @@ export function drawMap(canvas, state, selected = null) {
     // Region names spread across the land, faint
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.font = `30px ${FONT}`;
+    context.font = `26px ${FONT}`;
     for (const region of map.regions) {
         const words = region.name.split('').join(' ');
         if (region.vertical) {
             context.save();
-            context.translate(region.x * ZOOM, region.y * ZOOM + 120);
+            context.translate(region.x * ZOOM, region.y * ZOOM);
             context.rotate(-Math.PI / 2);
             textWithEdge(context, words, 0, 0, 'rgba(255, 182, 66, 0.4)');
             context.restore();
@@ -341,9 +442,15 @@ export function drawMap(canvas, state, selected = null) {
     context.stroke();
     context.restore();
 
+    // Places off the route: smaller, outlined, dimmer
+    const boxes = {};
+    for (const place of map.places || []) {
+        boxes[place.name] = icon(context, place.icon, place.x * ZOOM, place.y * ZOOM, false, DIM, PLACE_SCALE);
+        label(context, place.name, place.x * ZOOM, place.y * ZOOM, 'below', place.name === selected, true);
+    }
+
     // Locations: filled once visited, outlined until then
     const next = landmarks[state.nextLandmark]?.name;
-    const boxes = {};
     stops.forEach((stop) => {
         const reached = state.miles >= stop.mile;
         boxes[stop.name] = icon(context, stop.icon, stop.x * ZOOM, stop.y * ZOOM, reached, reached ? AMBER : BRIGHT);
@@ -389,15 +496,21 @@ export function drawMap(canvas, state, selected = null) {
     context.fill();
     context.restore();
 
-    // The details of a location tapped on
+    // The details of a location tapped on: a stop on the route, or a place off it
     const chosen = stops.find((stop) => stop.name === selected);
-    if (chosen) {
-        brackets(context, boxes[chosen.name]);
-        const lines = [chosen.name.toUpperCase(), chosen.town ? text.mapTown : text.mapSight];
-        const away = chosen.mile - state.miles;
-        lines.push(away > 0 ? fill(text.mapAhead, { n: away }) : away === 0 ? text.mapHere : text.mapBehind);
-        const line = 34;
+    const place = (map.places || []).find((spot) => spot.name === selected);
+    if (chosen || place) {
+        brackets(context, boxes[selected]);
         context.font = `32px ${FONT}`;
+        let lines;
+        if (chosen) {
+            lines = [chosen.name.toUpperCase(), chosen.town ? text.mapTown : text.mapSight];
+            const away = chosen.mile - state.miles;
+            lines.push(away > 0 ? fill(text.mapAhead, { n: away }) : away === 0 ? text.mapHere : text.mapBehind);
+        } else {
+            lines = [place.name.toUpperCase(), ...wrap(context, place.about, 560), text.mapOffRoute];
+        }
+        const line = 34;
         const boxWidth = Math.max(...lines.map((words) => context.measureText(words).width)) + 36;
         const boxX = 18;
         const boxY = height - 18 - lines.length * line - 20;
@@ -454,10 +567,10 @@ export async function showMap(state) {
             const y = (event.clientY - rect.top) * canvas.height / rect.height;
             let best = null;
             let bestDistance = 70;
-            for (const stop of layout.stops) {
-                const box = layout.boxes[stop.name];
+            for (const name of [...layout.stops.map((stop) => stop.name), ...(map.places || []).map((spot) => spot.name)]) {
+                const box = layout.boxes[name];
                 const distance = Math.hypot(box.left + box.width / 2 - x, box.top + box.height / 2 - y);
-                if (distance < bestDistance) [best, bestDistance] = [stop.name, distance];
+                if (distance < bestDistance) [best, bestDistance] = [name, distance];
             }
             selected = best === selected ? null : best;
             audio.play('blip');
