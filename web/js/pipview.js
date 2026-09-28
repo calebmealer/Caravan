@@ -1,7 +1,7 @@
 // Pictures on the Pip-Boy screen: the game's own art, redrawn in the screen's one color,
 // the way the Pip-Boy shows a place or an item. Used beside town menus and on arrival pages.
 
-import { images } from './assets.js';
+import { drawFrame, images } from './assets.js';
 import { LANDMARK_HD } from './scene.js';
 
 // New Vegas has no landmark picture of its own; the Strip skyline stands in
@@ -107,4 +107,24 @@ export function drawPlace(canvas, art, ramp = 'green') {
     }
 
     context.putImageData(pixels, 0, 0);
+}
+
+// Draws one of the Pip-Boy item pictures (pip_items.png) big, standing on a horizon line
+export function drawItem(canvas, frame) {
+    const context = canvas.getContext('2d');
+    const { width, height } = canvas;
+    const ground = Math.round(height * 0.84);
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = 'rgb(12, 58, 28)';
+    for (let y = 6; y < ground; y += 12) {
+        for (let x = 6; x < width; x += 12) context.fillRect(x, y, 1, 1);
+    }
+    context.fillStyle = 'rgb(48, 196, 92)';
+    context.fillRect(0, ground, width, 2);
+    context.save();
+    context.imageSmoothingEnabled = false;
+    context.translate(Math.round(width / 2 - 64), ground - 128 + 6);
+    context.scale(2, 2);
+    drawFrame(context, 'pip_items', 64, 64, frame, 0, 0);
+    context.restore();
 }

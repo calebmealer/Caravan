@@ -4,7 +4,7 @@
 import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
 import { drawPicture } from './picture.js';
-import { drawPlace } from './pipview.js';
+import { drawItem, drawPlace } from './pipview.js';
 
 let panel = null;
 let fader = null;
@@ -111,7 +111,7 @@ const heading = (title, back, readout = '') =>
 // (a landmark's art number) is that place, drawn in the Pip-Boy's own color.
 const pictureHtml = (picture) => {
     if (!picture) return '';
-    if (picture.place !== undefined) return '<canvas class="pip-picture" width="240" height="150"></canvas>';
+    if (picture.place !== undefined || picture.item !== undefined) return '<canvas class="pip-picture" width="240" height="150"></canvas>';
     return '<canvas class="event-picture" width="400" height="120"></canvas>';
 };
 
@@ -119,6 +119,7 @@ function showPicture(element, picture) {
     const canvas = picture && element.querySelector('.event-picture, .pip-picture');
     if (!canvas) return;
     if (picture.place !== undefined) drawPlace(canvas, picture.place);
+    else if (picture.item !== undefined) drawItem(canvas, picture.item);
     else drawPicture(canvas, picture.name, picture.region, picture.weather);
 }
 
@@ -126,7 +127,7 @@ function showPicture(element, picture) {
 // With a picture ({ name, region }), it shows above the text.
 export function pages(title, body, lines = [], picture = null) {
     const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
-    const placed = picture && picture.place !== undefined;
+    const placed = picture && (picture.place !== undefined || picture.item !== undefined);
     const html = heading(title) +
         (placed ? `<div class="panel-body placed"><div class="reading">${paragraphs(body)}${summary}</div>${pictureHtml(picture)}</div>` :
             `<div class="panel-body reading${picture ? ' pictured' : ''}">${pictureHtml(picture)}${paragraphs(body)}${summary}</div>`) +

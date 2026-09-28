@@ -733,6 +733,7 @@
     .ledger th {
         text-align: left;
         font-weight: normal;
+        white-space: nowrap;
         padding: calc(var(--u) * 1.5) 0;
     }
 
@@ -768,6 +769,17 @@
     }
 
     .aside p { margin: 0; }
+
+    /* The picked item, pictured the way the Pip-Boy's inventory shows it */
+    .pip-item-view { display: flex; align-items: center; gap: calc(var(--u) * 6); }
+    .pip-item {
+        width: calc(var(--u) * 40);
+        height: calc(var(--u) * 40);
+        flex: none;
+        image-rendering: pixelated;
+        filter: drop-shadow(0 0 calc(var(--u) * 2) var(--glow));
+    }
+    .pip-item-name { font-size: calc(var(--u) * 12); letter-spacing: 0.04em; text-transform: uppercase; }
     .aside .continue { justify-self: start; }
 
     .roster {

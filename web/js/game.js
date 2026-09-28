@@ -205,9 +205,13 @@ async function supplies(state, percent) {
             element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(text.storeHeading)}</h1>` +
                 `<div class="caps">${state.caps} caps</div></header>` +
                 `<div class="panel-body split store"><table class="ledger"><tbody>${rows}</tbody></table>` +
-                `<div class="aside"><p>${escapeHtml(storeItems[selected].tip)}${escapeHtml(bundle)}</p>` +
+                `<div class="aside"><div class="pip-item-view"><canvas class="pip-item" width="64" height="64"></canvas>` +
+                `<div class="pip-item-name">${escapeHtml(storeItems[selected].name)}</div></div>` +
+                `<p>${escapeHtml(storeItems[selected].tip)}${escapeHtml(bundle)}</p>` +
                 `<p class="dim">${escapeHtml(text.storeReturnTip)}</p>` +
                 `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
+
+            drawFrame(element.querySelector('.pip-item').getContext('2d'), 'pip_items', 64, 64, selected, 0, 0);
 
             element.querySelectorAll('tr').forEach((row) => row.addEventListener('click', () => {
                 selected = Number(row.dataset.index);
@@ -266,8 +270,12 @@ async function trade(state, town) {
                 `<div class="caps">${state.caps} caps · cargo ${cargoUsed(state)}/${cargoCapacity(state)}</div></header>` +
                 `<div class="panel-body split store"><table class="ledger"><thead><tr><th></th><td class="num dim">Have</td>` +
                 `<td class="num dim">Buy</td><td class="num dim">Sell</td><td></td></tr></thead><tbody>${rows}</tbody></table>` +
-                `<div class="aside"><p>${escapeHtml(warning || goods[selected].description)}</p>` +
+                `<div class="aside"><div class="pip-item-view"><canvas class="pip-item" width="64" height="64"></canvas>` +
+                `<div class="pip-item-name">${escapeHtml(goods[selected].name)}</div></div>` +
+                `<p${warning ? ' class="message"' : ''}>${escapeHtml(warning || goods[selected].description)}</p>` +
                 `<button type="button" class="continue" data-done>${escapeHtml(text.done)} ›</button></div></div>`;
+
+            drawFrame(element.querySelector('.pip-item').getContext('2d'), 'pip_items', 64, 64, 7 + selected, 0, 0);
 
             element.querySelectorAll('tbody tr').forEach((row) => row.addEventListener('click', () => {
                 selected = Number(row.dataset.index);
@@ -410,7 +418,7 @@ async function town(state, index, starting) {
 async function announceDeaths(state) {
     for (const page of crew.takeDeaths(state)) {
         audio.play('toll');
-        await ui.pages(crewData.deathHeading, page);
+        await ui.pages(crewData.deathHeading, page, [], { item: GRAVE_PICTURE });
     }
 }
 
@@ -827,6 +835,8 @@ async function trail(state) {
 
 // ---- Endings ------------------------------------------------------------------------------
 
+const GRAVE_PICTURE = 13;             // in pip_items.png
+
 async function ending(state, result) {
     if (result === 'arrived') {
         let survivors = 0;
@@ -851,16 +861,19 @@ async function ending(state, result) {
         ];
         const total = rows.reduce((sum, [, points]) => sum + points, 0);
         const html = `<header class="panel-head"><h1>${escapeHtml(text.scoreHeading)}</h1><div class="caps">${state.day - 1} days on the trail</div></header>` +
-            `<div class="panel-body"><dl class="status score">${rows.map(([label, points]) => `<div><dt>${label}</dt><dd>${points}</dd></div>`).join('')}` +
-            `<div class="total"><dt>Final score</dt><dd>${total}</dd></div></dl></div>` +
+            `<div class="panel-body placed"><dl class="status score">${rows.map(([label, points]) => `<div><dt>${label}</dt><dd>${points}</dd></div>`).join('')}` +
+            `<div class="total"><dt>Final score</dt><dd>${total}</dd></div></dl><canvas class="pip-picture" width="240" height="150"></canvas></div>` +
             `<footer class="panel-foot"><p class="weathered">${escapeHtml(weatherTally(state))}</p><button type="button" class="continue" data-first>${escapeHtml(text.playAgain)} ›</button></footer>`;
-        await ui.screen(html, (element, done) => element.querySelector('.continue').addEventListener('click', () => done()));
+        await ui.screen(html, (element, done) => {
+            drawPlace(element.querySelector('.pip-picture'), vegas.art);
+            element.querySelector('.continue').addEventListener('click', () => done());
+        });
     } else {
         audio.music(null);
         audio.play('toll');
         const page = { died: text.died, stranded: text.stranded, noBrahmin: text.noBrahmin }[result] || text.died;
         const weathered = weatherTally(state) ? `\n\n${weatherTally(state)}` : '';
-        await ui.pages(page.heading, `${page.body}\n\n${dateText(state.day - 1)}, mile ${state.miles}, on the road to New Vegas.${weathered}`);
+        await ui.pages(page.heading, `${page.body}\n\n${dateText(state.day - 1)}, mile ${state.miles}, on the road to New Vegas.${weathered}`, [], { item: GRAVE_PICTURE });
     }
 }
 
