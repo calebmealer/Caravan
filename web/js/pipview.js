@@ -17,7 +17,7 @@ const RAMPS = {
 // The part of a picture that has anything drawn in it, worked out once per picture
 const boxes = new Map();
 
-function trimmed(image) {
+export function trimmed(image) {
     if (boxes.has(image)) return boxes.get(image);
 
     const canvas = document.createElement('canvas');

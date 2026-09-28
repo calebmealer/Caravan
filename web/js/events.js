@@ -591,7 +591,9 @@ export async function runEvent(ui, sound, state, index, fight) {
     // The picture shows the weather of the day the event came up on
     const lastDay = state.weatherDay === state.day - 1;
     const weather = lastDay ? state.weather || (state.yesterday === 'rain' ? 'wet' : null) : null;
-    const picture = { name: event.picture, region, weather };
+    // At a sight, the picture shows the place itself standing behind the scene
+    const sight = event.sight ? landmarks.find((place) => place.name === event.sight) : null;
+    const picture = { name: event.picture, region, weather, landmark: sight ? sight.art : null };
     const scene = withName(event.scene, crew.members[victim].name);
     const hasChoices = event.choices.length > 1 || event.choices[0].label;
     let choice = event.choices[0];

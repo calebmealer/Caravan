@@ -6,6 +6,8 @@
 import { pictures } from '../data/pictures.js';
 import { images, drawFrameHD } from './assets.js';
 import { lightAt, rgba } from './lighting.js';
+import { LANDMARK_HD } from './scene.js';
+import { trimmed } from './pipview.js';
 
 // The picture is 200x60 in layout pixels (400x120 on the canvas), a crop of the
 // travel scene from just above the horizon down to the road.
@@ -118,11 +120,27 @@ function drawActor(context, actor, lights = false) {
     if (actor.tilt) context.restore();
 }
 
+// A stop's landmark picture, small and far off, standing on the picture's horizon
+function drawLandmarkIn(context, art) {
+    const hd = LANDMARK_HD[art];
+    const picture = hd && images[hd.name];
+    if (!picture?.complete || !picture.naturalWidth) return;
+
+    // Only the solid part of it (no smoke or glow), about as tall as the ruins around it
+    const box = trimmed(picture);
+    const height = Math.min(40, 40 * box.height / 130);
+    const width = height * box.width / box.height;
+    context.imageSmoothingEnabled = true;
+    context.drawImage(picture, box.x, box.y, box.width, box.height, 104 - width / 2, 33 - height, width, height);
+    context.imageSmoothingEnabled = false;
+}
+
 // Draws the picture called `name` onto a canvas (400x120). `region` is where the
 // caravan is: california, mojave, or vegas. `weather` is the day's weather on the
 // trail (rain, dust, radstorm, heat), which the picture shows too unless it has
 // weather of its own or says "weather: false".
-export function drawPicture(canvas, name, region, weather = null) {
+// `landmark` (a stop's art number in trail.js) stands on the horizon behind everyone.
+export function drawPicture(canvas, name, region, weather = null, landmark = null) {
     const spec = pictures[name] || pictures.road;
     const context = canvas.getContext('2d');
     context.setTransform(SCALE, 0, 0, SCALE, 0, 0);
@@ -244,6 +262,9 @@ export function drawPicture(canvas, name, region, weather = null) {
     };
 
     for (const [name, depth, offset, drop] of layers) graded((ctx) => image(ctx, name, offset, drop), depth);
+
+    // The place itself, standing just behind the roadside, with less haze than the hills
+    if (landmark !== null) graded((ctx) => drawLandmarkIn(ctx, landmark), 0.18);
 
     // The near ground and everyone in the picture, back to front
     graded((ctx) => {
