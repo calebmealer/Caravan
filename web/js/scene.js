@@ -62,6 +62,7 @@ const CAMP_FIRE = { x: 220, y: 134 };
 const CAMP_WAGON = { x: 34, y: 118 };
 const CAMP_CREW_X = [206, 262, 280, 186, 248];
 const CAMP_CREW_Y = [0, -2, -4, 3, 5];
+const CAMP_SITTING = [2, 3];                     // who sits by the fire (by crew.js order)
 const CAMP_BRAHMIN_X = [314, 352, 290];
 
 // Landmarks appear on the horizon this many miles out, and grow as you approach
@@ -1627,8 +1628,37 @@ export class Scene {
 
             if (this.camp) {
                 const x = CAMP_CREW_X[index];
-                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, x - 8,
-                    CREW_Y + CAMP_CREW_Y[index], x > CAMP_FIRE.x + 16);
+                const y = CREW_Y + CAMP_CREW_Y[index];
+                const flip = x > CAMP_FIRE.x + 16;
+                const sitting = CAMP_SITTING.includes(index);
+
+                // Some of the crew sit by the fire: on an ammo crate, or a log
+                if (sitting) {
+                    const left = x - 8 + (flip ? 6 : 3);
+                    const top = y + 21;
+                    if (index % 2) {
+                        context.fillStyle = 'rgb(118, 86, 58)';
+                        context.fillRect(left, top, 8, 10);
+                        context.fillStyle = 'rgb(150, 112, 74)';
+                        context.fillRect(left, top, 8, 1.5);
+                        context.fillStyle = 'rgb(84, 60, 42)';
+                        context.fillRect(left, top + 4, 8, 0.5);
+                        context.fillRect(left + (flip ? 0 : 7.5), top, 0.5, 10);
+                    } else {
+                        context.fillStyle = 'rgb(96, 70, 50)';
+                        context.beginPath();
+                        context.ellipse(left + 4, top + 6.5, 7, 3.5, 0, 0, Math.PI * 2);
+                        context.fill();
+                        context.fillStyle = 'rgb(140, 104, 70)';
+                        context.beginPath();
+                        context.ellipse(left + (flip ? 10.5 : -2.5), top + 6.5, 1.5, 3.2, 0, 0, Math.PI * 2);
+                        context.fill();
+                        context.fillStyle = 'rgb(122, 90, 62)';
+                        context.fillRect(left - 2, top + 3.2, 12, 0.8);
+                    }
+                }
+
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + (sitting ? POSE_SIT : POSE_STAND), x - 8, y, flip);
             } else if (this.stopped) {
                 this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8, CREW_Y);
             } else {
