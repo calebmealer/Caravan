@@ -91,6 +91,9 @@ export const LANDMARK_HD = {
     12: { name: 'landmark_nipton', width: 240, height: 256, arrival: 0.7, lights: 'landmark_nipton_lights' },
 };
 
+// The Milky Way, drawn once and shared by every scene
+let milkyWay = null;
+
 const STARS = [
     [12, 8], [40, 30], [66, 12], [92, 44], [118, 20], [146, 6], [170, 36], [198, 16], [224, 48], [250, 10],
     [276, 28], [300, 8], [326, 40], [350, 18], [378, 34], [404, 10], [424, 42], [30, 58], [134, 62], [210, 66],
@@ -600,6 +603,7 @@ export class Scene {
         context.fillRect(0, 0, WIDTH, HEIGHT);
 
         if (light.stars > 0.05 && this.weather !== 'dust' && !this.air.stormy) {
+            this.drawMilkyWay(context, light.stars);
             context.globalAlpha = light.stars;
             STARS.forEach(([x, y], index) => drawFrame(context, 'star', 8, 8, (Math.floor(frame / (12 + (index % 5) * 3)) + index) % 2, x, y));
             context.globalAlpha = 1;
@@ -775,6 +779,76 @@ export class Scene {
 
     // Darkened edges, like an old lens, which also help the HUD text stand out
     // Darker edges all round, drawn once and reused, since it never changes
+    // Far from any city lights, the Milky Way: a faint band of haze and tiny stars across
+    // the sky, with a darker lane of dust down its middle. Made once, then faded in at night.
+    // Now and then a shooting star.
+    drawMilkyWay(context, amount) {
+        if (!milkyWay) {
+            const band = document.createElement('canvas');
+            band.width = WIDTH * SCALE;
+            band.height = 124 * SCALE;
+            const c = band.getContext('2d');
+            c.scale(SCALE, SCALE);
+            // The band runs from low on the left up to the top right
+            const along = (x) => 104 - x * 0.24;
+            for (let x = 0; x < WIDTH; x += 2) {
+                const y = along(x);
+                const glow = c.createLinearGradient(0, y - 22, 0, y + 22);
+                glow.addColorStop(0, 'rgba(200, 200, 255, 0)');
+                glow.addColorStop(0.5, 'rgba(210, 205, 250, 0.16)');
+                glow.addColorStop(1, 'rgba(200, 200, 255, 0)');
+                c.fillStyle = glow;
+                c.fillRect(x, y - 22, 2, 44);
+            }
+            let seed = 11;
+            const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+            for (let i = 0; i < 700; ++i) {
+                const x = random() * WIDTH;
+                const spread = (random() + random() + random() - 1.5) * 26;
+                const bright = random();
+                c.fillStyle = `rgba(235, 235, 255, ${0.15 + bright * 0.45})`;
+                c.fillRect(x, along(x) + spread, 0.5, 0.5);
+            }
+            // The dark lane
+            c.globalCompositeOperation = 'destination-out';
+            for (let x = 0; x < WIDTH; x += 1) {
+                const y = along(x) + Math.sin(x * 0.05) * 3;
+                c.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                c.fillRect(x, y - 1.5 + Math.sin(x * 0.13) * 1.5, 1, 2.5);
+            }
+            milkyWay = band;
+        }
+
+        context.globalAlpha = Math.min(amount, 1) * 0.9;
+        context.drawImage(milkyWay, 0, 0, WIDTH, 124);
+        context.globalAlpha = 1;
+
+        // A shooting star, once in a while
+        if (!this.meteor && Math.random() < 0.0025 * amount) {
+            this.meteor = { x: 60 + Math.random() * 300, y: 6 + Math.random() * 30, time: 0 };
+        }
+        if (this.meteor) {
+            const meteor = this.meteor;
+            meteor.time += 1 / 60;
+            const t = meteor.time / 0.6;
+            if (t >= 1) {
+                this.meteor = null;
+            } else {
+                const x = meteor.x + t * 60;
+                const y = meteor.y + t * 22;
+                const tail = context.createLinearGradient(x - 18, y - 6.6, x, y);
+                tail.addColorStop(0, 'rgba(255, 255, 255, 0)');
+                tail.addColorStop(1, `rgba(255, 255, 240, ${(1 - t) * amount})`);
+                context.strokeStyle = tail;
+                context.lineWidth = 0.75;
+                context.beginPath();
+                context.moveTo(x - 18, y - 6.6);
+                context.lineTo(x, y);
+                context.stroke();
+            }
+        }
+    }
+
     // Now and then a tumbleweed comes bouncing down the road, faster than the wagon
     updateTumbleweed(seconds) {
         if (this.logo || this.weather === 'rain' || this.weather === 'radstorm') return;

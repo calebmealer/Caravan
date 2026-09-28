@@ -357,11 +357,15 @@ export function drawPicture(canvas, name, region, weather = null) {
     // so the picture has a foreground to look past
     const framing = images.framing;
     if (framing?.complete && framing.naturalWidth) {
-        const frames = framing.naturalHeight / 128;
-        const corners = [[-30 + (view % 12), hash(name) % frames], [PICTURE_WIDTH - 26 - (view % 9), (hash(name) >> 3) % frames]];
-        for (const [x, frame] of corners) {
-            context.drawImage(framing, 0, frame * 128, 112, 128, x, PICTURE_HEIGHT - 26, 56, 64);
-        }
+        // Only the trees (frames 1 and 2) read well cut off by the corner; one on one side,
+        // picked by the picture's name, so each picture keeps its own
+        const TREES = [1, 2];
+        const frame = TREES[hash(name) % 2];
+        const right = (hash(name) >> 2) % 2 === 1;
+        const x = right ? PICTURE_WIDTH - 30 : -26;
+        context.globalAlpha = 0.92;
+        context.drawImage(framing, 0, frame * 128, 112, 128, x, PICTURE_HEIGHT - 58, 56, 64);
+        context.globalAlpha = 1;
     }
 
     // Eyes that glow in the dark
