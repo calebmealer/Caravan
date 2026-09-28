@@ -428,9 +428,11 @@ export class Scene {
         }
 
         this.region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
-        this.far = 'bg_far_' + this.region;
-        this.mid = 'bg_mid_' + this.region;
-        this.near = this.region === 'california' ? 'bg_near_california' : 'bg_near_mojave';
+        // Past Baker, the California scenery gives way to the open highway
+        this.scenery = this.region === 'california' && state.miles >= rules.highwayMile ? 'highway' : this.region;
+        this.far = 'bg_far_' + this.scenery;
+        this.mid = 'bg_mid_' + this.scenery;
+        this.near = this.scenery === 'vegas' ? 'bg_near_mojave' : 'bg_near_' + this.scenery;
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
         this.dailyMiles = milesToday(state);

@@ -70,6 +70,10 @@ export const mojaveMile = 300;
 // the ruined outskirts of New Vegas.
 export const vegasMile = 385;
 
+// From here (Baker) the city ruins give way to the open highway: mountains, roadside
+// diners and motels, and wrecked cars all the way to the Mojave.
+export const highwayMile = 235;
+
 // ---- Temperature (shown on the HUD, in °F) --------------------------------
 // Coolest before dawn and hottest in the afternoon: [night, day] for each region.
 

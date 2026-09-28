@@ -571,7 +571,8 @@ export async function runEvent(ui, sound, state, index, fight) {
 
     // The crew member this event happens to, if it names anyone with {name}
     let victim = crew.pickVictim(state);
-    const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
+    const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' :
+        state.miles >= rules.highwayMile ? 'highway' : 'california';
     // The picture shows the weather of the day the event came up on
     const lastDay = state.weatherDay === state.day - 1;
     const weather = lastDay ? state.weather || (state.yesterday === 'rain' ? 'wet' : null) : null;

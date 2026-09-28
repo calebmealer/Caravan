@@ -229,6 +229,238 @@ def draw_scrub(canvas, rng, x, ground, colors, size=3):
 
 # ---- The middle distance --------------------------------------------------------
 
+def draw_wreck(canvas, rng, left, ground, colors, pose='parked', scale=1.0):
+    """A pre-war car, long abandoned: a rounded body with fins, windows gone, rust through.
+    pose: 'parked' (on its flat tires), 'bare' (wheels gone, sitting on the ground),
+    'flipped' (on its roof) or 'nosedown' (tipped into the ditch). colors: body lit, body,
+    body shade, window, tire."""
+    lit, body, shade, glass, tire = colors
+    w = round(28 * scale)
+    h = round(10 * scale)
+    lift = 0 if pose in ('bare', 'flipped') else round(2 * scale)
+    tilt = pose == 'nosedown'
+
+    def cell(x, y, color):
+        dy = round((x - left) / w * 4 * scale) if tilt else 0
+        put(canvas, x, y + dy, color)
+
+    for x in range(left, left + w):
+        u = (x - left) / w
+        # Profile: a low hood, the cabin's rounded roof, the trunk and its fin
+        if 0.28 < u < 0.72:
+            top = h - round(h * (0.95 - 1.6 * (u - 0.5) ** 2))
+        elif u <= 0.28:
+            top = round(h * 0.45) - round(u * 2)
+        else:
+            top = round(h * 0.42) - (1 if 0.9 < u < 0.97 else 0)
+        for y in range(top, h):
+            row = ground - lift - (h - y) if pose != 'flipped' else ground - (y - top) - 1
+            color = lit if y - top < 2 else body if y < h - 2 else shade
+            if 0.33 < u < 0.67 and top + 1 < y < round(h * 0.45) + 1 and pose != 'flipped':
+                color = glass if abs(u - 0.5) > 0.02 else shade
+            if rng.random() < 0.06:
+                color = shade
+            cell(x, row, color)
+    # Wheels, if it still has them
+    if pose in ('parked', 'nosedown'):
+        for u in (0.18, 0.8):
+            cx = left + round(w * u)
+            for dx in range(-round(2 * scale), round(2 * scale) + 1):
+                for dy in range(round(3 * scale)):
+                    cell(cx + dx, ground - dy, tire)
+
+
+def draw_small_building(canvas, rng, left, width, height, ground, colors, sign=None):
+    """A low roadside place, one storey: a diner, a motel block, a shack. colors: wall lit,
+    wall shade, roof, window, door, sign board, sign letters, pole."""
+    lit, wall_shade, roof, window, door, board, letters, pole = colors
+    for y in range(ground - height, ground):
+        for x in range(left, left + width):
+            put(canvas, x, y, lit if x < left + width - 3 else wall_shade)
+    for x in range(left - 1, left + width + 1):
+        put(canvas, x, ground - height - 1, roof)
+        put(canvas, x, ground - height - 2, roof)
+    # Windows and doors along the front, some boarded or broken
+    for x in range(left + 3, left + width - 5, 6):
+        if rng.random() < 0.35:
+            for y in range(ground - 6, ground):
+                put(canvas, x, y, door)
+                put(canvas, x + 1, y, door)
+        else:
+            for y in range(ground - height + 3, ground - height + 6):
+                for dx in range(3):
+                    put(canvas, x + dx, y, window if rng.random() < 0.85 else wall_shade)
+    if sign:
+        # A sign on a pole beside it: a board with a line of letters
+        sx = left + width + 4
+        for y in range(ground - height - 14, ground):
+            put(canvas, sx, y, pole)
+        for y in range(ground - height - 22, ground - height - 14):
+            for x in range(sx - 8, sx + 9):
+                put(canvas, x, y, board)
+        for i, x in enumerate(range(sx - 6, sx + 7, 2)):
+            if i < sign:
+                put(canvas, x, ground - height - 19, letters)
+                put(canvas, x, ground - height - 18, letters)
+
+
+def make_mid_highway():
+    """The Long 15 between Baker and the Mojave Outpost: no more towers, just what grew up
+    along the highway. A diner, a motel, a filling station, billboards, telephone wires,
+    and the cars that never made it, rusting where they stopped."""
+    palette = [
+        (212, 190, 156),   # 1 wall lit
+        (170, 150, 128),   # 2 wall shade
+        (120, 92, 76),     # 3 roof
+        (62, 52, 58),      # 4 window
+        (86, 64, 54),      # 5 door
+        (220, 204, 170),   # 6 sign board
+        (190, 84, 66),     # 7 sign red
+        (120, 88, 64),     # 8 pole
+        (60, 50, 50),      # 9 wire
+        (196, 124, 84),    # 10 rust lit
+        (156, 90, 64),     # 11 rust
+        (112, 64, 50),     # 12 rust shade
+        (140, 170, 164),   # 13 old paint
+        (40, 36, 40),      # 14 tire
+        (224, 190, 142),   # 15 ground lit
+        (200, 166, 122),   # 16 ground
+        (150, 140, 90),    # 17 scrub
+        (116, 110, 72),    # 18 scrub dark
+        (54, 44, 44),      # 19 outline
+        (176, 164, 108),   # 20 scrub lit
+        (190, 160, 128),   # 21 rock lit
+        (150, 124, 104),   # 22 rock
+        (112, 92, 80),     # 23 rock shade
+        (110, 84, 64),     # 24 bark
+        (78, 58, 48),      # 25 bark dark
+    ]
+    canvas = canvas_with(WIDTH, HEIGHT, palette)
+    rng = random.Random(235)
+    ground = 122
+    rust = (10, 11, 12, 4, 14)
+    teal = (13, 11, 12, 4, 14)
+
+    for x in range(WIDTH):
+        for y in range(ground - 2, 136):
+            canvas.set(x, y, 16 if art.dither(x, y, 5 + (y - ground) // 3) else 15)
+
+    # A diner with its sign, a motel strip, a shack
+    places = (1, 2, 3, 4, 5, 6, 7, 8)
+    draw_small_building(canvas, rng, 18, 30, 12, ground, places, sign=6)
+    draw_small_building(canvas, rng, 200, 52, 10, ground, places, sign=5)
+    draw_small_building(canvas, rng, 404, 14, 8, ground, places)
+
+    # A filling station: a canopy on posts
+    station = 330
+    for y in range(ground - 17, ground - 14):
+        for x in range(station - 18, station + 18):
+            put(canvas, x, y, 1 if y < ground - 15 else 2)
+    for x in (station - 14, station + 12):
+        for y in range(ground - 14, ground):
+            put(canvas, x, y, 2)
+    for x in (station - 4, station + 3):
+        for y in range(ground - 7, ground):
+            put(canvas, x, y, 7)
+            put(canvas, x + 1, y, 12)
+
+    draw_billboard(canvas, 128, ground, (24, 25, 6, 7, 2), rng)
+    draw_billboard(canvas, 462, ground, (24, 25, 6, 7, 2), rng)
+
+    # The cars: alone, in pairs, one on its roof, one in the ditch
+    for left, pose, colors in ((64, 'parked', rust), (96, 'bare', teal), (168, 'flipped', rust), (280, 'nosedown', teal),
+                               (366, 'parked', teal), (380 + 12, 'bare', rust), (436, 'parked', rust)):
+        draw_wreck(canvas, rng, left, ground + 1, colors, pose, 0.9 if pose != 'parked' else 1.0)
+
+    for left, count, size in ((150, 3, 5), (262, 4, 6), (490, 3, 5)):
+        draw_rocks(canvas, rng, left, ground + 1, count, size, 21, 22, 23)
+    for base, height in ((56, 18), (310, 22)):
+        draw_dead_tree(canvas, rng, base, ground, height, 24, 25)
+
+    for x in range(0, WIDTH, 9):
+        if rng.random() < 0.55:
+            draw_scrub(canvas, rng, x + rng.randint(0, 5), ground + rng.randint(0, 9), (20, 17, 18), rng.randint(1, 3))
+
+    poles = [x for x in range(10, WIDTH + 10, 128)]
+    for x in poles:
+        for y in range(ground - 34, ground):
+            put(canvas, x, y, 8)
+        for dx in range(-5, 6):
+            put(canvas, x + dx, ground - 31, 8)
+
+    outline_wrapped(canvas, 19, 30, ground + 1)
+    for x in poles:
+        for wire in (-4, 4):
+            for step in range(129):
+                sag = math.sin(step / 128 * math.pi) * 8
+                put(canvas, x + wire + step, round(ground - 31 + sag), 9)
+
+    save_png(canvas, 'bg_mid_highway')
+
+
+def make_far_highway():
+    """The desert ranges along the highway past Baker: bare, rugged mountains close enough
+    to see their ridges and gullies, lit from the left."""
+    palette = [
+        (226, 196, 170),   # 1 lit ridge
+        (190, 160, 142),   # 2 lit face
+        (150, 124, 118),   # 3 shade
+        (116, 94, 96),     # 4 deep shade
+        (206, 176, 144),   # 5 fan (alluvial slope)
+        (176, 148, 122),   # 6 fan shade
+    ]
+    canvas = art.Canvas(WIDTH, HEIGHT, palette)
+    rng = random.Random(236)
+    ground = 122
+    heights = [0.0] * WIDTH
+    peaks = ((30, 58, 70), (84, 36, 40), (120, 44, 60), (190, 66, 80), (238, 40, 44), (300, 50, 70), (380, 62, 90),
+             (430, 34, 40), (470, 40, 60))
+    for peak_x, peak_h, spread in peaks:
+        for x in range(WIDTH):
+            for shift in (-WIDTH, 0, WIDTH):
+                d = abs(x - peak_x + shift) / spread
+                if d < 1:
+                    heights[x] = max(heights[x], peak_h * (1 - d * d) ** 1.6)
+    # A craggy ridgeline: shoulders and notches at two scales
+    coarse = [rng.uniform(-6, 6) for _ in range(WIDTH // 16 + 2)]
+    fine = [rng.uniform(-2, 2) for _ in range(WIDTH // 3 + 2)]
+    for x in range(WIDTH):
+        t = (x % 16) / 16
+        c = coarse[x // 16] * (1 - t) + coarse[x // 16 + 1] * t
+        heights[x] = max(0.0, heights[x] + (c + fine[x // 3]) * min(1, heights[x] / 30))
+    # Gullies: a few dark creases running down each face, drifting with the slope
+    creases = [rng.randrange(WIDTH) for _ in range(24)]
+    # The broad shape, smoothed, decides which faces catch the light
+    smooth = [sum(heights[(x + d) % WIDTH] for d in range(-6, 7)) / 13 for x in range(WIDTH)]
+    for x in range(WIDTH):
+        top = round(ground - 6 - heights[x])
+        slope = smooth[(x + 3) % WIDTH] - smooth[x - 3]
+        for y in range(top, ground):
+            depth = y - top
+            if y > ground - 10:
+                color = 5 if slope > 0 else 6
+            elif slope > 1.2:
+                color = 1 if depth < 2 else 2
+            elif slope > -0.6:
+                color = 2 if depth < 3 and slope > 0 else 3 if art.dither(x, y, 8) else 2
+            else:
+                color = 3 if depth < 4 else 4
+            canvas.set(x, y, color)
+    for start in creases:
+        x = float(start)
+        top = round(ground - 6 - heights[start])
+        for y in range(top + 3, ground - 10):
+            slope = heights[int(x + 1) % WIDTH] - heights[(int(x) - 1) % WIDTH]
+            slope = smooth[int(x + 3) % WIDTH] - smooth[(int(x) - 3) % WIDTH]
+            x += (-0.5 if slope > 0 else 0.5) + rng.uniform(-0.3, 0.3)
+            xi = int(x) % WIDTH
+            if canvas.get(xi, y) in (1, 2):
+                canvas.set(xi, y, 3)
+            elif canvas.get(xi, y) == 3:
+                canvas.set(xi, y, 4)
+    save_png(canvas, 'bg_far_highway')
+
+
 def make_mid_california():
     palette = [
         (212, 190, 156),   # 1 concrete lit
@@ -364,6 +596,10 @@ def make_mid_mojave():
         for dx in range(-5, 6):
             put(canvas, x + dx, ground - 33, 9)
 
+    # Cars that never made it to Vegas
+    for left, pose in ((176, 'parked'), (318, 'flipped'), (474, 'bare')):
+        draw_wreck(canvas, rng, left, ground + 1, (6, 7, 8, 21, 18), pose, 0.9)
+
     # Joshua trees
     for base, height in ((68, 34), (104, 22), (250, 40), (284, 18), (366, 28), (452, 36), (494, 20)):
         draw_joshua_tree(canvas, rng, base, ground + 1, height, 1, 2, 3, 4, 5)
@@ -446,6 +682,7 @@ def draw_shield(canvas, sign_x, colors):
 
 def make_near(region):
     mojave = region == 'mojave'
+    highway = region == 'highway'
     palette = [
         (82, 78, 76),      # 1 asphalt
         (66, 62, 62),      # 2 asphalt dark
@@ -503,9 +740,9 @@ def make_near(region):
         for base, height in ((190, 42), (430, 34)):
             draw_joshua_tree(canvas, rng, base, ROAD_TOP - 2, height, 23, 24, 25, 26, 27)
     else:
-        # A rusted guardrail, bent and broken in places
+        # A rusted guardrail, bent and broken in places (more broken on the open highway)
         for x in range(0, WIDTH):
-            gap = 150 < x < 200 or 420 < x < 446
+            gap = 150 < x < 200 or 420 < x < 446 or (highway and (40 < x < 110 or 280 < x < 350))
             if not gap:
                 put(canvas, x, ROAD_TOP - 6, 14)
                 put(canvas, x, ROAD_TOP - 5, 15)
@@ -521,6 +758,11 @@ def make_near(region):
                 if ((x - 100.5) / 5) ** 2 + ((y - 110.5 - ROAD_BOTTOM + 100) / 2.5) ** 2 <= 1:
                     put(canvas, x, y, 29)
         draw_rocks(canvas, rng, 250, ROAD_TOP - 1, 2, 4, 20, 21, 22)
+
+    # Cars left on the shoulder: a couple along the highway, one in the Mojave
+    wrecks = {'highway': ((52, 'parked'), (300, 'bare')), 'mojave': ((250, 'nosedown'),)}.get(region, ())
+    for left, pose in wrecks:
+        draw_wreck(canvas, rng, left, ROAD_TOP - 1, (20, 21, 22, 3, 29), pose, 1.5)
 
     for sign_x in (130, 390):
         draw_shield(canvas, sign_x, (15, 16, 17, 18, 19))
@@ -647,7 +889,10 @@ if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_mid_california()
     make_mid_mojave()
+    make_mid_highway()
+    make_far_highway()
     make_near('california')
+    make_near('highway')
     make_near('mojave')
     make_framing()
     print('Scenery written to web/assets/img/')

@@ -191,7 +191,7 @@ export function drawPicture(canvas, name, region, weather = null) {
     // The land, far to near, each layer hazed and lit like the travel scene
     const far = where === 'vegas' ? 'bg_far_vegas' : `bg_far_${where}`;
     const mid = `bg_mid_${where}`;
-    const near = where === 'california' ? 'bg_near_california' : 'bg_near_mojave';
+    const near = where === 'vegas' ? 'bg_near_mojave' : `bg_near_${where}`;
     // Farther layers sit lower in the frame, opening up a band of sky above them
     const layers = [['bg_ridge', 1, view * 0.3, 16], [far, 0.72, view * 0.6, 14], [mid, 0.38, view, 10]];
 

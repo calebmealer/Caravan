@@ -8,7 +8,7 @@
  * Each picture is a strip of the trail (200 wide, 60 tall) built from the game's
  * own art. Describe it with:
  *   time:     time of day, 0-100: 8 dawn, 35 morning, 50 noon, 72 sunset, 90 night
- *   region:   california, mojave, or vegas to force the scenery; leave it out to
+ *   region:   california, highway, mojave, or vegas to force the scenery; leave it out to
  *             use wherever the caravan is
  *   view:     how far along the scenery to look (any number); changes what's behind
  *   effects:  any of dust, radstorm, heat, rain, puddles, glow, tracks, tilt, saucer,
