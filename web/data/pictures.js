@@ -18,7 +18,9 @@
  *             weather too, unless the picture already has weather of its own
  *   actors:   who's in it. Each has:
  *     who:    raider, viper, jackal, fiend, powderGanger, superMutant, ghoul,
- *             marlow, juno, tom, ines, rook,
+ *             marlow, juno, tom, ines, rook (the crew in those places: marlow is always
+ *             you, the others are whoever you hired, in order), subject (in a crew
+ *             member's own story, that person), trooper, mp, khan, legionary, vulpes, paladin,
  *             gecko, molerat, bighorner, radscorpion, cazador,
  *             deathclaw, mrHandy, securitron,
  *             wagon, brahmin, fire, rock, boulder, car
@@ -134,15 +136,15 @@ export const pictures = {
         time: 40,
         actors: [
             { who: 'marlow', pose: 'stand', x: 64 },
-            { who: 'rook', pose: 'stand', x: 128, flip: true },
-            { who: 'rook', pose: 'stand', x: 150, y: 52, flip: true },
+            { who: 'trooper', pose: 'stand', x: 128, flip: true },
+            { who: 'trooper', pose: 'stand', x: 152, y: 52, flip: true },
         ],
     },
     legion: {
         time: 72,
         actors: [
-            { who: 'fiend', pose: 'stand', x: 130, flip: true },
-            { who: 'fiend', pose: 'aim', x: 160, y: 51, flip: true },
+            { who: 'vulpes', pose: 'stand', x: 124, flip: true },
+            { who: 'legionary', pose: 'aim', x: 160, y: 51, flip: true },
             { who: 'boulder', x: 70, y: 54 },
         ],
     },
@@ -234,8 +236,8 @@ export const pictures = {
         time: 60,
         actors: [
             { who: 'marlow', pose: 'stand', x: 60 },
-            { who: 'raider', pose: 'stand', x: 132, flip: true },
-            { who: 'raider', pose: 'stand', x: 160, y: 51, flip: true },
+            { who: 'khan', pose: 'stand', x: 128, flip: true },
+            { who: 'khan', pose: 'aim', x: 158, y: 51, flip: true },
         ],
     },
     glowing: {
@@ -354,6 +356,57 @@ export const pictures = {
             { who: 'marlow', pose: 'stand', x: 60 },
             { who: 'mrHandy', pose: 'broken', x: 110, y: 54, flip: true },
             { who: 'wagon', x: 164, y: 51, flip: true },
+        ],
+    },
+    // For the crew's own stories: 'subject' is whoever the story is about.
+    // Night by the fire: you and them, sitting up late
+    fireside: {
+        time: 90,
+        actors: [
+            { who: 'wagon', pose: 'parked', x: 44, y: 49 },
+            { who: 'marlow', pose: 'sit', x: 86, y: 55 },
+            { who: 'fire', x: 112, y: 57 },
+            { who: 'subject', pose: 'sit', x: 138, y: 55, flip: true },
+            { who: 'brahmin', pose: 'rest', x: 178, y: 50, flip: true },
+        ],
+    },
+    // On the road by day: them stopped, talking, the caravan waiting
+    roadside: {
+        time: 38,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'subject', pose: 'stand', x: 88, flip: true },
+            { who: 'wagon', x: 140, y: 51 },
+        ],
+    },
+    // At dusk, them standing apart, looking off down the road
+    dusk: {
+        time: 70,
+        actors: [
+            { who: 'wagon', x: 52, y: 51 },
+            { who: 'subject', pose: 'stand', x: 150 },
+        ],
+    },
+    // A Brotherhood of Steel patrol in power armor
+    brotherhood: {
+        time: 50,
+        effects: ['dust'],
+        weather: false,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 52 },
+            { who: 'paladin', pose: 'aim', x: 122, y: 55, flip: true },
+            { who: 'paladin', pose: 'stand', x: 156, y: 51, flip: true },
+        ],
+    },
+    // An NCR checkpoint across the highway
+    checkpoint: {
+        time: 45,
+        actors: [
+            { who: 'wagon', x: 40, y: 51 },
+            { who: 'marlow', pose: 'stand', x: 88 },
+            { who: 'mp', pose: 'stand', x: 124, flip: true },
+            { who: 'car', x: 160, y: 55 },
+            { who: 'trooper', pose: 'stand', x: 176, y: 51, flip: true },
         ],
     },
     rain: {

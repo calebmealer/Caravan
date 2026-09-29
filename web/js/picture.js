@@ -24,6 +24,7 @@ const GROUND = 56;             // where feet stand, in picture pixels
 const PEOPLE_POSES = { run: 0, walk: 0, aim: 2, fire: 3, down: 4, stand: 0 };
 const CREW_POSES = { walk: 0, stand: 8, sit: 9 };
 const CREATURE_POSES = { move: 0, walk: 0, attack: 2, dead: 3, stand: 0 };
+const EXTRA_POSES = { walk: 0, move: 0, run: 1, stand: 2, aim: 3, fire: 3 };
 
 const CAST = {
     raider: ['enemies_hd', 48, 64, 0, PEOPLE_POSES],
@@ -38,6 +39,7 @@ const CAST = {
     tom: ['crew_hd', 32, 64, 22, CREW_POSES],
     ines: ['crew_hd', 32, 64, 33, CREW_POSES],
     rook: ['crew_hd', 32, 64, 44, CREW_POSES],
+    subject: ['crew_hd', 32, 64, 11, CREW_POSES],          // whoever the event is about
     gecko: ['creatures_hd', 64, 48, 0, CREATURE_POSES],
     molerat: ['creatures_hd', 64, 48, 4, CREATURE_POSES],
     bighorner: ['creatures_hd', 64, 48, 8, CREATURE_POSES],
@@ -46,6 +48,12 @@ const CAST = {
     deathclaw: ['deathclaw_hd', 96, 96, 0, { stand: 0, attack: 1, lunge: 1, roar: 2, prowl: 3, move: 3, walk: 3 }, 'deathclaw_hd_lights'],
     mrHandy: ['mrhandy_hd', 88, 88, 0, { stand: 0, hover: 0, attack: 1, broken: 2, serve: 3 }, 'mrhandy_hd_lights'],
     securitron: ['securitron_hd', 88, 96, 0, { stand: 0, attack: 1, wave: 2 }, 'securitron_hd_lights'],
+    trooper: ['extras_hd', 48, 64, 0, EXTRA_POSES],
+    mp: ['extras_hd', 48, 64, 4, EXTRA_POSES],
+    khan: ['extras_hd', 48, 64, 8, EXTRA_POSES],
+    legionary: ['extras_hd', 48, 64, 12, EXTRA_POSES],
+    vulpes: ['extras_hd', 48, 64, 16, EXTRA_POSES],
+    paladin: ['extras_hd', 48, 64, 20, EXTRA_POSES],
     wagon: ['wagon_hd', 144, 80, 0, { stand: 0, walk: 0, worn: 16, broken: 32, parked: 48 }],
     brahmin: ['brahmin_hd', 80, 64, 0, { walk: 0, graze: 4, stand: 5, rest: 6, idle: 7 }],
     fire: ['fire_hd', 64, 64, 0, { stand: 0 }],
@@ -59,6 +67,9 @@ export const castNames = Object.keys(CAST);
 // Pictures name the crew by the original five; each stands for the hand in that place
 // in the crew (marlow is always you)
 const CREW_PLACES = { marlow: 0, juno: 1, tom: 2, ines: 3, rook: 4 };
+
+// The crew member (their place in the roster) an event is about, while its picture is drawn
+let subjectArt = null;
 export const effectNames = ['dust', 'radstorm', 'heat', 'rain', 'puddles', 'glow', 'tracks', 'tilt', 'saucer', 'pond', 'crates', 'smoke', 'stealth', 'lightning'];
 
 // The effects each kind of trail weather adds to a picture, when the event happens that day
@@ -90,13 +101,14 @@ function drawActor(context, actor, lights = false) {
     const [art, width, height, castFirst, poses] = cast;
     const sheet = lights ? cast[5] : art;
     // The crew in a picture are whoever is in that place in this journey's crew
-    const first = actor.who in CREW_PLACES ? crew.members[CREW_PLACES[actor.who]].art * 11 : castFirst;
+    const first = actor.who === 'subject' ? (subjectArt ?? crew.members[1].art) * 11 :
+        actor.who in CREW_PLACES ? crew.members[CREW_PLACES[actor.who]].art * 11 : castFirst;
     const frame = first + (poses[actor.pose] ?? 0);
     const w = width / 2;
     const h = height / 2;
     const foot = actor.y ?? GROUND;
     const x = actor.x - w / 2;
-    const y = foot - h + (art === 'creatures_hd' ? 2 : art === 'cover_hd' ? 3 : 1);
+    const y = foot - h + (art === 'creatures_hd' ? 2 : art === 'cover_hd' ? 3 : art === 'extras_hd' ? 0 : 1);
 
     // A soft shadow on the ground, for anyone standing on it
     if (!lights && !actor.reflection && actor.who !== 'cazador' && foot >= 46) {
@@ -147,7 +159,9 @@ function drawLandmarkIn(context, art) {
 // trail (rain, dust, radstorm, heat), which the picture shows too unless it has
 // weather of its own or says "weather: false".
 // `landmark` (a stop's art number in trail.js) stands on the horizon behind everyone.
-export function drawPicture(canvas, name, region, weather = null, landmark = null) {
+// `subject` is the roster place of the crew member it's about, drawn wherever it says 'subject'.
+export function drawPicture(canvas, name, region, weather = null, landmark = null, subject = null) {
+    subjectArt = subject;
     const spec = pictures[name] || pictures.road;
     const context = canvas.getContext('2d');
     context.setTransform(SCALE, 0, 0, SCALE, 0, 0);

@@ -1691,7 +1691,7 @@ effects: health +5
 crew: Juno
 where: miles 10-160
 once: yes
-picture: camp
+picture: fireside
 
 Juno rolls her sleeves up to wash at the water barrel, and for a second you see
 it: a snake inked around her wrist, fangs out. Viper ink. She pulls the sleeve
@@ -1738,7 +1738,7 @@ sets: juno_parley
 crew: Juno
 where: miles 300-415
 once: yes
-picture: camp
+picture: fireside
 after: juno_arc
 
 A man limps into the firelight after midnight, one hand pressed to his side, the
@@ -1859,7 +1859,7 @@ sets: tom_waits
 crew: Doc Ines
 where: miles 20-160
 once: yes
-picture: doctor
+picture: roadside
 
 Ines keeps one satchel apart from her medical bag. She sleeps with it under her
 head. When somebody reached for it once to move it off the wagon seat, Ines
@@ -1881,7 +1881,7 @@ sets: ines_arc
 crew: Doc Ines
 where: miles 160-320
 once: yes
-picture: chems
+picture: traveler
 after: ines_arc
 
 A thin man waves the caravan down, all ribs and scabs. "Doc! Doc, it's me. You
@@ -1913,7 +1913,7 @@ fight: fiends
 crew: Doc Ines
 where: miles 340-418
 once: yes
-picture: camp
+picture: fireside
 after: ines_told
 
 The lights of the Strip are on the horizon. Ines sits beside you at the fire
@@ -1940,7 +1940,7 @@ sets: ines_sold
 crew: Rook
 where: miles 20-220
 once: yes
-picture: ncr
+picture: roadside
 
 Rook wears two sets of dog tags. One is his. You catch the name on the other
 when he's washing up: ALVAREZ, M. PVT.
@@ -1986,7 +1986,7 @@ sets: rook_confessed
 crew: Rook
 where: miles 300-380
 once: yes
-picture: camp
+picture: fireside
 after: rook_tags
 unless: rook_found, rook_confessed
 
@@ -2011,7 +2011,7 @@ sets: rook_confessed
 crew: Rook
 where: miles 320-370
 once: yes
-picture: ncr
+picture: checkpoint
 
 An NCR patrol has a checkpoint across the highway, and they're checking faces
 against a stack of papers. The lieutenant stops at Rook's. Then she looks up.
@@ -2044,7 +2044,7 @@ sets: rook_surrenders
 crew: Fenn
 where: miles 10-150
 once: yes
-picture: ghoulTraders
+picture: roadside
 
 "Eight dollars and fifty cents a gallon," Fenn says, out of nowhere. "That's
 what it was. Last day. I was pumping it in Barstow when the sky lit up."
@@ -2066,7 +2066,7 @@ sets: fenn_june
 crew: Fenn
 where: miles 160-320
 once: yes
-picture: camp
+picture: fireside
 after: fenn_june
 
 You wake in the night to find Fenn standing over the fire, very still, staring.
@@ -2117,7 +2117,7 @@ sets: fenn_note
 crew: Kasi
 where: miles 10-150
 once: yes
-picture: camp
+picture: fireside
 
 Kasi takes the day's gecko, a handful of pinyon nuts and something from a tin she
 keeps in her boot, and makes the best meal anyone in the crew has had in years.
@@ -2140,7 +2140,7 @@ sets: kasi_diner
 crew: Kasi
 where: miles 150-300
 once: yes
-picture: khans
+picture: fireside
 after: kasi_diner
 
 At night Kasi talks about Bitter Springs, the camp in the hills where the Khans
@@ -2165,7 +2165,7 @@ crew: Kasi
 with: Rook
 where: miles 160-360
 once: yes
-picture: camp
+picture: fireside
 after: kasi_springs
 
 Rook hasn't said a word to Kasi since she told the fire about Bitter Springs.
@@ -2231,7 +2231,7 @@ fight: raiders
 crew: Dutch
 where: miles 10-150
 once: yes
-picture: powderGangers
+picture: roadside
 
 The number is still stenciled on the back of Dutch's denim jacket: 4471. He
 catches you reading it.
@@ -2316,7 +2316,7 @@ sets: dutch_clean
 crew: Colm
 where: miles 60-200
 once: yes
-picture: glowing
+picture: dusk
 
 The road passes within sight of the Glow, the crater that was West Tek. You can
 see its sickly light from here. Colm won't look at it.
@@ -2360,7 +2360,7 @@ sets: colm_tribute
 crew: Colm
 where: miles 340-410
 once: yes
-picture: robot
+picture: brotherhood
 after: colm_told
 
 A patrol in power armor steps out of the dust, and the first one lifts a laser

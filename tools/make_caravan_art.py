@@ -611,6 +611,20 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
         draw.rectangle((hx - 3, hy - 5, hx + 4, hy - 3), fill=rgba((58, 52, 48)))
         draw.point((hx + 1, hy - 4), fill=rgba((140, 200, 210)))
         draw.point((hx + 3, hy - 4), fill=rgba((140, 200, 210)))
+    if 'armband' in gear:
+        # A military police armband on the near arm, and a white helmet band
+        px_, py_ = shoulder
+        draw.rectangle((px_ - 2, py_ + 4, px_ + 2, py_ + 6), fill=rgba((230, 226, 214)))
+        draw.point((px_, py_ + 5), fill=rgba((40, 40, 44)))
+    if 'redcloth' in gear:
+        # The Legion's red: a cloth over the chest and a skirt of red strips
+        part(lambda d: d.polygon([(cx - tw, ty + 1), (cx + tw, ty + 1), (cx + tw - 1, ty + 9), (cx - tw + 1, ty + 9)], fill=255),
+             cloth((168, 44, 38)))
+        draw = ImageDraw.Draw(cell)
+        for x in range(cx - tw, cx + tw + 1, 2):
+            draw.line([(x, hip_y - 1), (x, hip_y + 3)], fill=rgba((150, 38, 34) if x % 4 else (120, 30, 28)))
+    if 'sash' in gear:
+        draw.line([(cx + tw, ty + 1), (cx - tw, ty + 12)], fill=rgba((196, 170, 90)), width=2)
     if 'pauldron' in gear:
         px_, py_ = shoulder
         part(lambda d: d.pieslice((px_ - 5, py_ - 4, px_ + 4, py_ + 5), 180, 360, fill=255), cloth((92, 64, 44)))
@@ -1700,6 +1714,120 @@ def make_enemies():
             image.alpha_composite(cell, (0, base + frame * ENEMY_H))
 
     image.save(os.path.join(IMG_OUT, 'enemies_hd.png'))
+
+
+# ---- Extras: people who turn up in event pictures ---------------------------------------
+# extras_hd.png: 48x64 frames, four per kind (walk, walk, stand, aim), in this order:
+#   trooper (NCR), mp (NCR military police), khan (Great Khan), legionary, vulpes (a
+#   Frumentarius in a dog-pelt hood), paladin (Brotherhood of Steel power armor)
+
+EXTRAS = [
+    # NCR trooper: khaki fatigues, a steel helmet, a rifle
+    dict(skin=(206, 154, 110), hair=(60, 44, 36), head='helmet', hat=(118, 116, 92), top=(148, 132, 96),
+         pants=(120, 106, 80), boots=(60, 46, 36), coat=None, pack=(118, 110, 80), carry='swing', weapon='rifle',
+         helmet_goggles=True),
+    # NCR military police: a cap and an armband, a pistol
+    dict(skin=(160, 108, 76), hair=(40, 30, 28), head='cap', hat=(132, 114, 80), top=(150, 134, 98),
+         pants=(118, 104, 78), boots=(56, 44, 36), coat=None, pack=None, carry='swing', weapon='pistol',
+         gear=('armband',)),
+    # Great Khan: black leather and denim, long black hair, a bandolier
+    dict(skin=(196, 140, 100), hair=(30, 26, 26), head='ponytail', hat=None, top=(58, 52, 54),
+         pants=(72, 88, 118), boots=(46, 36, 32), coat=None, pack=None, vest=(40, 36, 38), carry='swing',
+         weapon='pistol', gear=('bandolier',)),
+    # Legionary: red cloth over leather, a red bandana, a machete arm (a rifle when aiming)
+    dict(skin=(214, 164, 120), hair=(70, 52, 40), head='bandana', bandana=(160, 42, 36), hat=None, top=(120, 88, 60),
+         pants=(96, 70, 50), boots=(70, 52, 40), coat=None, pack=None, carry='swing', weapon='rifle',
+         gear=('redcloth', 'pauldron')),
+    # Frumentarius: a dog-pelt hood, dark leather, the Legion's red
+    dict(skin=(214, 164, 120), hair=(120, 96, 70), head='hood', open_hood=True, hat=None, top=(62, 50, 44),
+         pants=(70, 56, 46), boots=(50, 40, 34), coat=None, pack=None, carry='swing', weapon='pistol',
+         gear=('redcloth',)),
+    'paladin',
+]
+
+
+def draw_power_armor(cell, pose, phase=0.0):
+    """A Brotherhood paladin in T-45 power armor: a round helmet with a slotted visor, huge
+    shoulders, a barrel chest and thick plated limbs, weathered steel with a little rust.
+    Each plate gets its own dark seam, so the suit reads as pieces bolted together."""
+    steel = ((184, 182, 172), (146, 144, 136), (108, 106, 102), (74, 72, 70))
+    dark = ((124, 120, 112), (96, 92, 86), (70, 68, 64), (48, 46, 44))
+    seam = (34, 32, 32)
+    rust = (140, 88, 56)
+    cx = 22
+    a = phase * math.pi * 2
+    step = math.sin(a) * 3 if pose == 'walk' else 0
+
+    def part(shape, palette):
+        mask = Image.new('L', cell.size, 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(form_shade(mask, palette))
+        m = mask.load()
+        px = cell.load()
+        w, h = mask.size
+        for y in range(h):
+            for x in range(w):
+                if m[x, y] and any(not (0 <= x + dx < w and 0 <= y + dy < h) or not m[x + dx, y + dy]
+                                   for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                    px[x, y] = rgba(seam)
+
+    # The far leg, then the near one: thigh, knee plate, shin, boot
+    for side, offset in ((-1, -step), (1, step)):
+        x = round(cx + side * 4 + offset)
+        palette = dark if side < 0 else steel
+        part(lambda d, x=x: d.rounded_rectangle((x - 4, 39, x + 3, 50), 2, fill=255), palette)
+        part(lambda d, x=x: d.rounded_rectangle((x - 4, 50, x + 3, 59), 2, fill=255), palette)
+        part(lambda d, x=x: d.ellipse((x - 3, 47, x + 3, 53), fill=255), palette)
+        part(lambda d, x=x: d.rounded_rectangle((x - 5, 58, x + 5, 63), 1, fill=255), dark)
+    # The power pack on the back, the far arm, the hip plates
+    part(lambda d: d.rounded_rectangle((cx - 14, 19, cx - 8, 33), 2, fill=255), dark)
+    part(lambda d: d.rounded_rectangle((cx - 12, 22, cx - 6, 37), 3, fill=255), dark)
+    part(lambda d: d.polygon([(cx - 8, 34), (cx + 8, 34), (cx + 7, 41), (cx - 7, 41)], fill=255), dark)
+    # The chest: broad at the top, narrowing to the waist
+    part(lambda d: d.polygon([(cx - 9, 19), (cx + 9, 19), (cx + 8, 29), (cx + 6, 35), (cx - 6, 35), (cx - 8, 29)], fill=255), steel)
+    # Shoulder plates
+    part(lambda d: d.pieslice((cx - 13, 14, cx + 1, 28), 180, 360, fill=255), steel)
+    part(lambda d: d.pieslice((cx + 1, 14, cx + 14, 28), 180, 360, fill=255), steel)
+    # The near arm (raised with a laser rifle when aiming)
+    if pose == 'aim':
+        part(lambda d: d.rounded_rectangle((cx + 3, 22, cx + 15, 28), 3, fill=255), steel)
+        draw = ImageDraw.Draw(cell)
+        draw.rectangle((cx + 11, 21, cx + 26, 24), fill=rgba((66, 66, 72)))
+        draw.rectangle((cx + 22, 20, cx + 26, 21), fill=rgba((200, 64, 52)))
+        draw.line([(cx + 12, 23), (cx + 21, 23)], fill=rgba((104, 104, 112)))
+    else:
+        swing = math.sin(a) * 2 if pose == 'walk' else 0
+        part(lambda d: d.rounded_rectangle((cx + 4, 21, cx + 10, 30), 3, fill=255), steel)
+        part(lambda d: d.rounded_rectangle((cx + 4 + swing, 29, cx + 10 + swing, 38), 3, fill=255), steel)
+    # The helmet: a dome with a slotted grille and the eye slit
+    part(lambda d: d.ellipse((cx - 5, 5, cx + 7, 18), fill=255), steel)
+    draw = ImageDraw.Draw(cell)
+    draw.rectangle((cx + 1, 10, cx + 7, 11), fill=rgba((40, 40, 42)))
+    draw.point((cx + 5, 10), fill=rgba((236, 176, 84)))
+    draw.point((cx + 3, 10), fill=rgba((236, 176, 84)))
+    for y in (13, 15):
+        draw.line([(cx + 2, y), (cx + 6, y)], fill=rgba((70, 70, 68)))
+    # Rivets, rust, and the Brotherhood's wings in gold on the chest
+    for x, y in ((cx - 6, 21), (cx + 6, 21), (cx - 4, 32), (cx + 4, 32)):
+        draw.point((x, y), fill=rgba((214, 212, 204)))
+    for x, y in ((cx - 3, 30), (cx + 6, 45), (cx - 10, 24), (cx + 3, 55), (cx - 5, 52)):
+        draw.point((x, y), fill=rgba(rust))
+    draw.line([(cx - 5, 25), (cx + 5, 25)], fill=rgba((206, 176, 92)))
+    draw.line([(cx - 3, 26), (cx + 3, 26)], fill=rgba((206, 176, 92)))
+    draw.point((cx, 27), fill=rgba((206, 176, 92)))
+
+
+def make_extras():
+    image = Image.new('RGBA', (ENEMY_W, ENEMY_H * 4 * len(EXTRAS)), (0, 0, 0, 0))
+    for kind, look in enumerate(EXTRAS):
+        for frame, (pose, phase) in enumerate((('walk', 0.0), ('walk', 0.5), ('stand', 0), ('aim', 0))):
+            cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
+            if look == 'paladin':
+                draw_power_armor(cell, pose, phase)
+            else:
+                draw_person(cell, 8, 0, look, pose, phase)
+            image.alpha_composite(cell, (0, (kind * 4 + frame) * ENEMY_H))
+    image.save(os.path.join(IMG_OUT, 'extras_hd.png'))
 
 
 # ---- Cover for fights -----------------------------------------------------------------------
@@ -2928,6 +3056,7 @@ def make_brahmin_rims():
 if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_crew()
+    make_extras()
     make_wagon()
     make_brahmin()
     make_brahmin_loads()

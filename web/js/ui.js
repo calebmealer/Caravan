@@ -126,7 +126,7 @@ function showPicture(element, picture) {
     else if (picture.item !== undefined) drawItem(canvas, picture.item);
     else if (picture.caravan) drawCaravan(canvas);
     else if (picture.person !== undefined) drawPortrait(canvas, picture.person);
-    else drawPicture(canvas, picture.name, picture.region, picture.weather, picture.landmark);
+    else drawPicture(canvas, picture.name, picture.region, picture.weather, picture.landmark, picture.subject);
 }
 
 // Pages of text with a Continue button. Extra lines (like "Ammo −20") show below.

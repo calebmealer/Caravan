@@ -621,7 +621,8 @@ export async function runEvent(ui, sound, state, index, fight) {
     const weather = lastDay ? state.weather || (state.yesterday === 'rain' ? 'wet' : null) : null;
     // At a sight, the picture shows the place itself standing behind the scene
     const sight = event.sight ? landmarks.find((place) => place.name === event.sight) : null;
-    const picture = { name: event.picture, region, weather, landmark: sight ? sight.art : null };
+    const subject = event.crew ? crew.members.find((member) => member.name === event.crew)?.art ?? null : null;
+    const picture = { name: event.picture, region, weather, landmark: sight ? sight.art : null, subject };
     const scene = withName(event.scene, crew.members[victim].name);
     const hasChoices = event.choices.length > 1 || event.choices[0].label;
     let choice = event.choices[0];
