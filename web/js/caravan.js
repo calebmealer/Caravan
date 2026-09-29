@@ -21,8 +21,10 @@ export const newLoads = () => [0, 1, 2].map(() => rand(BRAHMIN_LOADS));
 export const BRAHMIN_HIDES = 3;
 export const newHides = () => [0, 1, 2].map(() => rand(BRAHMIN_HIDES));
 
+// A new journey, with the crew that's set (crew.setCrew); `hired` keeps their names
 export function newCaravan() {
     return {
+        hired: crew.members.map((member) => member.name),
         day: 1,
         miles: 0,
         nextLandmark: 1,                // index into landmarks
@@ -135,7 +137,7 @@ export function startDay(state, sheltered = false) {
     if (state.weather === 'radstorm') {
         const [low, high] = rules.radstormRads;
         const rads = randRange(low, high + 1);
-        for (const member of state.crew) crew.addRads(member, rads);
+        state.crew.forEach((member, index) => crew.addRads(member, rads, index));
         return { message: fill(text.weatherRadstorm, { n: rads }), icon: 'radiation' };
     }
 

@@ -46,7 +46,7 @@ const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
 export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
 export const CREW_Y = 136;
-const DRIVER = 2;                                    // Big Tom rides on the wagon seat
+const DRIVER = 2;                                    // the second hand hired rides on the wagon seat
 const DRIVER_Y = 114;
 const CREW_SIZE = { width: 32, height: 64, frames: 11 };             // in crew_hd.png
 const POSE_STAND = 8;
@@ -366,7 +366,7 @@ export class Scene {
     updateCards(state) {
         for (const card of this.cardElements) {
             const member = state.crew[card.index];
-            const frame = member.alive ? card.index : card.index + crew.count;
+            const frame = crew.portraitFrame(state, card.index);
 
             if (card.drawn !== frame) {
                 const context = card.portrait.getContext('2d');
@@ -1636,7 +1636,7 @@ export class Scene {
 
         if (driving) {
             const x = CREW_X[DRIVER] - 8;
-            this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, DRIVER * CREW_SIZE.frames + POSE_SIT, x, DRIVER_Y + rock);
+            this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, crew.members[DRIVER].art * CREW_SIZE.frames + POSE_SIT, x, DRIVER_Y + rock);
         }
 
         brahmin.filter((beast) => beast.y >= 122).forEach(drawBrahmin);
@@ -1657,7 +1657,7 @@ export class Scene {
         }
 
         for (const { index } of walkers) {
-            const base = index * CREW_SIZE.frames;
+            const base = crew.members[index].art * CREW_SIZE.frames;
 
             if (this.camp) {
                 const x = CAMP_CREW_X[index];

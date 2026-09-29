@@ -183,6 +183,93 @@ async function traits(state) {
     state.wildWasteland = picked === 0;
 }
 
+// Hiring the crew: pick hireCount of the roster to come along. Marlow (you) always goes.
+// Laid out like the Pip-Boy's lists: names on the left, whoever's picked in full on the right.
+async function hire(state) {
+    const roster = crewData.roster;
+    const chosen = new Set(state.hired.slice(1).map((name) => roster.findIndex((person) => person.name === name)).filter((index) => index > 0));
+    let looking = [...chosen][0] || 1;
+
+    await ui.screen('', (element, done) => {
+        const draw = () => {
+            const rows = roster.map((person, index) => {
+                if (index === 0) return '';
+                const on = chosen.has(index);
+                return `<li><button type="button" class="crew-row hire-row${index === looking ? ' current' : ''}${on ? ' hired' : ''}" data-look="${index}">` +
+                    `<canvas class="portrait" width="56" height="56" data-face="${index}"></canvas>` +
+                    `<span class="crew-row-info"><span class="crew-row-name">${escapeHtml(person.name)}</span>` +
+                    `<span class="dim hire-role">${escapeHtml(person.role || '')}</span></span>` +
+                    `<span class="hire-mark">${on ? '■' : '□'}</span></button></li>`;
+            }).join('');
+
+            const person = roster[looking];
+            const special = person.special.map((value, stat) =>
+                `<div class="special-row"><span class="special-letter">${crewData.specialLetters[stat]}</span>` +
+                `<span class="special-name">${crewData.specialNames[stat]}</span><span class="pip-segments">${'<i class="on"></i>'.repeat(value)}${'<i></i>'.repeat(10 - value)}</span><span class="special-value">${value}</span></div>`).join('');
+            const on = chosen.has(looking);
+            const full = chosen.size >= crewData.hireCount;
+
+            element.innerHTML = `<header class="panel-head"><h1>${escapeHtml(crewData.hireHeading)}</h1>` +
+                `<div class="caps">${fill(crewData.hirePicked, { n: chosen.size, total: crewData.hireCount })}</div></header>` +
+                '<div class="panel-body crew-body hire-body">' +
+                `<ul class="crew-list hire-list">${rows}</ul>` +
+                '<section class="crew-card">' +
+                `<div class="crew-card-top"><canvas class="portrait big" width="56" height="56" data-face="${looking}"></canvas>` +
+                `<div class="crew-card-words"><div class="crew-card-name">${escapeHtml(person.name)} <span class="dim">${escapeHtml(person.role || '')}</span></div>` +
+                `<div class="crew-card-about">${escapeHtml(person.description)}</div>` +
+                (person.perk ? `<div class="crew-card-status warn">${escapeHtml(person.perk)}</div>` : '') + '</div></div>' +
+                `<div class="special-grid">${special}</div>` +
+                '<div class="treat">' +
+                `<button type="button" class="step" data-toggle ${!on && full ? 'disabled' : ''}>${on ? 'Leave behind' : 'Hire'}</button>` +
+                `<button type="button" class="continue hire-done" data-done ${full ? '' : 'disabled'}>${escapeHtml(crewData.hireDone)} ›</button>` +
+                '</div></section></div>';
+
+            element.querySelectorAll('canvas[data-face]').forEach((canvas) => {
+                drawFrame(canvas.getContext('2d'), 'portraits_hd', 56, 56, Number(canvas.dataset.face), 0, 0);
+            });
+
+            element.querySelectorAll('[data-look]').forEach((button) => button.addEventListener('click', () => {
+                const index = Number(button.dataset.look);
+                // Tapping someone already looked at hires them (or lets them go)
+                if (index === looking) {
+                    if (chosen.has(index)) chosen.delete(index);
+                    else if (chosen.size < crewData.hireCount) chosen.add(index);
+                    audio.play('select');
+                } else {
+                    audio.play('blip');
+                }
+                looking = index;
+                draw();
+                element.querySelector(`[data-look="${looking}"]`)?.focus({ preventScroll: true });
+            }));
+
+            element.querySelector('[data-toggle]').addEventListener('click', () => {
+                if (chosen.has(looking)) chosen.delete(looking);
+                else if (chosen.size < crewData.hireCount) chosen.add(looking);
+                audio.play('select');
+                draw();
+            });
+
+            element.querySelector('[data-done]').addEventListener('click', () => {
+                if (chosen.size !== crewData.hireCount) return;
+                audio.play('select');
+                done();
+            });
+        };
+
+        draw();
+    });
+
+    // In roster order, except that Big Tom (if he's coming) takes the second place, which is
+    // the one that drives the wagon
+    const hands = [...chosen].sort((a, b) => a - b).map((index) => roster[index].name);
+    const driver = hands.indexOf('Big Tom');
+    if (driver > 0) hands.splice(1, 0, ...hands.splice(driver, 1));
+    const names = [roster[0].name, ...hands];
+    state.hired = crew.setCrew(names);
+    state.crew = crew.members.map(() => crew.newMember());
+}
+
 // ---- Towns ---------------------------------------------------------------------------
 
 const supplyPrice = (item, percent) => crew.barterPrice(Math.floor((item.price * percent + 50) / 100));
@@ -683,7 +770,7 @@ async function crewScreen(state) {
 
             element.querySelectorAll('canvas.portrait').forEach((portrait) => {
                 const index = Number(portrait.dataset.index);
-                drawFrame(portrait.getContext('2d'), 'portraits_hd', 56, 56, state.crew[index].alive ? index : index + crew.count, 0, 0);
+                drawFrame(portrait.getContext('2d'), 'portraits_hd', 56, 56, crew.portraitFrame(state, index), 0, 0);
             });
 
             element.querySelectorAll('[data-pick]').forEach((button) => button.addEventListener('click', () => {
@@ -1016,6 +1103,11 @@ export async function run() {
         const choice = await title();
         let state = choice === true ? await save.load() : null;
 
+        // The crew is whoever this journey hired (or the original five, for a journey from
+        // before there was a choice); a new journey starts with them until you pick
+        if (state) state.hired = crew.setCrew(state.hired || crewData.defaultCrew);
+        else crew.setCrew(crewData.defaultCrew);
+
         // A journey saved before stops were added or removed might point past the end, or
         // already be past a new one
         if (state) state.nextLandmark = Math.min(Math.max(state.nextLandmark, 1), landmarks.length - 1);
@@ -1027,11 +1119,13 @@ export async function run() {
             const shortcut = shortcutCaravan();
             state = shortcut.state;
             await traits(state);
+            await hire(state);
             await town(state, shortcut.index, true);
         } else if (!state) {
             state = newCaravan();
             await intro();
             await traits(state);
+            await hire(state);
             await town(state, 0, true);
         }
 

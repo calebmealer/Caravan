@@ -1002,6 +1002,18 @@
     .pip-segments i { flex: 1; background: rgba(70, 255, 110, 0.14); }
     .pip-segments i.on { background: var(--green); box-shadow: 0 0 calc(var(--u) * 1.5) var(--glow); }
 
+    /* Hiring: the roster, with a box ticked beside each hand you've hired */
+    .hire-list { gap: calc(var(--u) * 0.5); }
+    .hire-row { padding-block: calc(var(--u) * 0.5); }
+    .hire-row .portrait { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+    .hire-row .crew-row-info { grid-template-columns: 1fr auto; align-items: baseline; gap: calc(var(--u) * 4); }
+    .hire-role { font-size: calc(var(--u) * 8.5); }
+    .hire-mark { color: var(--dim); font-size: calc(var(--u) * 11); }
+    .hire-row.hired .hire-mark, .hire-row.hired .crew-row-name { color: var(--green); }
+    .hire-row:not(.hired) .crew-row-name { color: #8fdca3; }
+    .hire-done { font-size: calc(var(--u) * 10); padding: calc(var(--u) * 0.5) calc(var(--u) * 6); margin-left: auto; }
+    .hire-done[disabled] { opacity: 0.35; cursor: default; }
+
     .crew-card { display: grid; gap: calc(var(--u) * 3); align-content: start; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
     .crew-card.dead { opacity: 0.6; }
     .crew-card-top { display: flex; gap: calc(var(--u) * 6); align-items: flex-start; }

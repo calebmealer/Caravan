@@ -25,16 +25,49 @@
 //   - Each person's Endurance makes them less likely to fall sick.
 //
 // The pictures: each person's walking figure and portrait are in
-// assets/img/crew.png and portraits.png, in this same order.
+// assets/img/crew_hd.png and portraits_hd.png, in this same order (drawn by
+// tools/make_caravan_art.py and tools/make_hud_art.py).
+//
+// THE ROSTER: the first person is always you. At Shady Sands you hire
+// hireCount of the others. Each can have:
+//   radResist  0 to 1: how much of any radiation they shrug off (ghouls)
+//   epilogue   what became of them, shown at New Vegas if they made it
+//   epilogueDead  shown if they died on the road
+//   epilogueIf    more lines added when the journey remembers something
+//                 (a memory set in events.txt with "sets:")
+// Their own backstory events are in events.txt, marked "crew: Name".
 
-export const members = [
+export const roster = [
     //                                                                     S  P  E  C  I  A  L
     { name: "Marlow", description: "That's you. Caravan master, and the one who gets blamed.", special: [5, 5, 5, 8, 6, 5, 6] },
-    { name: "Juno", description: "Scout. Spots trouble a mile off, then heads right for it.", special: [4, 9, 5, 3, 5, 8, 6] },
-    { name: "Big Tom", description: "Brahmin driver. Talks to the brahmin more than to people.", special: [9, 4, 9, 4, 3, 4, 7] },
-    { name: "Doc Ines", description: "Medic. Trained by the Followers of the Apocalypse.", special: [3, 6, 5, 6, 9, 5, 6] },
-    { name: "Rook", description: "Gunhand. Ex-NCR trooper who won't say why he left.", special: [7, 7, 7, 3, 4, 7, 5] },
+    { name: "Juno", description: "Scout. Spots trouble a mile off, then heads right for it.", special: [4, 9, 5, 3, 5, 8, 6],
+      role: "Scout" },
+    { name: "Big Tom", description: "Brahmin driver. Talks to the brahmin more than to people.", special: [9, 4, 9, 4, 3, 4, 7],
+      role: "Driver" },
+    { name: "Doc Ines", description: "Medic. Trained by the Followers of the Apocalypse.", special: [3, 6, 5, 6, 9, 5, 6],
+      role: "Medic" },
+    { name: "Rook", description: "Gunhand. Ex-NCR trooper who won't say why he left.", special: [7, 7, 7, 3, 4, 7, 5],
+      role: "Gunhand" },
+    { name: "Fenn", description: "Ghoul prospector out of Necropolis. Remembers the bombs, and what gas cost before them.",
+      special: [5, 6, 6, 5, 6, 4, 8], role: "Prospector", radResist: 0.5, perk: "Ghoul: shrugs off half of any radiation." },
+    { name: "Kasi", description: "Walked out on the Great Khans. Can cook anything, and has.", special: [6, 5, 6, 5, 7, 6, 5],
+      role: "Cook" },
+    { name: "Dutch", description: "Walked out of the NCR prison when the Powder Gangers took it. Knows dynamite. Says he's reformed.",
+      special: [8, 5, 7, 4, 5, 5, 6], role: "Blaster" },
+    { name: "Colm", description: "Brotherhood of Steel initiate who washed out at the Glow. Reads anything with words on it.",
+      special: [4, 6, 4, 5, 9, 5, 7], role: "Scribe" },
 ];
+
+// How many hired hands you pick at the start, and who comes along if nobody picks
+// (a journey started some other way, or a save from before there was a choice)
+export const hireCount = 4;
+export const defaultCrew = ["Marlow", "Juno", "Big Tom", "Doc Ines", "Rook"];
+
+// Hiring, at Shady Sands
+export const hireHeading = "Hire Your Crew";
+export const hirePrompt = "Pick {n} hands for the road.";
+export const hirePicked = "{n} of {total} hired";
+export const hireDone = "Set out with this crew";
 
 export const specialNames = ["Strength", "Perception", "Endurance", "Charisma", "Intelligence", "Agility", "Luck"];
 export const specialLetters = ["S", "P", "E", "C", "I", "A", "L"];

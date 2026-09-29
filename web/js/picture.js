@@ -6,6 +6,7 @@
 import { pictures } from '../data/pictures.js';
 import { images, drawFrameHD } from './assets.js';
 import { lightAt, rgba } from './lighting.js';
+import * as crew from './crew.js';
 import { LANDMARK_HD } from './scene.js';
 import { trimmed } from './pipview.js';
 
@@ -54,6 +55,10 @@ const CAST = {
 };
 
 export const castNames = Object.keys(CAST);
+
+// Pictures name the crew by the original five; each stands for the hand in that place
+// in the crew (marlow is always you)
+const CREW_PLACES = { marlow: 0, juno: 1, tom: 2, ines: 3, rook: 4 };
 export const effectNames = ['dust', 'radstorm', 'heat', 'rain', 'puddles', 'glow', 'tracks', 'tilt', 'saucer', 'pond', 'crates', 'smoke', 'stealth', 'lightning'];
 
 // The effects each kind of trail weather adds to a picture, when the event happens that day
@@ -82,8 +87,10 @@ function drawActor(context, actor, lights = false) {
     const cast = CAST[actor.who];
     if (!cast || (lights && !cast[5])) return;
 
-    const [art, width, height, first, poses] = cast;
+    const [art, width, height, castFirst, poses] = cast;
     const sheet = lights ? cast[5] : art;
+    // The crew in a picture are whoever is in that place in this journey's crew
+    const first = actor.who in CREW_PLACES ? crew.members[CREW_PLACES[actor.who]].art * 11 : castFirst;
     const frame = first + (poses[actor.pose] ?? 0);
     const w = width / 2;
     const h = height / 2;

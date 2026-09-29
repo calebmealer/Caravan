@@ -4,6 +4,7 @@
 import { drawFrame, images } from './assets.js';
 import { LANDMARK_HD } from './scene.js';
 import { landmarks } from '../data/trail.js';
+import * as crew from './crew.js';
 
 // New Vegas has no landmark picture of its own; the Strip skyline stands in
 const PICTURES = { ...Object.fromEntries(Object.entries(LANDMARK_HD).map(([art, hd]) => [art, hd.name])), 7: 'vegas_skyline' };
@@ -53,8 +54,9 @@ export function drawPlace(canvas, art, ramp = 'green') {
 // The caravan itself: the wagon, the brahmin pulling it, and three of the crew walking
 // beside it, drawn from the game's sprites
 export function drawCaravan(canvas, ramp = 'green') {
-    const parts = [['crew_hd', 32, 64, 0, 0, 16], ['crew_hd', 32, 64, 11, 26, 16], ['wagon_hd', 144, 80, 0, 48, 0],
-        ['brahmin_hd', 80, 64, 0, 176, 16], ['brahmin_hd', 80, 64, 8, 232, 16], ['crew_hd', 32, 64, 44, 300, 16]];
+    const walker = (place) => crew.members[place].art * 11;
+    const parts = [['crew_hd', 32, 64, walker(0), 0, 16], ['crew_hd', 32, 64, walker(1), 26, 16], ['wagon_hd', 144, 80, 0, 48, 0],
+        ['brahmin_hd', 80, 64, 0, 176, 16], ['brahmin_hd', 80, 64, 8, 232, 16], ['crew_hd', 32, 64, walker(4), 300, 16]];
     if (parts.some(([name]) => !images[name]?.complete)) return drawPip(canvas, null, ramp);
 
     const source = document.createElement('canvas');

@@ -5,8 +5,27 @@ import * as crewData from '../data/crew.js';
 import * as text from '../data/text.js';
 import { clamp, rand, roll, withName } from './util.js';
 
-export const members = crewData.members;
-export const count = members.length;
+// The crew on this journey: you, then the hands you hired. It's filled from the roster by
+// setCrew() at the start of a journey or when one is loaded, and keeps the same order as
+// state.crew. Each member's `art` is their place in the roster, which is where their
+// sprites and portraits are.
+export const members = [];
+export const count = 1 + crewData.hireCount;
+export const rosterSize = crewData.roster.length;
+
+export function setCrew(names) {
+    const picked = names.map((name) => crewData.roster.findIndex((person) => person.name === name));
+    const valid = picked.length === count && picked.every((index) => index >= 0) && picked[0] === 0;
+    const indexes = valid ? picked : crewData.defaultCrew.map((name) => crewData.roster.findIndex((person) => person.name === name));
+    members.length = 0;
+    for (const index of indexes) members.push({ ...crewData.roster[index], art: index });
+    return members.map((member) => member.name);
+}
+
+setCrew(crewData.defaultCrew);
+
+// Which portrait to show for someone in the crew (greyed out once they've died)
+export const portraitFrame = (state, index) => members[index].art + (state.crew[index].alive ? 0 : rosterSize);
 
 export const STRENGTH = 0;
 export const PERCEPTION = 1;
@@ -105,10 +124,12 @@ export function changeHealth(member, amount, cause) {
     }
 }
 
-export function addRads(member, amount) {
+// `index` is their place in the crew, for anyone who takes less radiation (a ghoul)
+export function addRads(member, amount, index = -1) {
     if (!member.alive) return;
 
-    member.rads = Math.max(member.rads + amount, 0);
+    const resist = amount > 0 && index >= 0 ? members[index].radResist || 0 : 0;
+    member.rads = Math.max(member.rads + Math.round(amount * (1 - resist)), 0);
 
     if (member.rads >= rules.radsFatal) {
         changeHealth(member, -member.health, 'radiation');

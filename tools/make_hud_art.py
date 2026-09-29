@@ -40,6 +40,7 @@ SKIN = {
     'tan': ((220, 168, 120), (186, 132, 94), (138, 92, 68)),
     'brown': ((176, 118, 80), (140, 90, 60), (98, 62, 46)),
     'dark': ((132, 86, 60), (104, 66, 48), (72, 46, 36)),
+    'ghoul': ((188, 158, 112), (156, 124, 88), (112, 86, 66)),
 }
 
 # One look per crew member, in crew.js order
@@ -60,6 +61,18 @@ LOOKS = [
     # Rook: ex-NCR trooper, steel helmet, blue uniform, a scar
     dict(skin='tan', hair=(60, 44, 36), headwear='helmet', hat=(110, 114, 104), hat_band=(78, 82, 76),
          coat=(74, 98, 140), coat_dark=(52, 70, 104), collar=(90, 116, 156), beard='stubble', scar=True, scarf=None),
+    # Fenn: ghoul prospector, peeling skin, no hair to speak of, an old duster
+    dict(skin='ghoul', hair=(96, 78, 60), headwear='ghoul', hat=None, hat_band=None,
+         coat=(132, 116, 82), coat_dark=(96, 84, 60), collar=(112, 98, 70), beard=None, scarf=None),
+    # Kasi: ex-Great Khan, black mohawk, black leather
+    dict(skin='brown', hair=(34, 28, 28), headwear='mohawk', hat=None, hat_band=None,
+         coat=(64, 56, 58), coat_dark=(42, 36, 40), collar=(84, 74, 76), beard=None, scarf=None, earrings=True),
+    # Dutch: escaped convict, brown cap, prison denim, a beard
+    dict(skin='dark', hair=(40, 30, 28), headwear='cap', hat=(126, 98, 64), hat_band=(96, 74, 48),
+         coat=(78, 104, 144), coat_dark=(54, 74, 108), collar=(92, 118, 156), beard='full', scarf=None),
+    # Colm: Brotherhood scribe washout, sandy receding hair, glasses, the red scribe's robe
+    dict(skin='light', hair=(176, 128, 74), headwear='receding', hat=None, hat_band=None,
+         coat=(156, 58, 48), coat_dark=(112, 40, 34), collar=(128, 48, 42), beard=None, scarf=None, glasses=True),
 ]
 
 # ---- HD portraits ------------------------------------------------------------------
@@ -225,6 +238,53 @@ def paint_portrait_hd(look):
                                   (9, 17)], fill=255), hat)
         for x in range(8, 49):
             put(x, 17 if 9 < x < 47 else 16, hat[3])
+    elif hw == 'ghoul':
+        # Mottled, peeling skin: raw red patches with darker edges all over the head and neck
+        import random as _random
+        rng = _random.Random(5)
+        for _ in range(26):
+            cx, cy = rng.randint(19, 38), rng.randint(8, 40)
+            size = rng.choice((1, 1, 2, 2, 3))
+            for dy in range(-size, size + 1):
+                for dx in range(-size, size + 1):
+                    if dx * dx + dy * dy <= size * size and skin_at(cx + dx, cy + dy):
+                        edge = dx * dx + dy * dy > (size - 1) ** 2
+                        put(cx + dx, cy + dy, (116, 70, 58) if edge else (184, 108, 88))
+        # Sunken eyes with a pale glint, the nose mostly gone, a lipless mouth with teeth
+        for x in range(25, 30):
+            put(x, 21, (64, 40, 34)), put(x, 22, (86, 56, 46))
+        for x in range(32, 36):
+            put(x, 21, (64, 40, 34)), put(x, 22, (86, 56, 46))
+        put(27, 21, (226, 214, 168)), put(34, 21, (226, 214, 168))
+        put(36, 26, (50, 30, 26)), put(37, 27, (50, 30, 26)), put(36, 27, (50, 30, 26))
+        for x in range(29, 37):
+            put(x, 31, (54, 32, 28))
+        for x in (30, 32, 34):
+            put(x, 31, (224, 210, 170))
+        for x, y in ((22, 9), (21, 10), (28, 7), (29, 7), (33, 8)):
+            put(x, y, hair[2])
+    elif hw == 'mohawk':
+        part(lambda d: d.polygon([(23, 10), (25, 1), (30, 0), (35, 3), (37, 9), (33, 9), (28, 5), (25, 10)], fill=255), hair)
+        for x, y in ((26, 3), (29, 1), (32, 2)):
+            put(x, y, hair[0])
+        for y in range(10, 17):                                                                  # shaved sides
+            for x in range(19, 24):
+                if skin_at(x, y) and (x + y) % 2:
+                    dim(x, y, 0.88)
+    elif hw == 'cap':
+        cap = pal4(look['hat'])
+        part(lambda d: d.chord((17, 5, 39, 25), 180, 360, fill=255), cap)
+        part(lambda d: d.polygon([(34, 13), (47, 14), (46, 17), (34, 16)], fill=255), pal4(look['hat_band']))
+        for y in range(16, 19):
+            for x in range(26, 40):
+                if skin_at(x, y):
+                    dim(x, y, 0.74)
+        put(27, 6, cap[0]), put(28, 6, cap[0])
+    elif hw == 'receding':
+        part(lambda d: (d.chord((17, 7, 30, 24), 180, 300, fill=255),
+                        d.polygon([(17, 16), (21, 13), (22, 22), (18, 25)], fill=255)), hair)
+        for x in range(23, 30):
+            put(x, 9 if x < 27 else 8, hair[0])
     elif hw == 'helmet':
         helmet = pal4(look['hat'])
         part(lambda d: d.chord((15, 2, 41, 30), 180, 360, fill=255), helmet)
@@ -247,6 +307,14 @@ def paint_portrait_hd(look):
         part(lambda d: d.polygon([(19, 40), (23, 37), (34, 37), (38, 40), (35, 46), (21, 46)], fill=255), scarf)
         part(lambda d: d.polygon([(22, 44), (15, 54), (19, 56), (26, 46)], fill=255), scarf)
         put(19, 29, (220, 190, 110))                                                 # earring
+    if look.get('earrings'):
+        put(19, 28, (220, 190, 110)), put(19, 29, (220, 190, 110)), put(18, 25, (220, 190, 110))
+    if look.get('glasses'):
+        rim = (70, 60, 52)
+        for x, y in ((24, 20), (25, 19), (26, 19), (27, 19), (28, 19), (29, 20), (29, 22), (28, 23), (25, 23), (24, 22),
+                     (30, 20), (31, 20), (32, 19), (33, 19), (34, 19), (35, 20), (35, 22), (34, 23), (32, 23), (32, 22)):
+            put(x, y, rim)
+        put(26, 20, (200, 220, 220)), put(33, 20, (200, 220, 220))
     if look.get('stethoscope'):
         # Round glasses and a stethoscope
         rim = (182, 166, 120)

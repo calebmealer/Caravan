@@ -148,6 +148,22 @@ CREW = [
     dict(skin=(206, 154, 110), hair=(60, 44, 36), head='helmet', hat=(108, 112, 100),
          top=(78, 102, 144), pants=(120, 108, 84), boots=(60, 46, 36), coat=None,
          pack=(118, 110, 80), slung=True, helmet_goggles=True, tags=True, carry='swing'),
+    # Fenn: ghoul prospector, peeling skin, an old duster, a pack of tools
+    dict(skin=(176, 146, 104), hair=(96, 78, 60), head='ghoul', hat=None,
+         top=(118, 110, 84), pants=(92, 80, 64), boots=(62, 50, 40), coat=(132, 116, 82),
+         pack=(104, 92, 70), holster=True, carry='swing'),
+    # Kasi: ex-Great Khan, black mohawk, black leather vest over denim, a bandolier
+    dict(skin=(196, 140, 100), hair=(34, 28, 28), head='mohawk', hat=None,
+         top=(64, 56, 58), pants=(72, 88, 118), boots=(48, 38, 34), coat=None,
+         pack=None, vest=(40, 36, 38), gear=('bandolier',), carry='swing'),
+    # Dutch: escaped convict, big, brown cap, prison denim with the number still on it
+    dict(skin=(150, 100, 70), hair=(40, 30, 28), head='cap', hat=(126, 98, 64),
+         top=(78, 104, 144), pants=(62, 82, 118), boots=(56, 44, 38), coat=None,
+         pack=(118, 110, 80), big=True, gear=('number',), rolled=True, carry='swing'),
+    # Colm: Brotherhood scribe washout, the red scribe's robe with the hood down, glasses
+    dict(skin=(228, 184, 146), hair=(176, 128, 74), head='bald', hat=None,
+         top=(128, 48, 42), pants=(96, 70, 60), boots=(64, 48, 40), coat=(156, 58, 48),
+         pack=(110, 96, 72), glasses=True, collar=True, carry='swing'),
 ]
 
 CREW_W, CREW_H = 32, 64
@@ -512,7 +528,8 @@ def draw_person(image, ox, oy, look, pose, phase=0.0):
     elif head == 'hood':
         part(lambda d: (d.pieslice((hx - 6, hy - 7, hx + 5, hy + 4), 150, 390, fill=255),
                         d.rectangle((hx - 6, hy - 2, hx - 3, hy + 6), fill=255)), hair)
-        part(lambda d: d.rectangle((hx, hy + 2, hx + 4, hy + 4), fill=255), hair, light='right')            # a wrap over the mouth
+        if not look.get('open_hood'):
+            part(lambda d: d.rectangle((hx, hy + 2, hx + 4, hy + 4), fill=255), hair, light='right')        # a wrap over the mouth
     elif head == 'bandana':
         part(lambda d: d.pieslice((hx - 5, hy - 6, hx + 4, hy + 2), 180, 360, fill=255), hair)
         part(lambda d: d.polygon([(hx - 1, hy + 1), (hx + 5, hy + 1), (hx + 4, hy + 4), (hx + 1, hy + 6)], fill=255),

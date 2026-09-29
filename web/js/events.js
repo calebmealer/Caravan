@@ -514,7 +514,7 @@ export function applyEffects(state, effects, victim) {
             if (victimMember.health !== before) lines.push(`${victimName}: ${text.effectNames.hurt} ${signed(victimMember.health - before)}`);
         } else if (stat === 'rads') {
             const before = state.crew.reduce((sum, member) => sum + (member.rads || 0), 0);
-            state.crew.forEach((member) => crew.addRads(member, value));
+            state.crew.forEach((member, index) => crew.addRads(member, value, index));
             const after = state.crew.reduce((sum, member) => sum + (member.rads || 0), 0);
 
             if (after !== before) lines.push(`${text.effectNames.rads} ${signed(value)}`);
@@ -644,7 +644,7 @@ export async function runEvent(ui, sound, state, index, fight) {
 
     // Whoever the outcome is about, if it names them
     const name = crew.members[victim].name;
-    const who = body.includes(name) ? { frame: state.crew[victim].alive ? victim : victim + crew.count, name } : null;
+    const who = body.includes(name) ? { frame: crew.portraitFrame(state, victim), name } : null;
     await ui.pages(event.title, body, lines, picture, who);
 
     if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
