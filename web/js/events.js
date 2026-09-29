@@ -672,7 +672,7 @@ export async function runEvent(ui, sound, state, index, fight) {
 
     // Whoever the outcome is about, if it names them
     const name = crew.members[victim].name;
-    const who = body.includes(name) ? { frame: crew.portraitFrame(state, victim), name } : null;
+    const who = event.crew || body.includes(name) ? { frame: crew.portraitFrame(state, victim), name } : null;
     await ui.pages(event.title, body, lines, picture, who);
 
     if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
