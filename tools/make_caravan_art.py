@@ -1580,6 +1580,14 @@ ENEMIES = [
     dict(skin=(172, 150, 104), hair=(96, 78, 60), head='ghoul', hat=None, top=(88, 80, 70),
          pants=(72, 66, 58), boots=(62, 54, 46), coat=None, pack=None, carry='swing', weapon=None,
          gear=('tatters',)),
+    # Great Khan: black leather and denim, long black hair, a pistol
+    dict(skin=(196, 140, 100), hair=(30, 26, 26), head='ponytail', hat=None, top=(58, 52, 54),
+         pants=(72, 88, 118), boots=(46, 36, 32), coat=None, pack=None, vest=(40, 36, 38), carry='swing',
+         weapon='pistol', gear=('bandolier',)),
+    # Legionary: red cloth over leather, a red bandana, a rifle
+    dict(skin=(214, 164, 120), hair=(70, 52, 40), head='bandana', bandana=(160, 42, 36), hat=None, top=(120, 88, 60),
+         pants=(96, 70, 50), boots=(70, 52, 40), coat=None, pack=None, carry='swing', weapon='rifle',
+         gear=('redcloth', 'pauldron')),
 ]
 
 

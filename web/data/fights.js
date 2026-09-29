@@ -15,7 +15,8 @@
  *
  * ENEMIES are the kinds of attacker.
  *   art:     which picture (people: raider 0, viper 1, jackal 2, fiend 3,
- *            powder ganger 4, super mutant 5, feral ghoul 6; creatures:
+ *            powder ganger 4, super mutant 5, feral ghoul 6, Great Khan 7,
+ *            Legionary 8; creatures:
  *            gecko 0, mole rat 1, bighorner 2, radscorpion 3, cazador 4)
  *   sheet:   'enemies' for people and mutants, 'creatures' for animals
  *   moves:   'cover' pops up from behind rocks to shoot;
@@ -77,6 +78,20 @@ export const groups = {
         won: { text: 'The ferals lie still. Nobody wants to look too closely.', effects: {} },
         lost: { text: 'You get the wagon moving and outrun them, barely.', effects: { food: -15, rads: 30 } },
     },
+    khans: {
+        title: 'Great Khans',
+        attackers: ['khan', 'khan', 'khan', 'khan', 'khan'],
+        atOnce: 2,
+        won: { text: 'The Khans ride off cursing, leaving a saddlebag of chems and caps behind.', effects: { caps: 30, stimpaks: 1 } },
+        lost: { text: 'The Khans ride circles around the wagon and help themselves.', effects: { caps: -50, food: -20, ammo: -10 } },
+    },
+    legion: {
+        title: "Caesar's Legion",
+        attackers: ['legionary', 'legionary', 'legionary', 'legionary'],
+        atOnce: 2,
+        won: { text: 'The last legionary falls without a sound. His machete is still better steel than yours.', effects: { ammo: 15, parts: 1 } },
+        lost: { text: 'The Legion drives you off the road. You leave a brahmin behind and don\'t look back.', effects: { brahmin: -1, food: -20 } },
+    },
     radscorpions: {
         title: 'Radscorpions',
         attackers: ['radscorpion', 'radscorpion', 'radscorpion'],
@@ -101,6 +116,8 @@ export const enemies = {
     powderGanger: { art: 4, sheet: 'enemies', moves: 'cover', hits: 1, aim: 2.6, damage: 12, wagon: 4 },
     superMutant: { art: 5, sheet: 'enemies', moves: 'cover', hits: 4, aim: 2.4, damage: 18 },
     ghoul: { art: 6, sheet: 'enemies', moves: 'charge', hits: 1, speed: 42, damage: 8 },
+    khan: { art: 7, sheet: 'enemies', moves: 'cover', hits: 1, aim: 2.0, damage: 11 },
+    legionary: { art: 8, sheet: 'enemies', moves: 'cover', hits: 2, aim: 1.9, damage: 12 },
     radscorpion: { art: 3, sheet: 'creatures', moves: 'charge', hits: 3, speed: 24, damage: 14 },
     cazador: { art: 4, sheet: 'creatures', moves: 'fly', hits: 1, speed: 55, damage: 12 },
 };

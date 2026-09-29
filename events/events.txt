@@ -1547,7 +1547,7 @@ effects: food +20, caps +40
 30% A pair of Legion recruits catch you at it. "Looters," one says, almost
 pleased. "We crucify looters."
 effects: hurt -15
-fight: raiders
+fight: legion
 
 > Look for survivors
 needs: perception 7
@@ -2213,7 +2213,7 @@ sets: kasi_free
 needs: ammo 10
 100% Kasi picks up a rifle before anyone hands her one. "Your move, Jessup."
 sets: kasi_free
-fight: raiders
+fight: khans
 
 > Let Kasi talk
 60% Kasi walks up to Jessup and says something in the Khans' own words. He
@@ -2222,7 +2222,7 @@ this diner," he calls back.
 sets: kasi_free
 40% Whatever Kasi says, Jessup doesn't like it. He reaches for his gun.
 sets: kasi_free
-fight: raiders
+fight: khans
 
 
 # ---- Dutch: inmate 4471 --------------------------------------------------
