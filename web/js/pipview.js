@@ -128,8 +128,8 @@ function drawPip(canvas, image, ramp, smooth = true, faded = false) {
             if (data[at + 3] > 96) {
                 const light = (0.3 * data[at] + 0.59 * data[at + 1] + 0.11 * data[at + 2]) / 255;
                 const step = edge[y * width + x] ? 4 : Math.min(1 + Math.floor(Math.pow(light, 0.8) * 4.2), 4);
-                // Faded: two steps dimmer, and every other pixel dropped out, like a worn photo
-                color = faded ? ((x + y) % 2 && !edge[y * width + x] ? null : colors[Math.max(step - 2, 1)]) : colors[step];
+                // Faded: a step dimmer, the darkest parts dropped out every other pixel, like a worn photo
+                color = faded ? ((x + y) % 2 && step < 3 && !edge[y * width + x] ? null : colors[Math.max(step - 1, 1)]) : colors[step];
             } else if (y === ground || y === ground + 1) {
                 color = colors[3];                                 // the horizon
             } else if (y > ground && (x + y * 3) % 9 === 0 && (y - ground) % 3 === 0) {

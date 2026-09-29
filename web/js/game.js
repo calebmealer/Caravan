@@ -500,9 +500,10 @@ async function town(state, index, starting) {
 // ---- The trail ---------------------------------------------------------------------------
 
 async function announceDeaths(state) {
-    for (const page of crew.takeDeaths(state)) {
+    // Each loss on its own page, with their face (as they were) faded beside a grave marker
+    for (const { index, text: page } of crew.takeDeaths(state)) {
         audio.play('toll');
-        await ui.pages(crewData.deathHeading, page, [], { item: GRAVE_PICTURE });
+        await ui.pages(crewData.deathHeading, page, [], { person: crew.members[index].art, dead: true });
     }
 }
 
@@ -1048,7 +1049,7 @@ async function epilogues(state) {
         const somewhere = alive && person.epiloguePlace && (!person.epiloguePlaceIf || state.memories[person.epiloguePlaceIf]);
         const place = somewhere ? landmarks.find((stop) => stop.name === person.epiloguePlace) : null;
         const frame = crew.portraitFrame(state, index);
-        const picture = place ? { place: place.art } : { person: frame, dead: !alive };
+        const picture = place ? { place: place.art } : { person: person.art, dead: !alive };
         await ui.pages(person.name, withName(words, person.name), [], picture, place ? { frame, name: person.name } : null);
     }
 }

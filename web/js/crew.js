@@ -236,7 +236,7 @@ export function dailyHealth(state, resting, starving, parched) {
     return { message, icon };
 }
 
-// The pages announcing deaths since the last call (your own is left to the ending)
+// The pages announcing deaths since the last call, as { index, text } (your own is left to the ending)
 export function takeDeaths(state) {
     const pages = [];
 
@@ -248,8 +248,11 @@ export function takeDeaths(state) {
         if (index === 0) return;
 
         const name = members[index].name;
-        pages.push(withName(crewData.deaths[member.cause] || crewData.deaths.exhaustion, name) + '\n\n' +
-            withName(crewData.burials[rand(crewData.burials.length)], name));
+        pages.push({
+            index,
+            text: withName(crewData.deaths[member.cause] || crewData.deaths.exhaustion, name) + '\n\n' +
+                withName(crewData.burials[rand(crewData.burials.length)], name),
+        });
     });
 
     return pages;
