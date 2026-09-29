@@ -13,6 +13,7 @@
  *   view:     how far along the scenery to look (any number); changes what's behind
  *   effects:  any of dust, radstorm, heat, rain, puddles, glow, tracks, tilt, saucer,
  *             pond, crates, smoke, stealth, lightning
+ *   smokeX, smokeY: with smoke, where the plume rises from (it drifts off to the right)
  *   weather:  false to keep the day's weather out of this picture. Otherwise, an
  *             event on a rainy (or dusty, radstorm, or heat wave) day shows that
  *             weather too, unless the picture already has weather of its own
@@ -141,6 +142,17 @@ export const pictures = {
             { who: 'trooper', pose: 'stand', x: 152, y: 52, flip: true },
         ],
     },
+    nipton: {
+        time: 64,
+        effects: ['smoke'],
+        smokeX: 94,
+        smokeY: 34,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 70 },
+            { who: 'vulpes', pose: 'stand', x: 132, flip: true },
+            { who: 'legionary', pose: 'stand', x: 164, y: 52, flip: true },
+        ],
+    },
     legion: {
         time: 72,
         actors: [
@@ -169,7 +181,8 @@ export const pictures = {
     wreck: {
         time: 55,
         effects: ['smoke', 'crates'],
-        smokeX: 86,
+        smokeX: 144,
+        smokeY: 46,
         actors: [
             { who: 'car', x: 150, y: 54 },
             { who: 'rock', x: 40, y: 54 },

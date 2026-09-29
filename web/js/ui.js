@@ -125,7 +125,7 @@ function showPicture(element, picture) {
     if (picture.place !== undefined) drawPlace(canvas, picture.place);
     else if (picture.item !== undefined) drawItem(canvas, picture.item);
     else if (picture.caravan) drawCaravan(canvas);
-    else if (picture.person !== undefined) drawPortrait(canvas, picture.person);
+    else if (picture.person !== undefined) drawPortrait(canvas, picture.person, 'green', picture.dead);
     else drawPicture(canvas, picture.name, picture.region, picture.weather, picture.landmark, picture.subject);
 }
 

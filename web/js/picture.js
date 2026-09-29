@@ -436,11 +436,22 @@ export function drawPicture(canvas, name, region, weather = null, landmark = nul
     }
 
     if (effects.has('smoke')) {
-        for (let i = 0; i < 8; ++i) {
-            context.fillStyle = `rgba(120, 116, 120, ${0.35 - i * 0.035})`;
-            context.beginPath();
-            context.arc((spec.smokeX ?? 100) + i * 2, 40 - i * 5, 2 + i, 0, Math.PI * 2);
-            context.fill();
+        // A plume: dark and tight where it rises, paler and wider as it drifts off with the wind.
+        // Each step is a few overlapping puffs, so it billows instead of stacking up in circles.
+        const baseX = spec.smokeX ?? 100;
+        const baseY = spec.smokeY ?? 42;
+        for (let i = 0; i < 14; ++i) {
+            const t = i / 13;
+            const x = baseX + t * t * 26 + Math.sin(i * 1.3) * 1.5;
+            const y = baseY - t * (baseY - 2);
+            const radius = 2 + t * 7;
+            const shade = Math.round(58 + t * 70);
+            context.fillStyle = `rgba(${shade}, ${shade - 4}, ${shade - 2}, ${0.5 - t * 0.32})`;
+            for (const [dx, dy] of [[0, 0], [radius * 0.6, radius * 0.3], [-radius * 0.5, radius * 0.4]]) {
+                context.beginPath();
+                context.arc(Math.round(x + dx), Math.round(y + dy), radius * (dx ? 0.7 : 1), 0, Math.PI * 2);
+                context.fill();
+            }
         }
     }
 

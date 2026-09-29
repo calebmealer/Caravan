@@ -69,8 +69,9 @@ export function drawCaravan(canvas, ramp = 'green') {
     drawPip(canvas, source, ramp);
 }
 
-// Someone's portrait (a frame of portraits_hd.png), in the screen's color, for the ending
-export function drawPortrait(canvas, frame, ramp = 'green') {
+// Someone's portrait (a frame of portraits_hd.png), in the screen's color, for the ending.
+// Someone who died on the trail is drawn faded, like an old photo, with a grave marker beside them.
+export function drawPortrait(canvas, frame, ramp = 'green', dead = false) {
     const image = images.portraits_hd;
     if (!image?.complete) return drawPip(canvas, null, ramp);
 
@@ -78,12 +79,18 @@ export function drawPortrait(canvas, frame, ramp = 'green') {
     source.width = 56;
     source.height = 56;
     source.getContext('2d').drawImage(image, 0, frame * 56, 56, 56, 0, 0, 56, 56);
-    drawPip(canvas, source, ramp, false);
+    drawPip(canvas, source, ramp, false, dead);
+
+    if (dead && images.pip_items?.complete) {
+        const context = canvas.getContext('2d');
+        context.imageSmoothingEnabled = false;
+        drawFrame(context, 'pip_items', 64, 64, 13, canvas.width - 70, Math.round(canvas.height * 0.84) - 58);
+    }
 }
 
 // Draws a picture (an image or canvas, trimmed to what's drawn in it) as big as fits,
 // standing on the ground line, then turns everything into the screen's color
-function drawPip(canvas, image, ramp, smooth = true) {
+function drawPip(canvas, image, ramp, smooth = true, faded = false) {
     const context = canvas.getContext('2d');
     const { width, height } = canvas;
     const colors = RAMPS[ramp];
@@ -121,7 +128,8 @@ function drawPip(canvas, image, ramp, smooth = true) {
             if (data[at + 3] > 96) {
                 const light = (0.3 * data[at] + 0.59 * data[at + 1] + 0.11 * data[at + 2]) / 255;
                 const step = edge[y * width + x] ? 4 : Math.min(1 + Math.floor(Math.pow(light, 0.8) * 4.2), 4);
-                color = colors[step];
+                // Faded: two steps dimmer, and every other pixel dropped out, like a worn photo
+                color = faded ? ((x + y) % 2 && !edge[y * width + x] ? null : colors[Math.max(step - 2, 1)]) : colors[step];
             } else if (y === ground || y === ground + 1) {
                 color = colors[3];                                 // the horizon
             } else if (y > ground && (x + y * 3) % 9 === 0 && (y - ground) % 3 === 0) {

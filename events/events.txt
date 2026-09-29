@@ -1526,7 +1526,7 @@ effects: health +5
 
 === The Ruins of Nipton
 explore: Nipton
-picture: legion
+picture: nipton
 
 The town hall is a black shell, still smoking. On its steps, a man in a
 dog-pelt hood is waiting for you as if he knew you'd stop. Legion.
