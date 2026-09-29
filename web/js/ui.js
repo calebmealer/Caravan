@@ -3,6 +3,7 @@
 
 import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
+import * as text from '../data/text.js';
 import { drawPicture } from './picture.js';
 import { drawFrame } from './assets.js';
 import { drawCaravan, drawItem, drawPlace, drawPortrait } from './pipview.js';
@@ -134,7 +135,11 @@ function showPicture(element, picture) {
 // With `who` ({ frame, name }), that crew member's portrait sits in the corner of the text,
 // the way a Pip-Boy message shows who it's about.
 export function pages(title, body, lines = [], picture = null, who = null) {
-    const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
+    const iconic = lines.some((line) => lineIcon(line) !== null);
+    const summary = lines.length ? `<ul class="summary${iconic ? ' iconic' : ''}">${lines.map((line) => {
+        const icon = lineIcon(line);
+        return `<li${icon === null ? '' : ' class="has-icon"'}>${icon === null ? '' : optionIcon(icon)}${escapeHtml(line)}</li>`;
+    }).join('')}</ul>` : '';
     const portrait = who ? `<figure class="who"><canvas width="56" height="56" data-portrait="${who.frame}"></canvas>` +
         `<figcaption>${escapeHtml(who.name)}</figcaption></figure>` : '';
     const placed = picture && (picture.place !== undefined || picture.item !== undefined || picture.caravan || picture.person !== undefined);
@@ -147,6 +152,7 @@ export function pages(title, body, lines = [], picture = null, who = null) {
 
     return screen(html, (element, done) => {
         showPicture(element, picture);
+        drawOptionIcons(element);
         const face = element.querySelector('[data-portrait]');
         if (face) drawFrame(face.getContext('2d'), 'portraits_hd', 56, 56, Number(face.dataset.portrait), 0, 0);
         element.querySelector('.continue').addEventListener('click', () => {
@@ -154,6 +160,19 @@ export function pages(title, body, lines = [], picture = null, who = null) {
             done();
         });
     });
+}
+
+// The Pip-Boy icon for a line under an event, going by what it's about: "Food +30",
+// "Juno: Health −10" and so on (frames of pip_items.png). null for anything else.
+const LINE_ICONS = [['food', 1], ['water', 2], ['parts', 3], ['ammo', 4], ['stimpaks', 5], ['radaway', 6], ['rads', 6],
+    ['brahmin', 0], ['wagon', 17], ['miles', 18], ['caps', 12], ['health', 19]];
+
+function lineIcon(line) {
+    for (const [effect, frame] of LINE_ICONS) {
+        if (line.startsWith(text.effectNames[effect] + ' ')) return frame;
+    }
+    if (line === text.msgWagonFixed) return 3;
+    return line.includes(': ') ? 19 : null;          // something that happened to one of the crew
 }
 
 // A small Pip-Boy picture beside an option (a frame of pip_items.png), like the icons
