@@ -13,6 +13,9 @@
  *             Put \n where you want a line break, \n\n between paragraphs.
  *   art       which landmark picture shows on the horizon as you approach
  *             (the order of the pictures in assets/img/landmarks.png)
+ *   greeters  optional: who's standing by the road when the caravan pulls in,
+ *             from: trooper, mp, khan, legionary, vulpes, paladin, follower,
+ *             prospector, caravaneer, wanderer, dog (drawn in extras_hd.png)
  *
  * Towns also have:
  *   supplies  supply prices in percent: 100 is normal, 130 is 30% dearer
@@ -25,6 +28,7 @@
 export const landmarks = [
     {
         name: "Shady Sands",
+        greeters: ['trooper', 'caravaneer'],
         mile: 0,
         town: true,
         art: 0,
@@ -34,6 +38,7 @@ export const landmarks = [
     },
     {
         name: "Junktown",
+        greeters: ['caravaneer', 'dog'],
         mile: 45,
         town: true,
         art: 10,
@@ -43,6 +48,7 @@ export const landmarks = [
     },
     {
         name: "Necropolis",
+        greeters: ['prospector'],
         mile: 95,
         town: false,
         art: 1,
@@ -50,6 +56,7 @@ export const landmarks = [
     },
     {
         name: "Dayglow",
+        greeters: ['follower'],
         mile: 135,
         town: true,
         art: 11,
@@ -59,6 +66,7 @@ export const landmarks = [
     },
     {
         name: "The Hub",
+        greeters: ['caravaneer', 'follower'],
         mile: 170,
         town: true,
         art: 2,
@@ -75,6 +83,7 @@ export const landmarks = [
     },
     {
         name: "Mojave Outpost",
+        greeters: ['trooper', 'mp'],
         mile: 300,
         town: true,
         art: 4,
@@ -91,6 +100,7 @@ export const landmarks = [
     },
     {
         name: "Camp Searchlight",
+        greeters: ['trooper'],
         mile: 317,
         town: false,
         art: 13,
@@ -98,6 +108,7 @@ export const landmarks = [
     },
     {
         name: "Novac",
+        greeters: ['prospector', 'dog'],
         mile: 327,
         town: true,
         art: 9,
@@ -107,6 +118,7 @@ export const landmarks = [
     },
     {
         name: "Primm",
+        greeters: ['mp', 'trooper'],
         mile: 345,
         town: true,
         art: 5,
@@ -116,6 +128,7 @@ export const landmarks = [
     },
     {
         name: "Goodsprings",
+        greeters: ['prospector', 'dog'],
         mile: 362,
         town: true,
         art: 8,

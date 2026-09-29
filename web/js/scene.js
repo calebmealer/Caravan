@@ -391,6 +391,8 @@ export class Scene {
     arrive(place) {
         this.stopped = true;
         this.dailyMiles = 0;
+        // Whoever's waiting by the road there, a little way ahead of the caravan
+        this.greeters = (place?.greeters || []).map((who, index) => ({ who, x: 348 + index * 26, time: -0.3 * index }));
         if (this.hint) this.hint.hidden = true;
         if (this.nextName && place) {
             this.nextName.textContent = place.name;
@@ -1406,6 +1408,23 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
+    // Townsfolk by the road where the caravan has pulled in: they walk up the last few steps,
+    // then stand facing the caravan
+    drawGreeters(context) {
+        if (!this.greeters) return;
+        const KINDS = ['trooper', 'mp', 'khan', 'legionary', 'vulpes', 'paladin', 'follower', 'prospector', 'caravaneer', 'wanderer', 'dog'];
+        for (const greeter of this.greeters) {
+            const kind = KINDS.indexOf(greeter.who);
+            if (kind < 0) continue;
+            greeter.time += 1 / 60;
+            const walking = greeter.time < 0.9;
+            const x = greeter.x + (walking ? (0.9 - Math.max(greeter.time, 0)) * 18 : 0);
+            const frame = kind * 4 + (walking ? Math.floor(greeter.time * 8) % 2 : 2);
+            this.drawShadow(context, x + 12, CREW_Y + 31, 4);
+            this.drawLit(context, 'extras_hd', 48, 64, frame, x, CREW_Y - 1, true);
+        }
+    }
+
     // How the wagon's been knocked about, over the top of its picture: patches sewn onto the
     // canvas once it's worn, then a long tear with a loose corner flapping once it's battered
     drawWagonWear(context, x, y, wear, moving) {
@@ -1684,6 +1703,7 @@ export class Scene {
         };
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 
+        this.drawGreeters(context);
         this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
         this.drawWagonWear(context, wagon.x, wagon.y + rock, wear, moving);
 
