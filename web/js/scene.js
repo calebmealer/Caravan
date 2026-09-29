@@ -50,6 +50,18 @@ export const CREW_Y = 136;
 export const DRIVER = 2;                             // the second hand hired rides on the wagon seat
 const DRIVER_Y = 114;
 const CREW_SIZE = { width: 32, height: 64, frames: 11 };             // in crew_hd.png
+
+// Who you pass on the road, by region: each is a little group walking the other way, in
+// extras_hd.png's kinds (see EXTRA_KINDS). A dog trots along a little ahead of its owner.
+const PASSERSBY = {
+    california: [['trooper', 'trooper'], ['caravaneer'], ['wanderer', 'dog'], ['prospector'], ['follower'], ['trooper', 'mp']],
+    highway: [['trooper', 'trooper'], ['caravaneer'], ['wanderer', 'dog'], ['prospector'], ['follower']],
+    mojave: [['trooper', 'trooper'], ['caravaneer'], ['wanderer', 'dog'], ['prospector'], ['khan', 'khan'], ['mp']],
+    vegas: [['caravaneer'], ['wanderer', 'dog'], ['prospector']],
+};
+const EXTRA_KINDS = ['trooper', 'mp', 'khan', 'legionary', 'vulpes', 'paladin', 'follower', 'prospector', 'caravaneer', 'wanderer', 'dog'];
+const PASSERBY_WALK = 16;          // their own walking pace, in pixels per second
+const PASSERBY_Y = CREW_Y - 9;     // on the far side of the road, behind the caravan
 const POSE_STAND = 8;
 const POSE_SIT = 9;
 const POSE_AIM = 10;
@@ -517,6 +529,7 @@ export class Scene {
             this.updateMiles();
             this.updateTumbleweed(seconds);
             this.updateDustDevil(seconds);
+            this.updatePassersby(seconds);
         }
 
         if (!this.camp && !this.stopped) {
@@ -1410,13 +1423,48 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
+    // Now and then, by day, travelers pass on the far side of the road going the other way:
+    // an NCR patrol, a trader, a prospector, someone with a dog
+    updatePassersby(seconds) {
+        if (this.logo || !this.sun?.day || this.weather === 'radstorm') {
+            this.passersby = null;
+            return;
+        }
+
+        if (!this.passersby) {
+            this.passerbyWait = (this.passerbyWait ?? randRange(60, 160) / 10) - seconds;
+            if (this.passerbyWait > 0) return;
+            this.passerbyWait = randRange(180, 420) / 10;
+            const group = pick(PASSERSBY[this.scenery] || PASSERSBY[this.region]);
+            // The dog goes first, a few steps ahead; people walk a little apart
+            this.passersby = group.map((who, index) => ({ who, x: WIDTH + 8 + index * (who === 'dog' ? -14 : 20), time: index * 0.3 }));
+        }
+
+        for (const walker of this.passersby) {
+            walker.time += seconds;
+            walker.x -= (SPEEDS.near + PASSERBY_WALK * (walker.who === 'dog' ? 1.2 : 1)) * seconds;
+        }
+        if (this.passersby.every((walker) => walker.x < -48)) this.passersby = null;
+    }
+
+    drawPassersby(context) {
+        if (!this.passersby) return;
+        for (const walker of this.passersby) {
+            const kind = EXTRA_KINDS.indexOf(walker.who);
+            if (kind < 0 || walker.x > WIDTH || walker.x < -48) continue;
+            const frame = kind * 4 + Math.floor(walker.time * 7) % 2;
+            const bob = Math.floor(walker.time * 7) % 2 ? -0.5 : 0;
+            this.drawShadow(context, walker.x + 12, PASSERBY_Y + 31, 4);
+            this.drawLit(context, 'extras_hd', 48, 64, frame, walker.x, PASSERBY_Y - 1 + bob, true, 0.12);
+        }
+    }
+
     // Townsfolk by the road where the caravan has pulled in: they walk up the last few steps,
     // then stand facing the caravan
     drawGreeters(context) {
         if (!this.greeters) return;
-        const KINDS = ['trooper', 'mp', 'khan', 'legionary', 'vulpes', 'paladin', 'follower', 'prospector', 'caravaneer', 'wanderer', 'dog'];
         for (const greeter of this.greeters) {
-            const kind = KINDS.indexOf(greeter.who);
+            const kind = EXTRA_KINDS.indexOf(greeter.who);
             if (kind < 0) continue;
             greeter.time += 1 / 60;
             const walking = greeter.time < 0.9;
@@ -1719,6 +1767,7 @@ export class Scene {
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 
         this.drawGreeters(context);
+        this.drawPassersby(context);
         this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
         this.drawWagonWear(context, wagon.x, wagon.y + rock, wear, moving);
 
