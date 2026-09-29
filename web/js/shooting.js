@@ -66,6 +66,40 @@ export class Marks {
     }
 }
 
+// Words that float up off something and fade: "+12 lb" over an animal you bagged
+export class Popups {
+    constructor() {
+        this.popups = [];
+    }
+
+    add(x, y, words, color = '#ffe08a') {
+        this.popups.push({ x, y, words, color, time: 0 });
+    }
+
+    update(seconds) {
+        for (const popup of this.popups) popup.time += seconds;
+        this.popups = this.popups.filter((popup) => popup.time < 1.3);
+    }
+
+    draw(context) {
+        context.save();
+        context.font = "10px 'VT323', ui-monospace, monospace";
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        for (const popup of this.popups) {
+            const t = popup.time / 1.3;
+            const y = popup.y - 14 * Math.sqrt(t);
+            context.globalAlpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+            context.lineWidth = 2;
+            context.strokeStyle = 'rgba(20, 14, 10, 0.9)';
+            context.strokeText(popup.words, popup.x, y);
+            context.fillStyle = popup.color;
+            context.fillText(popup.words, popup.x, y);
+        }
+        context.restore();
+    }
+}
+
 // A red flash over the scene when someone gets hurt
 export class Flash {
     constructor() {

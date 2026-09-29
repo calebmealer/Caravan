@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { drawFrameHD } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
-import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
+import { Flash, Marks, Popups, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
 import { fill, pick, rand, randRange } from './util.js';
 
 const LEFT_STOP = 80;
@@ -112,6 +112,7 @@ async function play(state, stage, canvas, hud) {
     const scene = new Scene(canvas, hud, state, { stopped: true, weather: true });     // hunting in the day's weather
     const bonus = bonuses(state);
     const marks = new Marks();
+    const popups = new Popups();
     const flash = new Flash();
     const region = state.miles >= rules.mojaveMile ? 'mojave' : 'california';
     const kinds = hunting.animals.filter((animal) => animal.where === 'anywhere' || animal.where === region);
@@ -185,6 +186,8 @@ async function play(state, stage, canvas, hud) {
             if (target.dead) {
                 result.meat += target.info.meat;
                 result.bagged.push(target.info.name);
+                const [cx, cy] = target.center();
+                popups.add(cx, cy - 8, `+${target.info.meat} lb`);
             }
         } else {
             marks.add(x, y, false);
@@ -229,6 +232,7 @@ async function play(state, stage, canvas, hud) {
             animals = animals.filter((animal) => !animal.gone);
 
             marks.update(seconds);
+            popups.update(seconds);
             flash.update(seconds);
             scene.update(seconds, 0.35);
             scene.render();
@@ -237,6 +241,7 @@ async function play(state, stage, canvas, hud) {
             const context = scene.context;
             [...animals].sort((a, b) => a.y - b.y).forEach((animal) => animal.draw(context));
             marks.draw(context);
+            popups.draw(context);
             flash.draw(context);
 
             if (done) {
