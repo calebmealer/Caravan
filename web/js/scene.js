@@ -12,6 +12,7 @@ import * as crew from './crew.js';
 import { isSight, milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { drawGlyph } from './map.js';
+import { drawCrewPortrait, portraitKey } from './portrait.js';
 import { CAMP, lightAt, rgba } from './lighting.js';
 import { Weather } from './weather.js';
 import * as audio from './audio.js';
@@ -367,12 +368,11 @@ export class Scene {
         for (const card of this.cardElements) {
             const member = state.crew[card.index];
             const frame = crew.portraitFrame(state, card.index);
+            const key = portraitKey(frame, member);
 
-            if (card.drawn !== frame) {
-                const context = card.portrait.getContext('2d');
-                context.clearRect(0, 0, 56, 56);
-                drawFrame(context, 'portraits_hd', 56, 56, frame, 0, 0);
-                card.drawn = frame;
+            if (card.drawn !== key) {
+                drawCrewPortrait(card.portrait.getContext('2d'), frame, member);
+                card.drawn = key;
             }
 
             const conditions = member.alive ? crew.conditions(member) : [];
@@ -1380,6 +1380,18 @@ export class Scene {
             context.restore();
         }
 
+        // Moths, drawn to the wagon's lantern once it's properly dark
+        if (glow > 0.4 && this.lanterns[0]) {
+            const lamp = this.lanterns[0];
+            context.fillStyle = `rgba(255, 236, 200, ${0.7 * glow})`;
+            for (let moth = 0; moth < 3; ++moth) {
+                const t = this.time * (2.2 + moth * 0.7) + moth * 2.1;
+                const mx = lamp.x + Math.sin(t) * (3 + moth) + Math.sin(t * 2.3) * 1.5;
+                const my = lamp.y - 2 + Math.cos(t * 1.3) * (2 + moth * 0.8);
+                context.fillRect(Math.round(mx * 2) / 2, Math.round(my * 2) / 2, 1, 0.5);
+            }
+        }
+
         this.lanterns.forEach((lamp, index) => {
             const f = flicker(index);
             const halo = context.createRadialGradient(lamp.x, lamp.y, 0, lamp.x, lamp.y, 16);
@@ -1392,6 +1404,24 @@ export class Scene {
             context.fillRect(lamp.x - 0.5, lamp.y - 1, 1, 2);
         });
         context.globalCompositeOperation = 'source-over';
+    }
+
+    // Someone standing still breathes: every couple of seconds their shoulders rise half a
+    // pixel. Each person at their own pace.
+    breath(index) {
+        return Math.sin(this.time * (1.9 + index * 0.23) + index * 1.7) > 0.55 ? -0.5 : 0;
+    }
+
+    // Now and then someone standing around glances back over their shoulder for a moment
+    glancing(index) {
+        if (!this.glances) this.glances = crew.members.map((_, i) => ({ wait: 3 + i * 2.7, until: 0 }));
+        const glance = this.glances[index];
+        if (!glance) return false;
+        if (this.time > glance.wait && this.time > glance.until) {
+            glance.until = this.time + 1.2 + (index % 3) * 0.4;
+            glance.wait = glance.until + 6 + ((index * 7 + Math.floor(this.time)) % 9);
+        }
+        return this.time < glance.until && this.time > glance.until - 1.6;
     }
 
     // Draws a caravan sprite and remembers where it is, so its rim can catch the light
@@ -1691,9 +1721,11 @@ export class Scene {
                     }
                 }
 
-                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + (sitting ? POSE_SIT : POSE_STAND), x - 8, y, flip);
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + (sitting ? POSE_SIT : POSE_STAND), x - 8,
+                    y + this.breath(index), this.glancing(index) ? !flip : flip);
             } else if (this.stopped) {
-                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8, CREW_Y);
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8,
+                    CREW_Y + this.breath(index));
             } else {
                 const step = (Math.floor(this.time * 12) + index * 3) % 8;
                 this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + step, CREW_X[index] - 8, CREW_Y);

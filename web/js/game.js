@@ -13,6 +13,7 @@ import * as crew from './crew.js';
 import { Scene, SCALE } from './scene.js';
 import { drawFrame } from './assets.js';
 import { drawPlace, drawRoute } from './pipview.js';
+import { drawCrewPortrait } from './portrait.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
 import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
@@ -762,7 +763,7 @@ async function crewScreen(state) {
 
             element.querySelectorAll('canvas.portrait').forEach((portrait) => {
                 const index = Number(portrait.dataset.index);
-                drawFrame(portrait.getContext('2d'), 'portraits_hd', 56, 56, crew.portraitFrame(state, index), 0, 0);
+                drawCrewPortrait(portrait.getContext('2d'), crew.portraitFrame(state, index), state.crew[index]);
             });
 
             element.querySelectorAll('[data-pick]').forEach((button) => button.addEventListener('click', () => {
