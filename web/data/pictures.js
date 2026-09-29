@@ -120,7 +120,8 @@ export const pictures = {
         time: 35,
         actors: [
             { who: 'marlow', pose: 'stand', x: 64 },
-            { who: 'jackal', pose: 'walk', x: 140, flip: true },
+            { who: 'wanderer', pose: 'walk', x: 132, flip: true },
+            { who: 'dog', pose: 'walk', x: 158, y: 57, flip: true },
         ],
     },
     trader: {
@@ -128,7 +129,7 @@ export const pictures = {
         effects: ['crates'],
         actors: [
             { who: 'marlow', pose: 'stand', x: 60 },
-            { who: 'jackal', pose: 'stand', x: 100, flip: true },
+            { who: 'caravaneer', pose: 'stand', x: 100, flip: true },
             { who: 'brahmin', pose: 'stand', x: 160, y: 51, flip: true },
         ],
     },
@@ -187,7 +188,7 @@ export const pictures = {
         time: 60,
         effects: ['crates'],
         actors: [
-            { who: 'ines', pose: 'stand', x: 64 },
+            { who: 'marlow', pose: 'stand', x: 64 },
             { who: 'fiend', pose: 'stand', x: 104, flip: true },
         ],
     },
@@ -262,8 +263,8 @@ export const pictures = {
         time: 40,
         effects: ['crates'],
         actors: [
-            { who: 'ines', pose: 'stand', x: 80 },
-            { who: 'tom', pose: 'stand', x: 110, flip: true },
+            { who: 'follower', pose: 'stand', x: 84 },
+            { who: 'tom', pose: 'stand', x: 116, flip: true },
         ],
     },
     mutants: {
@@ -356,6 +357,26 @@ export const pictures = {
             { who: 'marlow', pose: 'stand', x: 60 },
             { who: 'mrHandy', pose: 'broken', x: 110, y: 54, flip: true },
             { who: 'wagon', x: 164, y: 51, flip: true },
+        ],
+    },
+    // An old prospector with a map to sell
+    prospector: {
+        time: 45,
+        actors: [
+            { who: 'wagon', x: 44, y: 51 },
+            { who: 'marlow', pose: 'stand', x: 96 },
+            { who: 'prospector', pose: 'stand', x: 128, flip: true },
+        ],
+    },
+    // A hand of Caravan by a roadside fire
+    cards: {
+        time: 78,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'sit', x: 84, y: 55 },
+            { who: 'fire', x: 110, y: 57 },
+            { who: 'caravaneer', pose: 'stand', x: 138, flip: true },
+            { who: 'brahmin', pose: 'rest', x: 178, y: 50, flip: true },
         ],
     },
     // For the crew's own stories: 'subject' is whoever the story is about.

@@ -659,7 +659,7 @@ effects: brahmin -1, hurt -40, injured
 
 
 === Old Prospector
-picture: traveler
+picture: prospector
 once: yes
 
 A sunburned old prospector with a mining helmet and one good eye shuffles up
@@ -823,7 +823,7 @@ effects: rads +150
 
 
 === Hand of Caravan
-picture: traveler
+picture: cards
 weight: 2
 
 At a campfire by the road, a traveler with a deck of cards challenges you to

@@ -1719,7 +1719,8 @@ def make_enemies():
 # ---- Extras: people who turn up in event pictures ---------------------------------------
 # extras_hd.png: 48x64 frames, four per kind (walk, walk, stand, aim), in this order:
 #   trooper (NCR), mp (NCR military police), khan (Great Khan), legionary, vulpes (a
-#   Frumentarius in a dog-pelt hood), paladin (Brotherhood of Steel power armor)
+#   Frumentarius in a dog-pelt hood), paladin (Brotherhood of Steel power armor), follower
+#   (Followers doctor), prospector, caravaneer (Crimson Caravan), wanderer, dog
 
 EXTRAS = [
     # NCR trooper: khaki fatigues, a steel helmet, a rifle
@@ -1743,7 +1744,49 @@ EXTRAS = [
          pants=(70, 56, 46), boots=(50, 40, 34), coat=None, pack=None, carry='swing', weapon='pistol',
          gear=('redcloth',)),
     'paladin',
+    # Followers of the Apocalypse doctor: a white coat, glasses, a medic bag
+    dict(skin=(214, 164, 120), hair=(150, 110, 70), head='bun', hat=None, top=(226, 218, 200), pants=(84, 80, 84),
+         boots=(60, 46, 40), coat=(218, 210, 192), pack=None, medbag=True, glasses=True, carry='swing', weapon='pistol'),
+    # Old prospector: a miner's helmet, a big pack with a pan tied on, a beard
+    dict(skin=(206, 150, 106), hair=(190, 184, 170), head='helmet', hat=(196, 164, 70), top=(132, 96, 66),
+         pants=(96, 84, 70), boots=(66, 50, 40), coat=None, pack=(118, 100, 72), beard=True, carry='swing', weapon='pistol'),
+    # Crimson Caravan hand: the company's red duster and a wide hat
+    dict(skin=(160, 108, 76), hair=(40, 30, 28), head='hat', hat=(96, 70, 50), top=(150, 58, 48),
+         pants=(92, 80, 70), boots=(64, 46, 36), coat=(158, 56, 46), pack=None, holster=True, carry='swing', weapon='pistol'),
+    # A wanderer: a long duster, goggles, a rifle slung
+    dict(skin=(226, 176, 136), hair=(70, 54, 42), head='bald', hat=None, top=(90, 84, 76),
+         pants=(80, 72, 64), boots=(56, 44, 36), coat=(112, 100, 84), pack=(104, 96, 74), slung=True,
+         brow_goggles=True, carry='swing', weapon='rifle'),
+    'dog',
 ]
+
+
+def draw_dog(cell, pose, phase=0.0):
+    """A wasteland dog, side on, facing right: rangy, brown, ears up, tail out."""
+    coat = ((168, 118, 74), (136, 92, 58), (104, 70, 46), (72, 50, 36))
+    a = phase * math.pi * 2
+    swing = math.sin(a) * 2 if pose == 'walk' else 0
+    ground = 63
+
+    def part(shape, palette):
+        mask = Image.new('L', cell.size, 0)
+        shape(ImageDraw.Draw(mask))
+        cell.alpha_composite(form_shade(mask, palette))
+
+    for x, offset in ((14, -swing), (28, swing)):                                   # far legs
+        part(lambda d, x=x, o=offset: d.line([(x, ground - 11), (x + o, ground)], fill=255, width=2), far_side(coat, 0.8))
+    part(lambda d: d.polygon([(8, ground - 16), (12, ground - 20), (22, ground - 19), (30, ground - 18), (33, ground - 14),
+                              (30, ground - 9), (14, ground - 9), (9, ground - 12)], fill=255), coat)       # body
+    part(lambda d: d.polygon([(30, ground - 17), (34, ground - 23), (39, ground - 23), (43, ground - 19), (39, ground - 17),
+                              (34, ground - 14)], fill=255), coat)                                           # head
+    part(lambda d: d.polygon([(34, ground - 23), (35, ground - 27), (37, ground - 23)], fill=255), coat)       # ear
+    part(lambda d: d.line([(9, ground - 16), (4, ground - 21), (3, ground - 23)], fill=255, width=2), coat)   # tail
+    for x, offset in ((12, swing), (26, -swing)):                                   # near legs
+        part(lambda d, x=x, o=offset: d.line([(x, ground - 11), (x + o, ground)], fill=255, width=2), coat)
+    draw = ImageDraw.Draw(cell)
+    draw.point((39, ground - 21), fill=rgba((30, 22, 18)))                              # eye
+    draw.point((43, ground - 19), fill=rgba((30, 22, 18)))                              # nose
+    color_outline(cell, (0, 0, cell.width, cell.height))
 
 
 def draw_power_armor(cell, pose, phase=0.0):
@@ -1824,6 +1867,8 @@ def make_extras():
             cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
             if look == 'paladin':
                 draw_power_armor(cell, pose, phase)
+            elif look == 'dog':
+                draw_dog(cell, pose, phase)
             else:
                 draw_person(cell, 8, 0, look, pose, phase)
             image.alpha_composite(cell, (0, (kind * 4 + frame) * ENEMY_H))
