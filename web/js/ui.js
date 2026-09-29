@@ -57,16 +57,82 @@ function focusKeys(event, back) {
     }
 }
 
-// Anything on the screen with more to read than fits fades out at the bottom, until it's
-// scrolled to the end, so it's clear there's more
+// Anything on the screen with more to read than fits fades out at the bottom, with a
+// blinking ▼ in its corner, until it's scrolled to the end, so it's clear there's more.
+// It scrolls with a drag as well as the wheel: the game moves it itself, since a phone
+// won't always scroll a box inside a page that's inside another page.
 function markOverflow(element) {
     requestAnimationFrame(() => {
         for (const box of element.querySelectorAll('.panel-body, .split > *')) {
-            const update = () => box.classList.toggle('more', box.scrollHeight - box.scrollTop - box.clientHeight > 4);
+            if (box.scrollHeight - box.clientHeight <= 4 || getComputedStyle(box).overflowY === 'hidden') continue;
+
+            const hint = document.createElement('div');
+            hint.className = 'more-hint';
+            hint.textContent = '▼ more';
+            element.appendChild(hint);
+
+            const update = () => {
+                const more = box.scrollHeight - box.scrollTop - box.clientHeight > 4;
+                box.classList.toggle('more', more);
+                hint.hidden = !more;
+                // In the words' corner: the first column of a page with a place's picture, the
+                // second of an outcome with an event picture. Placed by layout, not by where
+                // it is on screen, which is off while the panel's still switching on.
+                const column = box.classList.contains('placed') ? box.firstElementChild :
+                    box.classList.contains('pictured') ? box.lastElementChild : box;
+                const right = offsetIn(column, element).left + column.offsetWidth;
+                hint.style.left = `${right - hint.offsetWidth}px`;
+                hint.style.top = `${offsetIn(box, element).top + box.offsetHeight - hint.offsetHeight}px`;
+            };
             update();
             box.addEventListener('scroll', update, { passive: true });
+            dragScroll(box);
         }
     });
+}
+
+// Where an element sits inside an ancestor, by layout
+function offsetIn(node, ancestor) {
+    let left = 0, top = 0;
+    for (; node && node !== ancestor; node = node.offsetParent) {
+        left += node.offsetLeft;
+        top += node.offsetTop;
+    }
+    return { left, top };
+}
+
+// Drag a box's contents up and down with a finger (or the mouse). A drag that goes
+// further than a nudge doesn't count as a tap on whatever it started on.
+function dragScroll(box) {
+    let start = null;
+    let draggedAt = -Infinity;
+    box.style.touchAction = 'none';
+
+    box.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        start = { y: event.clientY, top: box.scrollTop, id: event.pointerId, dragged: false };
+    });
+    box.addEventListener('pointermove', (event) => {
+        if (!start || event.pointerId !== start.id) return;
+        const moved = event.clientY - start.y;
+        if (!start.dragged && Math.abs(moved) < 6) return;
+        start.dragged = true;
+        box.scrollTop = start.top - moved;
+    });
+    const end = (event) => {
+        if (!start || event.pointerId !== start.id) return;
+        if (start.dragged) draggedAt = performance.now();
+        start = null;
+    };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    // The click right after a drag isn't a tap on the button under the finger
+    box.addEventListener('click', (event) => {
+        if (performance.now() - draggedAt < 250) {
+            event.stopPropagation();
+            event.preventDefault();
+        }
+    }, { capture: true });
 }
 
 // Shows a screen and waits for it to finish. `build` gets the panel element and
