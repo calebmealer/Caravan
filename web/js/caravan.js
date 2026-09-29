@@ -184,6 +184,13 @@ export function milesToday(state) {
     return Math.max(Math.min(state.milesRoll, landmarks[nextTown(state)].mile - state.miles), 0);
 }
 
+// How far a full day's travel would take the caravan, not stopping at a town. On the day
+// it reaches a town, it gets there partway through the day, at this pace.
+export function dayPace(state) {
+    milesToday(state);
+    return state.milesRoll;
+}
+
 // Uses a spare part if the wagon has broken down. Returns true if it did.
 export function fixWagon(state) {
     if (state.wagon > 0) return false;

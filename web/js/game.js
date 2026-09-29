@@ -16,7 +16,7 @@ import { drawPlace, drawRoute } from './pipview.js';
 import { drawCrewPortrait } from './portrait.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
-import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
+import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, dayPace, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
 import { runEvent, pickEvent } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
@@ -526,7 +526,8 @@ async function travel(state) {
     let endProgress = 0;
     let stopAt = -1;
     let told = { ahead: -1, passed: -1 };
-    const where = () => dayStart + milesToday(state) * Math.min(dayTime / rules.daySeconds, 1);
+    // Where the caravan is along today's road: at its day's pace, until it reaches a town
+    const where = () => dayStart + Math.min(dayPace(state) * Math.min(dayTime / rules.daySeconds, 1), milesToday(state));
     const sightInReach = () => {
         for (let index = state.nextLandmark; isSight(index); ++index) {
             const mile = landmarks[index].mile;
@@ -553,8 +554,11 @@ async function travel(state) {
 
         dayTime += seconds;
 
-        // Pulled up at the sight: the day's travel ends there
-        const arrived = stopAt >= 0 && where() >= landmarks[stopAt].mile;
+        // Pulled up at the sight, or reached a town: the day's travel ends there, at whatever
+        // time of day it got there
+        const townToday = milesToday(state) < dayPace(state);
+        const arrived = (stopAt >= 0 && where() >= landmarks[stopAt].mile) ||
+            (townToday && dayPace(state) * dayTime / rules.daySeconds >= milesToday(state));
 
         if (!arrived && sight >= 0 && stopAt < 0) {
             if (where() < landmarks[sight].mile && told.ahead !== sight) {

@@ -9,7 +9,7 @@ import { landmarks } from '../data/trail.js';
 import { images, drawFrame, drawFrameHD } from './assets.js';
 import { dateText } from './calendar.js';
 import * as crew from './crew.js';
-import { isSight, milesToNextLandmark, milesToday, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
+import { dayPace, isSight, milesToNextLandmark, newLoads, newHides, todaysWeather, groundWet } from './caravan.js';
 import { escapeHtml, fill, pick, rand, randRange } from './util.js';
 import { drawGlyph } from './map.js';
 import { drawCrewPortrait, portraitKey } from './portrait.js';
@@ -500,7 +500,7 @@ export class Scene {
         this.near = this.scenery === 'vegas' ? 'bg_near_mojave' : 'bg_near_' + this.scenery;
         this.landmark = landmarks[state.nextLandmark];
         this.milesLeft = milesToNextLandmark(state);
-        this.dailyMiles = milesToday(state);
+        this.dailyMiles = dayPace(state);
 
         // What each crew member might say today, going by how they're doing
         this.lines = state.crew.map((member) => {
