@@ -617,7 +617,7 @@
         align-items: start;
     }
 
-    .placed { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .placed { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 
     .pip-aside {
         display: grid;
@@ -1011,7 +1011,8 @@
     .hire-mark { color: var(--dim); font-size: calc(var(--u) * 11); }
     .hire-row.hired .hire-mark, .hire-row.hired .crew-row-name { color: var(--green); }
     .hire-row:not(.hired) .crew-row-name { color: #8fdca3; }
-    .hire-done { font-size: calc(var(--u) * 10); padding: calc(var(--u) * 0.5) calc(var(--u) * 6); margin-left: auto; }
+    .hire-done { font-size: calc(var(--u) * 10); padding: calc(var(--u) * 0.5) calc(var(--u) * 6); margin-left: auto; white-space: nowrap; }
+    .hire-body .treat .step { white-space: nowrap; }
     .hire-done[disabled] { opacity: 0.35; cursor: default; }
 
     .crew-card { display: grid; gap: calc(var(--u) * 3); align-content: start; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }

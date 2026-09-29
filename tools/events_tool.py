@@ -240,14 +240,14 @@ def parse(text):
         started = bool(event.scene or event.choices)
         choice = event.choices[-1] if event.choices else None
         outcome = choice.outcomes[-1] if choice and choice.outcomes else None
-        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp)\s*:\s*(.*)$', line,
+        key_match = re.match(r'^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp|crew|with)\s*:\s*(.*)$', line,
                              re.IGNORECASE)
 
         if key_match:
             key = key_match.group(1).lower()
             value = key_match.group(2).strip()
 
-            if key in ('where', 'weight', 'once', 'after', 'unless', 'wild', 'explore', 'camp') and started:
+            if key in ('where', 'weight', 'once', 'after', 'unless', 'wild', 'explore', 'camp', 'crew', 'with') and started:
                 fail(line_number, '"' + key + ':" must go right under the event title, before the scene.')
 
             if key == 'where':
@@ -270,8 +270,8 @@ def parse(text):
 
             elif key == 'weather':
                 event.weather = True
-            elif key in ('explore', 'camp'):
-                event.sight = True
+            elif key in ('explore', 'camp', 'crew', 'with'):
+                event.sight = True           # (the GBA game has neither sights nor a hired crew)
             elif key == 'weight':
                 if not value.isdigit() or int(value) <= 0:
                     fail(line_number, 'Write "weight:" as a whole number above zero, like "weight: 2".')

@@ -69,9 +69,21 @@ export function drawCaravan(canvas, ramp = 'green') {
     drawPip(canvas, source, ramp);
 }
 
+// Someone's portrait (a frame of portraits_hd.png), in the screen's color, for the ending
+export function drawPortrait(canvas, frame, ramp = 'green') {
+    const image = images.portraits_hd;
+    if (!image?.complete) return drawPip(canvas, null, ramp);
+
+    const source = document.createElement('canvas');
+    source.width = 56;
+    source.height = 56;
+    source.getContext('2d').drawImage(image, 0, frame * 56, 56, 56, 0, 0, 56, 56);
+    drawPip(canvas, source, ramp, false);
+}
+
 // Draws a picture (an image or canvas, trimmed to what's drawn in it) as big as fits,
 // standing on the ground line, then turns everything into the screen's color
-function drawPip(canvas, image, ramp) {
+function drawPip(canvas, image, ramp, smooth = true) {
     const context = canvas.getContext('2d');
     const { width, height } = canvas;
     const colors = RAMPS[ramp];
@@ -84,7 +96,7 @@ function drawPip(canvas, image, ramp) {
         const scale = Math.min((ground - height * 0.06) / box.height, width * 0.9 / box.width);
         const drawWidth = Math.round(box.width * scale);
         const drawHeight = Math.round(box.height * scale);
-        context.imageSmoothingEnabled = true;
+        context.imageSmoothingEnabled = smooth;
         context.drawImage(image, box.x, box.y, box.width, box.height, Math.round((width - drawWidth) / 2), ground - drawHeight + 1, drawWidth, drawHeight);
     }
 

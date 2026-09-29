@@ -53,6 +53,12 @@ export const eventRepeatGap = 3;
 // before the journey ends. 1 treats them like any other event.
 export const followUpBoost = 6;
 
+// The crew's own stories (events marked "crew:" in events.txt) come up on their own:
+// on a travel day, this percent chance that the next part of someone's story happens,
+// if one is ready, but never on two days closer together than storyGapDays.
+export const storyChance = 60;
+export const storyGapDays = 1;
+
 // Events that wait for weather ("weather:" in events.txt) count this many times
 // their weight on a day with that weather, so they come up when it arrives.
 export const weatherEventBoost = 4;

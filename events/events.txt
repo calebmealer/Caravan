@@ -1669,3 +1669,719 @@ effects: health +15
 In the morning the door is scored six inches deep and the brahmin won't stop
 shaking. But it held.
 effects: health +5
+
+
+# =============================================================================
+#  THE CREW'S OWN STORIES
+#  Each hand you can hire has a story that plays out over the journey, if they
+#  come along and live long enough. "crew: Name" ties an event to them: it
+#  only happens if they're in the crew and alive, and {name} is always them.
+#  "with: Name" means someone else has to be along too. The memories these
+#  set ("sets:") decide what the ending says about them (data/crew.js).
+#
+#  Rough order: the first part in California, the second on the long middle
+#  stretch, the last near the end. Parts come up on their own (storyChance in
+#  web/data/rules.js), a few days apart.
+# =============================================================================
+
+
+# ---- Juno: born a Viper ---------------------------------------------------
+
+=== Juno's Wrist
+crew: Juno
+where: miles 10-160
+once: yes
+picture: camp
+
+Juno rolls her sleeves up to wash at the water barrel, and for a second you see
+it: a snake inked around her wrist, fangs out. Viper ink. She pulls the sleeve
+down fast and looks at you to see if you saw.
+
+> Ask her about it
+100% "I was born with the Vipers. Grew up with them." She dries her hands.
+"When I was fifteen they hit a caravan like this one. I left that night. My
+brother Cutter didn't." She doesn't say anything else, and you don't ask.
+sets: juno_told, juno_arc
+
+> Pretend you didn't see
+100% You fuss with a strap on the wagon. After a while Juno says, to nobody,
+"Thanks." It's the most she's said all day.
+sets: juno_quiet, juno_arc
+
+=== Viper Sign
+crew: Juno
+where: miles 140-300
+once: yes
+picture: vipers
+after: juno_arc
+
+Juno stops dead in the road. Painted on a boulder: a green snake, and three
+slashes under it. "That's for us," she says. "It means a caravan, marked. They'll
+come tonight."
+
+> Leave the road for a day
+100% You swing wide through the scrub. It costs a day. Juno doesn't sleep.
+effects: days 1
+
+> Set a trap for them
+needs: ammo 10
+100% Juno knows exactly where they'll come from, and exactly when. She's right.
+sets: juno_fought
+fight: vipers
+
+> Let Juno talk to them
+100% Juno walks out to meet the riders alone, her hands empty. She comes back an
+hour later and says only, "They'll leave us be. Cutter wasn't with them."
+sets: juno_parley
+
+=== Cutter
+crew: Juno
+where: miles 300-415
+once: yes
+picture: camp
+after: juno_arc
+
+A man limps into the firelight after midnight, one hand pressed to his side, the
+other held up empty. Viper ink on both arms. Juno is on her feet before anyone.
+
+"Cutter."
+
+"They threw me out, Juno," he says. "For asking about you."
+
+> Take him with us to Vegas
+needs: stimpaks 1
+100% You patch him up with a Stimpak, and Cutter sleeps by the fire. Juno sits
+beside him all night with her rifle across her knees, and looks, for the first
+time since you've known her, like she's not waiting for something.
+effects: stimpaks -1, food -15
+sets: cutter_saved
+
+> Send him on with water
+100% You fill his canteen. Juno walks him to the edge of the light. You don't
+hear what they say. She comes back alone, and doesn't talk about it.
+effects: water -5
+sets: cutter_sent
+
+> Send him away
+100% Cutter nods like he expected it and limps back into the dark. Juno stares
+at the spot where he disappeared until the fire goes out.
+sets: cutter_turned
+
+
+# ---- Big Tom: Clementine and the spring -----------------------------------
+
+=== Clementine
+crew: Big Tom
+where: miles 10-150
+once: yes
+picture: brahmin
+
+Big Tom is scratching the lead brahmin behind all four ears. "This here's
+Clementine," he says. "Both of 'em. They don't mind. Can't tell each other apart
+neither."
+
+He tells you he's saving every cap for a place of his own: a patch of land with
+water on it, near Goodsprings. "Somewhere nobody's going to tell me where to
+drive next."
+
+> Ask about his family
+100% "Had a wife. Rosa. The fever took her in Shady Sands, the year the wells went
+bad." He keeps scratching Clementine. "She'd have liked the spring."
+sets: tom_told, tom_arc
+
+> Promise a bonus in Vegas
+100% Tom goes pink under the beard. "I'll hold you to that, boss." Clementine
+lows, twice, which Tom says means she'll hold you to it too.
+sets: tom_bonus, tom_arc
+
+> Tell him to get moving
+100% "Yes, boss." But you catch him telling Clementine all about the spring, for
+a mile or so.
+sets: tom_arc
+
+=== Clementine Won't Eat
+crew: Big Tom
+where: miles 150-330
+once: yes
+picture: brahmin
+after: tom_arc
+
+Clementine has stopped eating. Both heads. Big Tom sits up all night beside her
+with a lantern, talking to her low, and in the morning his eyes are red.
+
+> Give her a Stimpak
+needs: stimpaks 1
+100% Somebody grumbles that it's a waste of good medicine on a brahmin. Tom
+doesn't argue; he just holds Clementine's heads while you do it. By noon she's eating again, and
+Tom doesn't say anything, because he can't.
+effects: stimpaks -1
+sets: clementine_saved
+
+> Let Tom try his remedy
+70% A paste of barrel cactus and something Tom won't name. By morning,
+Clementine is bossing the other brahmin around again.
+sets: clementine_saved
+30% Tom's remedy doesn't take. Clementine lies down by the road in the evening
+and doesn't get up. Tom digs the hole himself, and won't let anyone help.
+effects: brahmin -1
+sets: clementine_lost
+
+=== The Spring
+crew: Big Tom
+where: miles 345-385
+once: yes
+picture: spring
+after: tom_arc
+
+Near Goodsprings, Tom stops the wagon without being asked. Off the road there's
+a cottonwood, a dry streambed, and the stone lip of a spring nobody's using.
+
+"That's it," he says quietly. "That's the one. There's a man in Goodsprings
+selling it. If I had my wages now, I could put money down before somebody else
+does."
+
+> Pay him early (100 caps)
+needs: caps 100
+100% Tom walks into Goodsprings with your caps and comes back an hour later with
+a paper he keeps folding and unfolding for the rest of the trip.
+effects: caps -100
+sets: tom_land
+
+> Promise to pay in Vegas
+100% "Sure, boss," Tom says. He looks at the cottonwood a long time before he
+flicks the reins.
+sets: tom_waits
+
+
+# ---- Doc Ines: the Followers --------------------------------------------
+
+=== The Satchel
+crew: Doc Ines
+where: miles 20-160
+once: yes
+picture: doctor
+
+Ines keeps one satchel apart from her medical bag. She sleeps with it under her
+head. When somebody reached for it once to move it off the wagon seat, Ines
+nearly broke their wrist.
+
+> Ask what's in it
+100% "Notes. Ten years of the Followers' work on radiation sickness." She's
+quiet a moment. "I was thrown out, for selling Med-X to raiders. To buy
+medicine for the clinic. I'm taking it back to the Old Mormon Fort in Freeside.
+To give it back, and to say I'm sorry."
+sets: ines_told, ines_arc
+
+> Leave it alone
+100% You leave it alone. Later that night you hear her reading from it by
+lantern light, whispering the words the way people pray.
+sets: ines_arc
+
+=== An Old Patient
+crew: Doc Ines
+where: miles 160-320
+once: yes
+picture: chems
+after: ines_arc
+
+A thin man waves the caravan down, all ribs and scabs. "Doc! Doc, it's me. You
+fixed my arm in the Hub, remember?" His hands shake. "You got anything? The
+good stuff. Like before."
+
+Ines goes very still.
+
+> Give him a Stimpak
+needs: stimpaks 1
+100% "That's all there is," Ines says, and presses it into his hand. He cries.
+She holds his arm while he uses it, and tells him where to find the Followers.
+effects: stimpaks -1
+sets: ines_mercy
+
+> Talk him down
+needs: charisma 6
+100% Ines sits with him in the dirt and talks, quietly, for a long time. When you
+roll on, he's walking the other way, toward the Followers' clinic in the Hub.
+Ines watches him until he's out of sight.
+sets: ines_mercy
+
+> Tell him to clear off
+60% He curses you all and staggers off into the scrub.
+40% He doesn't go. He comes back with friends.
+fight: fiends
+
+=== Ines at the Crossroads
+crew: Doc Ines
+where: miles 340-418
+once: yes
+picture: camp
+after: ines_told
+
+The lights of the Strip are on the horizon. Ines sits beside you at the fire
+with the satchel on her knees.
+
+"A Crimson Caravan buyer at the Hub offered me three hundred caps for these.
+Half for you, for the trouble." She turns the satchel over. "Or I walk into the
+Fort and hand it back and let them look at me. I keep thinking you'd know which."
+
+> The Fort. Hand it back.
+100% She nods slowly, like she already knew, and just needed somebody to say it.
+sets: ines_returned
+
+> Sell it. Start over.
+100% She sells it in the morning, to a trader heading west, and counts your half
+out into your hand without looking at you.
+effects: caps +150
+sets: ines_sold
+
+
+# ---- Rook: what happened at Searchlight -----------------------------------
+
+=== Somebody Else's Tags
+crew: Rook
+where: miles 20-220
+once: yes
+picture: ncr
+
+Rook wears two sets of dog tags. One is his. You catch the name on the other
+when he's washing up: ALVAREZ, M. PVT.
+
+> Ask who Alvarez is
+100% "A friend." He tucks them under his shirt. "Was." That's all you get, and
+Rook doesn't talk the rest of the day.
+sets: rook_tags
+
+> Say nothing
+100% You say nothing. That night Rook turns the tags over and over in the
+firelight, like counting something.
+sets: rook_tags
+
+=== Rook at Searchlight
+crew: Rook
+explore: Camp Searchlight
+weight: 20
+once: yes
+picture: glowing
+
+Rook hasn't said a word since the Geiger counters started clicking. He stands at
+the edge of town, looking at the ghoul troopers walking their patrol.
+
+"I was stationed here," he says. "When the Legion rolled the barrels in, I ran.
+Alvarez stayed to get the others out." He points. The ghoul by the flagpole has
+a steel helmet with ALVAREZ painted on the back.
+
+> Go in with him
+100% You walk down the main street together. The ghoul by the flagpole turns,
+and looks at Rook a long time with its ruined face. Then it salutes. Rook
+salutes back, and puts the tags on the flagpole, and walks out of Searchlight
+without looking back.
+effects: rads +80
+sets: rook_found
+
+> Hold him back
+100% "He's gone, Rook." Rook lets you pull him away. He doesn't fight it. He
+doesn't do anything for a long time.
+sets: rook_confessed
+
+=== What Rook Ran From
+crew: Rook
+where: miles 300-380
+once: yes
+picture: camp
+after: rook_tags
+unless: rook_found, rook_confessed
+
+On the night after you pass Searchlight, Rook finally tells it, flat, looking at
+the fire.
+
+"I was at Searchlight when the Legion came. They rolled barrels of waste into
+town and the Geiger counters went off like crickets. I ran. Alvarez went back
+for the others." He turns the second tag over. "I'm not going back. I just
+wanted somebody to know."
+
+> It wasn't your fault
+100% "It was," Rook says. "But thanks." He sleeps that night, for once.
+sets: rook_confessed
+
+> Just listen
+100% You don't say anything. After a while, Rook nods, like that was the right
+answer, and turns in.
+sets: rook_confessed
+
+=== Military Police
+crew: Rook
+where: miles 320-370
+once: yes
+picture: ncr
+
+An NCR patrol has a checkpoint across the highway, and they're checking faces
+against a stack of papers. The lieutenant stops at Rook's. Then she looks up.
+
+"Deserter," she says. "Searchlight. There's a warrant."
+
+> Vouch for him
+needs: charisma 7
+100% You talk to the lieutenant quietly for a long time, about Alvarez, and the
+barrels, and what Rook's been carrying. At the end she tears the page out
+and hands it to Rook. "I never saw you," she says.
+sets: rook_pardoned
+
+> Pay her to look away
+needs: caps 80
+100% She takes the caps without looking at them. Rook doesn't look at anybody
+for the rest of the day.
+effects: caps -80
+sets: rook_hidden
+
+> Let him face it
+100% "I'll finish the job," Rook tells her. "Then I'll walk into the Outpost
+myself. My word." The lieutenant looks at him a long time, and lets him go.
+sets: rook_surrenders
+
+
+# ---- Fenn: June --------------------------------------------------------------
+
+=== What Gas Cost
+crew: Fenn
+where: miles 10-150
+once: yes
+picture: ghoulTraders
+
+"Eight dollars and fifty cents a gallon," Fenn says, out of nowhere. "That's
+what it was. Last day. I was pumping it in Barstow when the sky lit up."
+
+He's quiet a while. "My girl June was in Vegas that week. Singing at the Tops.
+She was nineteen." He laughs, the dry ghoul laugh like paper tearing. "I've been
+meaning to go look for her for two hundred years."
+
+> Ask him about June
+100% He talks about her all afternoon: her voice, her terrible cooking, the house
+on Palm Street she was renting. You learn more about 2077 than you ever meant to.
+sets: fenn_june
+
+> Say it's been too long
+100% "I know it," Fenn says. "Ghouls live a long time, though. You never know."
+sets: fenn_june
+
+=== Fenn Forgets
+crew: Fenn
+where: miles 160-320
+once: yes
+picture: camp
+after: fenn_june
+
+You wake in the night to find Fenn standing over the fire, very still, staring.
+When you say his name he doesn't answer. When you say it again, louder, he turns
+his head too slowly.
+
+"Sorry," he says after a moment. "Sorry. Lost my name for a second. Happens more
+lately." He sits down hard. "That's how it starts. Going feral."
+
+> Sit up with him
+100% You sit with him till morning. He tells you about June again, from the
+beginning. By sunrise he's himself.
+sets: fenn_steady
+
+> Tie his hands, to be safe
+100% He holds his wrists out without being asked. "Good thinking," he says. In
+the morning he's fine, and he doesn't hold it against you. Much.
+sets: fenn_bound
+
+=== The House on Palm Street
+crew: Fenn
+where: miles 385-419
+once: yes
+picture: rubble
+after: fenn_june
+
+The suburbs south of Vegas are rows of roofless houses. Fenn walks ahead of the
+wagon, reading street signs under his breath, until he stops.
+
+"Palm Street." The house is a shell. Fenn goes in alone and comes out holding a
+tin box. Inside, a note in a young woman's handwriting, dated October 2077.
+
+> Go in with him
+100% "Dad," the note begins. "If you get here, I went north with the Vault-Tec
+people. I'll wait for you." Fenn reads it three times, then puts it in his
+coat. "North," he says. "Well. I've got time."
+sets: fenn_note
+
+> Give him the moment
+100% You wait by the wagon. When Fenn comes back he doesn't say what the note
+says. But he's humming, an old song you don't know, all the way to Vegas.
+sets: fenn_note
+
+
+# ---- Kasi: after Bitter Springs -------------------------------------------
+
+=== Kasi Cooks
+crew: Kasi
+where: miles 10-150
+once: yes
+picture: camp
+
+Kasi takes the day's gecko, a handful of pinyon nuts and something from a tin she
+keeps in her boot, and makes the best meal anyone in the crew has had in years.
+
+"In Vegas I'm opening a place," she says. "A real diner. Counter, stools,
+coffee. No chems." She says the last part like a promise to somebody.
+
+> Tell her you'll eat there
+100% "First meal's on the house," Kasi says. "Second one, I charge double."
+effects: health +5
+sets: kasi_diner
+
+> Ask about the Khans
+100% "I cooked Jet for them since I was twelve." She scrapes the pan. "I'm done
+cooking for anybody who can't pay me in caps."
+effects: health +5
+sets: kasi_diner
+
+=== Bitter Springs
+crew: Kasi
+where: miles 150-300
+once: yes
+picture: khans
+after: kasi_diner
+
+At night Kasi talks about Bitter Springs, the camp in the hills where the Khans
+went after the NCR pushed them out of Red Rock.
+
+"The NCR came in the dark. They thought we were raiders. I was fourteen. I hid in
+a cistern with my little sister for a day and a half." She pokes the fire. "She
+didn't come out."
+
+> Just listen
+100% You listen. She tells it to the end, and then she goes to sleep, and in the
+morning she makes coffee for everybody without being asked.
+sets: kasi_springs
+
+> Say you're sorry
+100% "Everybody's sorry," Kasi says. "Doesn't bring anybody back." But she
+squeezes your arm before she turns in.
+sets: kasi_springs
+
+=== Kasi and Rook
+crew: Kasi
+with: Rook
+where: miles 160-360
+once: yes
+picture: camp
+after: kasi_springs
+
+Rook hasn't said a word to Kasi since she told the fire about Bitter Springs.
+Tonight he sits down across from her, and takes his helmet off, which he never
+does.
+
+"First Recon did Bitter Springs," he says. "I wasn't there. But I wore the same
+uniform. I've been trying to work out what to say to you for three days."
+
+> Let them have it out
+50% It gets loud. It gets very loud. By morning they're not speaking, but
+they're not fighting either, which counts as peace in the Mojave.
+sets: kasi_rook
+50% They shout until they're hoarse. Then, somehow, they're both crying, and
+nobody ever says anything else about it.
+sets: kasi_rook, kasi_rook_peace
+
+> Step in between them
+100% You get between them before it turns into something worse. For the rest of
+the trip, Kasi and Rook sit on opposite sides of the fire.
+sets: kasi_rook
+
+=== Khan Riders
+crew: Kasi
+where: miles 300-400
+once: yes
+picture: khans
+after: kasi_diner
+
+Three Khans on the road, leather and denim and mohawks, waiting like they knew
+you'd come. The leader grins. "Kasi. Papa Khan misses your cooking. Come home."
+
+"I'm not cooking Jet anymore, Jessup."
+
+"Then you'll cook whatever we tell you."
+
+> Pay them off (100 caps)
+needs: caps 100
+100% Jessup counts the caps twice. "Guess you're worth something after all,"
+he says, and they ride off laughing.
+effects: caps -100
+sets: kasi_free
+
+> Stand with her
+needs: ammo 10
+100% Kasi picks up a rifle before anyone hands her one. "Your move, Jessup."
+sets: kasi_free
+fight: raiders
+
+> Let Kasi talk
+60% Kasi walks up to Jessup and says something in the Khans' own words. He
+stares at her, then laughs, and turns his bike around. "Save me a stool at
+this diner," he calls back.
+sets: kasi_free
+40% Whatever Kasi says, Jessup doesn't like it. He reaches for his gun.
+sets: kasi_free
+fight: raiders
+
+
+# ---- Dutch: inmate 4471 --------------------------------------------------
+
+=== Inmate 4471
+crew: Dutch
+where: miles 10-150
+once: yes
+picture: powderGangers
+
+The number is still stenciled on the back of Dutch's denim jacket: 4471. He
+catches you reading it.
+
+"Armed robbery," he says. "Mojave Express office in Primm. Except it wasn't me.
+It was my kid brother, Teddy. I told them it was me. He was sixteen." He shrugs
+his big shoulders. "Then the Powder Gangers blew the prison open, and here I am."
+
+> Believe him
+100% "Most people don't," Dutch says. He looks at you like he's not sure what to
+do with it.
+sets: dutch_told
+
+> Keep an eye on him
+100% "Smart," Dutch says, without offense. "I would."
+sets: dutch_told
+
+=== Wanted
+crew: Dutch
+where: miles 150-320
+once: yes
+picture: tollbooth
+after: dutch_told
+
+A fresh poster is nailed to a road sign: Dutch's face, badly drawn, and WANTED,
+200 CAPS. Underneath, in smaller letters: ESCAPED NCR CORRECTIONAL FACILITY.
+MURDER OF A GUARD.
+
+Dutch reads it twice. "I didn't kill anybody," he says quietly.
+
+> Tear it down
+100% You tear it down and burn it in the fire that night. Dutch watches it go up
+and doesn't say anything, but he takes the first watch and the last.
+sets: dutch_trusted
+
+> Check the poster
+needs: perception 6
+100% Look closer and the ink's different on the bottom line. Somebody added
+it later. Dutch lets out a breath he's been holding for three months.
+sets: dutch_trusted
+
+> Say nothing
+100% Nobody mentions it. But you notice the rest of the crew watching Dutch a
+little more closely than before.
+sets: dutch_doubted
+
+=== Joe Cobb's Offer
+crew: Dutch
+where: miles 340-380
+once: yes
+picture: powderGangers
+after: dutch_told
+
+Powder Gangers outside Goodsprings, and their leader walks up bold as brass: Joe
+Cobb, with a stick of dynamite behind each ear.
+
+"Dutch! Knew you'd come this way." He grins. "We're taking Goodsprings. Need a
+man who knows his fuses. Come back and there's a cut in it for you."
+
+> Let Dutch answer
+100% Dutch looks at Cobb for a long moment. "I'm reformed, Joe." Cobb spits.
+"Your funeral." They let you pass. Dutch doesn't look back.
+sets: dutch_clean
+
+> Warn Goodsprings
+100% You send a rider ahead to warn the town. Cobb's men are waiting when you pass
+back by, and they aren't happy.
+sets: dutch_clean, warned_goodsprings
+fight: powderGangers
+
+> Offer Cobb caps (60)
+needs: caps 60
+100% Cobb takes the caps and waves you on. "Not you, though," he says to Dutch.
+"Next time." Dutch spits in the dirt at his feet, and climbs back on the wagon.
+effects: caps -60
+sets: dutch_clean
+
+
+# ---- Colm: the trial at the Glow -----------------------------------------
+
+=== The Trial at the Glow
+crew: Colm
+where: miles 60-200
+once: yes
+picture: glowing
+
+The road passes within sight of the Glow, the crater that was West Tek. You can
+see its sickly light from here. Colm won't look at it.
+
+"The Brotherhood sends initiates down there to prove themselves," he says. "I
+went down with Paladin Rhodes. His suit failed on the third level. I ran." He
+adjusts his glasses. "I ran all the way to Shady Sands."
+
+> Tell him anyone would run
+100% "Rhodes didn't," Colm says. But something in his shoulders lets go.
+sets: colm_told
+
+> Ask where he's going now
+100% "Hidden Valley. There's a Brotherhood bunker in the Mojave. Maybe they
+haven't heard." He laughs, not very well. "Or maybe they have."
+sets: colm_told
+
+=== Pre-War Tech
+crew: Colm
+where: miles 180-340
+once: yes
+picture: wreck
+after: colm_told
+
+Colm is under a wrecked delivery truck for an hour, and when he crawls out his
+glasses are cracked and he's grinning. He's holding a sealed crate stamped
+with the RobCo logo, full of parts nobody's made in two hundred years.
+
+> Use it on the wagon
+100% Colm fixes the wagon's axle with parts that are better than new, and
+lectures everyone about them until they beg him to stop.
+effects: wagon +30, parts +1
+sets: colm_tinkered
+
+> Let him keep it
+100% Colm wraps the crate in his robe like a baby. "The Brotherhood will want
+this," he says. "Maybe enough to let me back in."
+sets: colm_tribute
+
+=== Hidden Valley
+crew: Colm
+where: miles 340-410
+once: yes
+picture: robot
+after: colm_told
+
+A patrol in power armor steps out of the dust, and the first one lifts a laser
+rifle. "Caravan. State your business." Colm has gone very pale.
+
+> Colm steps forward
+100% "Initiate Colm," he says, his voice shaking. "From the West Coast. I failed
+my trial at the Glow." A long silence. The paladin takes off her helmet. "Then
+you'd better come with us and try again," she says. Colm looks back at the
+wagon, and nods.
+sets: colm_rejoined
+
+> Offer his crate
+needs: intelligence 7
+100% Colm walks them through the RobCo crate part by part. The paladin whistles
+through her helmet. "Elder McNamara will want to meet whoever found this."
+Colm has never looked so happy, or so scared.
+sets: colm_rejoined, colm_honored
+
+> Hide him in the wagon
+100% You say you're hauling hides to the Strip, and they let you pass. Colm
+climbs out from under the hides an hour later, and doesn't say anything, and
+doesn't have to.
+sets: colm_free

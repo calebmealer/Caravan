@@ -35,27 +35,93 @@
 //   epilogueDead  shown if they died on the road
 //   epilogueIf    more lines added when the journey remembers something
 //                 (a memory set in events.txt with "sets:")
+//   epiloguePlace a stop pictured beside the ending (only if the memory named
+//                 in epiloguePlaceIf is set, when there is one)
 // Their own backstory events are in events.txt, marked "crew: Name".
 
 export const roster = [
     //                                                                     S  P  E  C  I  A  L
     { name: "Marlow", description: "That's you. Caravan master, and the one who gets blamed.", special: [5, 5, 5, 8, 6, 5, 6] },
+
     { name: "Juno", description: "Scout. Spots trouble a mile off, then heads right for it.", special: [4, 9, 5, 3, 5, 8, 6],
-      role: "Scout" },
+      role: "Scout",
+      epilogue: "Juno signed on as a scout for the Crimson Caravan Company, and within a year she was the one they sent when nobody else could find the road. She never covered her wrist again.",
+      epilogueDead: "Juno was buried where she fell, facing east. Somewhere in the Mojave, the Vipers still tell stories about the girl who walked away.",
+      epilogueIf: [
+          { memory: "cutter_saved", text: "Cutter took work mucking the Crimson Caravan stables. Juno pretended not to check on him every morning. He pretended not to notice." },
+          { memory: "cutter_sent", text: "Every few months, a snake scratched into a fence post somewhere along her route told her Cutter was still alive." },
+          { memory: "cutter_turned", text: "She never heard from Cutter again. Some nights she sat up late on the edge of Freeside, watching the road west." },
+      ] },
+
     { name: "Big Tom", description: "Brahmin driver. Talks to the brahmin more than to people.", special: [9, 4, 9, 4, 3, 4, 7],
-      role: "Driver" },
+      role: "Driver",
+      epilogue: "Big Tom drove caravans out of New Vegas for years, and every greenhorn driver in the Mojave learned to talk to their brahmin from him.",
+      epilogueDead: "Big Tom never saw his spring. The brahmin wouldn't pull for anyone else for a week.",
+      epilogueIf: [
+          { memory: "tom_land", text: "He bought the land by the dry spring outside Goodsprings. By the second winter it was running again, and people came from Primm to see a ranch with water on it." },
+          { memory: "clementine_saved", text: "Clementine lived to a great old age, both of her, and bossed every brahmin on the ranch." },
+          { memory: "clementine_lost", text: "He named the first calf born on his land Clementine. Both heads." },
+      ],
+      epiloguePlace: "Goodsprings", epiloguePlaceIf: "tom_land" },
+
     { name: "Doc Ines", description: "Medic. Trained by the Followers of the Apocalypse.", special: [3, 6, 5, 6, 9, 5, 6],
-      role: "Medic" },
+      role: "Medic",
+      epilogue: "Doc Ines set up a clinic in a Freeside storefront, charging what people could pay, which was usually nothing.",
+      epilogueDead: "Doc Ines was buried with her satchel. Whatever was in it went into the ground with her.",
+      epilogueIf: [
+          { memory: "ines_returned", text: "She walked into the Old Mormon Fort and put the Followers' notes on Julie Farkas's desk. They made her wait three days. Then they gave her a coat and a ward of her own." },
+          { memory: "ines_sold", text: "The notes turned up years later in a Crimson Caravan clinic in the Hub, where they saved more lives than the Followers ever could have. Ines never learned that, and never forgave herself." },
+          { memory: "ines_mercy", text: "A thin man from the Hub came to her clinic one day, clean for a year, to say thank you." },
+      ] },
+
     { name: "Rook", description: "Gunhand. Ex-NCR trooper who won't say why he left.", special: [7, 7, 7, 3, 4, 7, 5],
-      role: "Gunhand" },
+      role: "Gunhand",
+      epilogue: "Rook took caravan guard work out of New Vegas and was good at it. He never wore a helmet again.",
+      epilogueDead: "Rook was buried with two sets of dog tags. The crew couldn't bring themselves to separate them.",
+      epilogueIf: [
+          { memory: "rook_found", text: "He went back to Searchlight once a year, on the day the barrels came, and left something on the flagpole." },
+          { memory: "rook_pardoned", text: "The torn warrant stayed in his pocket until the paper wore through." },
+          { memory: "rook_surrenders", text: "He kept his word: when the job was done he walked into the Mojave Outpost and turned himself in. The court-martial heard about Alvarez, and about the barrels. He got two years, and served them, and came out lighter." },
+          { memory: "kasi_rook_peace", text: "Kasi's diner always had a stool for him, at the end of the counter, where he could see the door." },
+      ] },
+
     { name: "Fenn", description: "Ghoul prospector out of Necropolis. Remembers the bombs, and what gas cost before them.",
-      special: [5, 6, 6, 5, 6, 4, 8], role: "Prospector", radResist: 0.5, perk: "Ghoul: shrugs off half of any radiation." },
+      special: [5, 6, 6, 5, 6, 4, 8], role: "Prospector", radResist: 0.5, perk: "Ghoul: shrugs off half of any radiation.",
+      epilogue: "Fenn took a room in Freeside and told anyone who'd listen what everything used to cost. Most of them didn't believe him.",
+      epilogueDead: "Fenn, who had outlived the whole world once, didn't outlive the road to Vegas. His prospector's pan hangs over the Necropolis sewer entrance now.",
+      epilogueIf: [
+          { memory: "fenn_note", text: "In the spring he set out north with June's note in his coat, looking for a Vault-Tec shelter in the mountains. Nobody in Vegas saw him again. The people who knew him like to think he found her." },
+          { memory: "fenn_steady", text: "He never lost his name again. He said it was because somebody had sat up with him, once." },
+      ] },
+
     { name: "Kasi", description: "Walked out on the Great Khans. Can cook anything, and has.", special: [6, 5, 6, 5, 7, 6, 5],
-      role: "Cook" },
+      role: "Cook",
+      epilogue: "Kasi cooked for a Freeside soup kitchen for a while, and then for a casino, and then she didn't have to cook for anybody but herself.",
+      epilogueDead: "Kasi's tin of spices went to whoever did the cooking after her. None of them could make it taste the way she did.",
+      epilogueIf: [
+          { memory: "kasi_diner", text: "She opened her diner at the edge of Freeside: a counter, eight stools, coffee, no chems. There was always a line." },
+          { memory: "kasi_free", text: "The Khans left her alone. Jessup came in once a month and ordered the special, and tipped." },
+      ] },
+
     { name: "Dutch", description: "Walked out of the NCR prison when the Powder Gangers took it. Knows dynamite. Says he's reformed.",
-      special: [8, 5, 7, 4, 5, 5, 6], role: "Blaster" },
+      special: [8, 5, 7, 4, 5, 5, 6], role: "Blaster",
+      epilogue: "Dutch found work blasting new wells for homesteaders around the Mojave, and never once used his skills on anything that didn't need a hole in it.",
+      epilogueDead: "Dutch died a free man, which he said was more than he'd been promised. The number on his jacket was never claimed.",
+      epilogueIf: [
+          { memory: "dutch_trusted", text: "The wanted posters stopped going up after a while. Someone at the NCR had noticed the ink." },
+          { memory: "warned_goodsprings", text: "Goodsprings held when the Powder Gangers came, because it had been warned. They put Dutch's name on the wall at the Prospector Saloon." },
+          { memory: "dutch_doubted", text: "Some of the crew never quite trusted him, and he never quite blamed them." },
+      ] },
+
     { name: "Colm", description: "Brotherhood of Steel initiate who washed out at the Glow. Reads anything with words on it.",
-      special: [4, 6, 4, 5, 9, 5, 7], role: "Scribe" },
+      special: [4, 6, 4, 5, 9, 5, 7], role: "Scribe",
+      epilogue: "Colm set up a stall in Freeside fixing radios and Pip-Boys, and read every book anyone would trade him.",
+      epilogueDead: "Colm was buried with his glasses on, so he could read whatever there is to read on the other side.",
+      epilogueIf: [
+          { memory: "colm_rejoined", text: "He walked into Hidden Valley with the Brotherhood patrol and took his trial again. This time he didn't run." },
+          { memory: "colm_honored", text: "The RobCo crate earned him a place among the Mojave chapter's scribes, and a desk of his own." },
+          { memory: "colm_free", text: "The Brotherhood never came looking. He decided that was its own kind of answer." },
+      ] },
 ];
 
 // How many hired hands you pick at the start, and who comes along if nobody picks
@@ -67,7 +133,7 @@ export const defaultCrew = ["Marlow", "Juno", "Big Tom", "Doc Ines", "Rook"];
 export const hireHeading = "Hire Your Crew";
 export const hirePrompt = "Pick {n} hands for the road.";
 export const hirePicked = "{n} of {total} hired";
-export const hireDone = "Set out with this crew";
+export const hireDone = "These four";
 
 export const specialNames = ["Strength", "Perception", "Endurance", "Charisma", "Intelligence", "Agility", "Luck"];
 export const specialLetters = ["S", "P", "E", "C", "I", "A", "L"];

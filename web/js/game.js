@@ -220,7 +220,7 @@ async function hire(state) {
                 (person.perk ? `<div class="crew-card-status warn">${escapeHtml(person.perk)}</div>` : '') + '</div></div>' +
                 `<div class="special-grid">${special}</div>` +
                 '<div class="treat">' +
-                `<button type="button" class="step" data-toggle ${!on && full ? 'disabled' : ''}>${on ? 'Leave behind' : 'Hire'}</button>` +
+                `<button type="button" class="step" data-toggle ${!on && full ? 'disabled' : ''}>${on ? 'Let go' : 'Hire'}</button>` +
                 `<button type="button" class="continue hire-done" data-done ${full ? '' : 'disabled'}>${escapeHtml(crewData.hireDone)} ›</button>` +
                 '</div></section></div>';
 
@@ -229,16 +229,8 @@ async function hire(state) {
             });
 
             element.querySelectorAll('[data-look]').forEach((button) => button.addEventListener('click', () => {
-                const index = Number(button.dataset.look);
-                // Tapping someone already looked at hires them (or lets them go)
-                if (index === looking) {
-                    if (chosen.has(index)) chosen.delete(index);
-                    else if (chosen.size < crewData.hireCount) chosen.add(index);
-                    audio.play('select');
-                } else {
-                    audio.play('blip');
-                }
-                looking = index;
+                looking = Number(button.dataset.look);
+                audio.play('blip');
                 draw();
                 element.querySelector(`[data-look="${looking}"]`)?.focus({ preventScroll: true });
             }));
@@ -264,7 +256,7 @@ async function hire(state) {
     // the one that drives the wagon
     const hands = [...chosen].sort((a, b) => a - b).map((index) => roster[index].name);
     const driver = hands.indexOf('Big Tom');
-    if (driver > 0) hands.splice(1, 0, ...hands.splice(driver, 1));
+    if (driver >= 0 && driver !== 1) hands.splice(1, 0, ...hands.splice(driver, 1));
     const names = [roster[0].name, ...hands];
     state.hired = crew.setCrew(names);
     state.crew = crew.members.map(() => crew.newMember());
@@ -1036,9 +1028,34 @@ async function celebration(state) {
     scene.destroy();
 }
 
+// What became of everyone: a page for each hand who set out, the way Fallout's ending
+// slides go, from what's written in data/crew.js and what the journey remembers
+async function epilogues(state) {
+    for (const [index, person] of crew.members.entries()) {
+        if (index === 0) continue;
+
+        const alive = state.crew[index].alive;
+        let words = alive ? person.epilogue : person.epilogueDead;
+        if (!words) continue;
+
+        for (const extra of person.epilogueIf || []) {
+            if (state.memories[extra.memory] && (extra.dead ? !alive : alive)) words += '\n\n' + extra.text;
+        }
+
+        // Beside the words, the place they ended up (if the story took them somewhere), or
+        // their face on the Pip-Boy
+        const somewhere = alive && person.epiloguePlace && (!person.epiloguePlaceIf || state.memories[person.epiloguePlaceIf]);
+        const place = somewhere ? landmarks.find((stop) => stop.name === person.epiloguePlace) : null;
+        const frame = crew.portraitFrame(state, index);
+        const picture = place ? { place: place.art } : { person: frame };
+        await ui.pages(person.name, withName(words, person.name), [], picture, place ? { frame, name: person.name } : null);
+    }
+}
+
 async function ending(state, result) {
     if (result === 'arrived') {
         await celebration(state);
+        await epilogues(state);
         let survivors = 0;
         let health = 0;
 

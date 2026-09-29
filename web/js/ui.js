@@ -5,7 +5,7 @@ import * as audio from './audio.js';
 import { escapeHtml, paragraphs, wait } from './util.js';
 import { drawPicture } from './picture.js';
 import { drawFrame } from './assets.js';
-import { drawCaravan, drawItem, drawPlace } from './pipview.js';
+import { drawCaravan, drawItem, drawPlace, drawPortrait } from './pipview.js';
 
 let panel = null;
 let fader = null;
@@ -115,7 +115,7 @@ const heading = (title, back, readout = '') =>
 // (a landmark's art number) is that place, drawn in the Pip-Boy's own color.
 const pictureHtml = (picture) => {
     if (!picture) return '';
-    if (picture.place !== undefined || picture.item !== undefined || picture.caravan) return '<canvas class="pip-picture" width="240" height="150"></canvas>';
+    if (picture.place !== undefined || picture.item !== undefined || picture.caravan || picture.person !== undefined) return '<canvas class="pip-picture" width="240" height="150"></canvas>';
     return '<canvas class="event-picture" width="400" height="120"></canvas>';
 };
 
@@ -125,6 +125,7 @@ function showPicture(element, picture) {
     if (picture.place !== undefined) drawPlace(canvas, picture.place);
     else if (picture.item !== undefined) drawItem(canvas, picture.item);
     else if (picture.caravan) drawCaravan(canvas);
+    else if (picture.person !== undefined) drawPortrait(canvas, picture.person);
     else drawPicture(canvas, picture.name, picture.region, picture.weather, picture.landmark);
 }
 
@@ -136,9 +137,9 @@ export function pages(title, body, lines = [], picture = null, who = null) {
     const summary = lines.length ? `<ul class="summary">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : '';
     const portrait = who ? `<figure class="who"><canvas width="56" height="56" data-portrait="${who.frame}"></canvas>` +
         `<figcaption>${escapeHtml(who.name)}</figcaption></figure>` : '';
-    const placed = picture && (picture.place !== undefined || picture.item !== undefined || picture.caravan);
+    const placed = picture && (picture.place !== undefined || picture.item !== undefined || picture.caravan || picture.person !== undefined);
     const html = heading(title) +
-        (placed ? `<div class="panel-body placed"><div class="reading">${paragraphs(body)}${summary}</div>${pictureHtml(picture)}</div>` :
+        (placed ? `<div class="panel-body placed"><div class="reading">${portrait}${paragraphs(body)}${summary}</div>${pictureHtml(picture)}</div>` :
             picture ? `<div class="panel-body reading pictured"><div class="pictured-side">${pictureHtml(picture)}${portrait}</div>` +
                 `<div class="pictured-text">${paragraphs(body)}${summary}</div></div>` :
             `<div class="panel-body reading">${portrait}${paragraphs(body)}${summary}</div>`) +

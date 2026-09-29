@@ -158,7 +158,7 @@ export function parseEvents(source) {
 
             event = {
                 title, line: lineNumber, minMile: 0, maxMile: 100000, weight: 1, once: false, wild: false, picture: 'road', weather: [],
-                needs: [], after: [], unless: [], scene: '', choices: [], sight: null, stay: null,
+                needs: [], after: [], unless: [], scene: '', choices: [], sight: null, stay: null, crew: null, with: [],
             };
             events.push(event);
             return;
@@ -169,13 +169,13 @@ export function parseEvents(source) {
         const started = Boolean(event.scene || event.choices.length);
         const choice = event.choices[event.choices.length - 1];
         const outcome = choice && choice.outcomes[choice.outcomes.length - 1];
-        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp)\s*:\s*(.*)$/i);
+        const key = line.match(/^(where|weight|needs|once|effects|sets|after|unless|wild|fight|picture|weather|explore|camp|crew|with)\s*:\s*(.*)$/i);
 
         if (key) {
             const name = key[1].toLowerCase();
             const value = key[2].trim();
 
-            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture', 'weather', 'explore', 'camp'].includes(name) && started) {
+            if (['where', 'weight', 'once', 'after', 'unless', 'wild', 'picture', 'weather', 'explore', 'camp', 'crew', 'with'].includes(name) && started) {
                 fail(lineNumber, `"${name}:" must go right under the event title, before the scene.`);
             }
 
@@ -207,6 +207,22 @@ export function parseEvents(source) {
 
                 event.sight = landmarks[index].name;
                 event.stay = name;
+            } else if (name === 'crew' || name === 'with') {
+                // About one of the crew (who must be hired and alive, and becomes {name}),
+                // or needing others along too
+                const names = value.split(',').map((word) => word.trim()).filter(Boolean);
+                const roster = crewData.roster.map((person) => person.name);
+
+                for (const person of names) {
+                    const match = roster.find((known) => known.toLowerCase() === person.toLowerCase());
+                    if (!match) fail(lineNumber, `There's no one called "${person}" in the crew. Use one of: ${roster.join(', ')} (they're in data/crew.js).`);
+                    if (name === 'crew') {
+                        if (event.crew || names.length > 1) fail(lineNumber, 'An event can be about only one person. Put anyone else who has to be there on a "with:" line.');
+                        event.crew = match;
+                    } else {
+                        event.with.push(match);
+                    }
+                }
             } else if (name === 'weather') {
                 if (!value) fail(lineNumber, `Write "weather:" as one or more of: ${WEATHERS.join(', ')}.`);
                 for (const kind of value.toLowerCase().split(',').map((word) => word.trim()).filter(Boolean)) {
@@ -431,11 +447,13 @@ function rememberByTitle(state) {
     state.eventKeys = 'title';
 }
 
-export function pickEvent(state, sight = null, stay = null) {
+// story: only the crew's own stories (events with "crew:") that happen on the road
+export function pickEvent(state, sight = null, stay = null, story = false) {
     rememberByTitle(state);
 
     const weights = allEvents.map((event) => {
         if (event.sight !== sight || event.stay !== stay) return 0;
+        if (story && !event.crew) return 0;
 
         const key = keyOf(event);
         const weather = (state.weatherDay === state.day ? state.weather : null) || 'clear';
@@ -444,10 +462,19 @@ export function pickEvent(state, sight = null, stay = null) {
             !(event.once && state.eventSeen[key]) && !(state.eventGap[key] > 0) &&
             (!event.wild || state.wildWasteland) && hasNeeds(state, event.needs);
 
+        for (const person of [event.crew, ...event.with]) {
+            if (!person) continue;
+            const index = crew.members.findIndex((member) => member.name === person);
+            fits = fits && index >= 0 && state.crew[index].alive;
+        }
+
         for (const memory of event.after) fits = fits && Boolean(state.memories[memory]);
         for (const memory of event.unless) fits = fits && !state.memories[memory];
 
-        return fits ? event.weight * (event.after.length ? rules.followUpBoost : 1) * (event.weather.length ? rules.weatherEventBoost : 1) : 0;
+        // A story part whose stretch of road is nearly behind you comes first
+        const closing = story ? 1 + 60 / Math.max(event.maxMile - state.miles, 4) : 1;
+
+        return fits ? event.weight * closing * (event.after.length ? rules.followUpBoost : 1) * (event.weather.length ? rules.weatherEventBoost : 1) : 0;
     });
 
     const total = weights.reduce((sum, weight) => sum + weight, 0);
@@ -584,8 +611,9 @@ export async function runEvent(ui, sound, state, index, fight) {
     state.eventGap[keyOf(event)] = rules.eventRepeatGap;
     sound.play('alert');
 
-    // The crew member this event happens to, if it names anyone with {name}
-    let victim = crew.pickVictim(state);
+    // The crew member this event happens to, if it names anyone with {name}: the one it's
+    // about, for someone's own story
+    let victim = event.crew ? crew.members.findIndex((member) => member.name === event.crew) : crew.pickVictim(state);
     const region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' :
         state.miles >= rules.highwayMile ? 'highway' : 'california';
     // The picture shows the weather of the day the event came up on
@@ -619,14 +647,14 @@ export async function runEvent(ui, sound, state, index, fight) {
         // A stat check names whoever passed it
         const special = choice.needs.find((need) => SPECIAL[need.stat]);
 
-        if (special) victim = crew.bestAt(state, SPECIAL_INDEX[special.stat]);
+        if (special && !event.crew) victim = crew.bestAt(state, SPECIAL_INDEX[special.stat]);
     } else {
         body = scene + '\n\n';
     }
 
     const rolled = rollOutcome(state, choice);
 
-    if (rolled.victim !== null) victim = rolled.victim;
+    if (rolled.victim !== null && !event.crew) victim = rolled.victim;
 
     const outcome = rolled.outcome;
     body += (outcome.tag ? outcome.tag + ' ' : '') + withName(outcome.text, crew.members[victim].name);

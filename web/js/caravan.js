@@ -310,6 +310,17 @@ export function advanceDay(state, resting, stopAt = -1) {
     if (result.result !== 'traveling') result.stop = true;
 
     // A chance of a random event on an ordinary travel day
+    // A part of someone in the crew's own story, when one is ready and none came up lately.
+    // It can come the day you reach a town too, after the town (that evening)
+    const calm = !result.stop || (result.reachedLandmark && result.result === 'traveling' && !result.death);
+    if (!resting && calm && state.day - (state.storyDay ?? -99) >= rules.storyGapDays && rand(100) < rules.storyChance) {
+        result.event = pickEvent(state, null, null, true);
+        if (result.event >= 0) {
+            result.stop = true;
+            state.storyDay = state.day;
+        }
+    }
+
     if (!resting && !result.stop && rand(100) < rules.eventChance) {
         result.event = pickEvent(state);
         result.stop = result.event >= 0;
