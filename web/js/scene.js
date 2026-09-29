@@ -1406,6 +1406,38 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
+    // How the wagon's been knocked about, over the top of its picture: patches sewn onto the
+    // canvas once it's worn, then a long tear with a loose corner flapping once it's battered
+    drawWagonWear(context, x, y, wear, moving) {
+        if (wear < 1) return;
+
+        const patch = (px, py, w, h, color) => {
+            context.fillStyle = color;
+            context.fillRect(x + px, y + py, w, h);
+            context.fillStyle = 'rgba(70, 56, 44, 0.8)';
+            for (let i = 0; i < w; i += 1.5) context.fillRect(x + px + i, y + py, 0.5, 0.5);         // stitches
+            for (let i = 0; i < w; i += 1.5) context.fillRect(x + px + i, y + py + h - 0.5, 0.5, 0.5);
+        };
+        patch(14, 6, 5, 4, 'rgb(196, 176, 140)');
+        patch(49, 12, 4, 3.5, 'rgb(170, 150, 118)');
+
+        if (wear < 2) return;
+
+        // A tear across the canvas, dark inside
+        context.fillStyle = 'rgb(40, 30, 26)';
+        const tear = [[54, 6], [54.5, 7], [55, 8], [55, 9], [55.5, 10], [56, 11], [56, 12]];
+        for (const [tx, ty] of tear) context.fillRect(x + tx, y + ty, 1, 1);
+        // The loose corner, flapping up as the wagon moves
+        const flap = moving ? Math.sin(this.time * 9) * 1.2 : 0;
+        context.fillStyle = 'rgb(222, 208, 178)';
+        context.beginPath();
+        context.moveTo(x + 56, y + 12);
+        context.lineTo(x + 59, y + 12.5 - flap);
+        context.lineTo(x + 57, y + 14);
+        context.closePath();
+        context.fill();
+    }
+
     // Someone standing still breathes: every couple of seconds their shoulders rise half a
     // pixel. Each person at their own pace.
     breath(index) {
@@ -1580,7 +1612,8 @@ export class Scene {
         // At camp it's parked, unhitched, its tongue down on the ground
         const wagonFrame = this.camp ? WAGON_WEARS_AT * WAGON_SWINGS * WAGON_SIZE.frames + wear
             : (wear * WAGON_SWINGS + swing) * WAGON_SIZE.frames + wheel;
-        const rock = moving && Math.floor(frame / 14) % 3 === 0 ? -0.5 : 0;
+        // A battered wagon rocks more, and lurches now and then
+        const rock = moving && (Math.floor(frame / 14) % 3 === 0 || (wear === 2 && Math.floor(frame / 9) % 7 === 3)) ? -0.5 : 0;
         // Lanterns, for their glow at night: the wagon's (swinging with the frame) and any
         // hanging off a brahmin's load
         this.lanterns = [{ x: wagon.x + 63 + [0, 0.5, 0, -0.5][swing], y: wagon.y + 9.5 + rock }];
@@ -1652,6 +1685,7 @@ export class Scene {
         brahmin.filter((beast) => beast.y < 122).forEach(drawBrahmin);
 
         this.drawLit(context, 'wagon_hd', WAGON_SIZE.width, WAGON_SIZE.height, wagonFrame, wagon.x, wagon.y + rock);
+        this.drawWagonWear(context, wagon.x, wagon.y + rock, wear, moving);
 
         if (moving) {
             // Dust kicked up by the brahmin's hooves and the wheels: soft puffs that swell and
