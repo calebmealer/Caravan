@@ -11,7 +11,7 @@ import { pictureNames } from './picture.js';
 import * as rules from '../data/rules.js';
 import { drawFrame, drawFrameHD, images } from './assets.js';
 import { Scene, CREW_X, CREW_Y, WIDTH, HEIGHT } from './scene.js';
-import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
+import { Flash, Marks, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky, shooterFor, Tracers } from './shooting.js';
 import { pick, rand, randRange } from './util.js';
 
 // Rocks (and a wrecked car) to hide behind: top-left corner, picture, and
@@ -33,7 +33,6 @@ const FIRE_TIME = 0.22;
 const ATTACK_TIME = 1.2;    // seconds between a charger's attacks
 const DOWN_TIME = 1.2;
 const HIT_TIME = 0.12;      // how long someone flashes white when hit
-const TRACER_TIME = 0.14;
 
 // A thin red ring around each attacker's sprite, so they stand out from the
 // rocks and scenery. Made once per sheet from the sprite's own outline.
@@ -306,7 +305,7 @@ async function battle(state, stage, canvas, hud, group) {
     let ending = null;
     let endWait = 0;
     let time = 0;
-    let tracers = [];
+    const tracers = new Tracers();
 
     const setCounters = buildHud(hud, group.title, fights.runLabel, () => {
         if (!ending) {
@@ -332,7 +331,7 @@ async function battle(state, stage, canvas, hud, group) {
         // A shot leaves a streak from the gun to whoever it hit, so you can see where it came from
         if (!side && enemy.spot) {
             const [x, y] = enemy.muzzle();
-            tracers.push({ x, y, tx: CREW_X[victim] + randRange(-3, 3), ty: CREW_Y + 12 + randRange(-4, 4), time: TRACER_TIME });
+            tracers.add(x, y, CREW_X[victim] + randRange(-3, 3), CREW_Y + 12 + randRange(-4, 4));
         }
         crew.changeHealth(member, -enemy.info.damage, 'violence');
 
@@ -365,6 +364,14 @@ async function battle(state, stage, canvas, hud, group) {
         state.ammo -= fights.ammoPerShot;
         audio.play('gunshot');
         const target = closestHit(enemies, x, y, bonus.reach);
+
+        // Whoever's nearest that side raises their rifle and fires: a flash at the muzzle and a
+        // streak to where the shot lands
+        const shooter = shooterFor(state, scene, x);
+        if (shooter >= 0) {
+            const [mx, my] = scene.aim(shooter, x < CREW_X[shooter] + 8);
+            tracers.add(mx, my, x, y);
+        }
 
         if (target) {
             target.hit(lucky(bonus) ? 2 : 1);
@@ -444,29 +451,8 @@ async function battle(state, stage, canvas, hud, group) {
             for (const spot of COVER) drawFrameHD(context, 'cover_hd', 64, 32, spot.art, spot.x, spot.y);
             for (const enemy of enemies) if (!enemy.spot) enemy.draw(context, blink);
 
-            // Tracers and muzzle flares
-            for (const tracer of tracers) tracer.time -= seconds;
-            tracers = tracers.filter((tracer) => tracer.time > 0);
-            for (const tracer of tracers) {
-                const fade = tracer.time / TRACER_TIME;
-                const glow = context.createRadialGradient(tracer.x, tracer.y, 0, tracer.x, tracer.y, 9);
-                glow.addColorStop(0, `rgba(255, 226, 150, ${0.8 * fade})`);
-                glow.addColorStop(1, 'rgba(255, 180, 90, 0)');
-                context.fillStyle = glow;
-                context.fillRect(tracer.x - 9, tracer.y - 9, 18, 18);
-                // The streak: a short bright dash partway along the line
-                const t = 1 - fade;
-                const along = (a) => [tracer.x + (tracer.tx - tracer.x) * a, tracer.y + (tracer.ty - tracer.y) * a];
-                const [x0, y0] = along(Math.max(t - 0.25, 0));
-                const [x1, y1] = along(Math.min(t + 0.1, 1));
-                context.strokeStyle = `rgba(255, 236, 170, ${0.9 * fade + 0.1})`;
-                context.lineWidth = 1;
-                context.beginPath();
-                context.moveTo(x0, y0);
-                context.lineTo(x1, y1);
-                context.stroke();
-            }
-
+            tracers.update(seconds);
+            tracers.draw(context);
             marks.draw(context);
             flash.draw(context);
 

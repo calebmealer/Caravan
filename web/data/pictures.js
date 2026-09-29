@@ -25,7 +25,7 @@
  *             gecko, molerat, bighorner, radscorpion, cazador,
  *             deathclaw, mrHandy, securitron,
  *             wagon, brahmin, fire, rock, boulder, car
- *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit)
+ *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit, aim)
  *             wagon: stand, worn, broken, parked (at camp, unhitched)
  *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve; securitron: stand, attack, wave); brahmin: walk, graze, stand, rest
  *     x:      across the picture, 0 (left) to 200 (right)
@@ -50,7 +50,7 @@ export const pictures = {
         time: 40,
         actors: [
             { who: 'wagon', x: 52, y: 52 },
-            { who: 'rook', pose: 'stand', x: 96 },
+            { who: 'rook', pose: 'aim', x: 96 },
             { who: 'raider', pose: 'aim', x: 150, y: 48, flip: true },
             { who: 'boulder', x: 150, y: 52 },
             { who: 'raider', pose: 'fire', x: 180, y: 55, flip: true },
@@ -69,7 +69,7 @@ export const pictures = {
     radscorpions: {
         time: 30,
         actors: [
-            { who: 'juno', pose: 'stand', x: 70 },
+            { who: 'juno', pose: 'aim', x: 70 },
             { who: 'radscorpion', pose: 'attack', x: 124, flip: true },
             { who: 'radscorpion', pose: 'move', x: 168, y: 51, flip: true },
         ],
@@ -172,7 +172,7 @@ export const pictures = {
     geckos: {
         time: 35,
         actors: [
-            { who: 'juno', pose: 'stand', x: 56 },
+            { who: 'juno', pose: 'aim', x: 56 },
             { who: 'gecko', pose: 'move', x: 108, flip: true },
             { who: 'gecko', pose: 'attack', x: 140, y: 54, flip: true },
             { who: 'gecko', pose: 'move', x: 172, y: 50, flip: true },
@@ -216,7 +216,7 @@ export const pictures = {
     ghouls: {
         time: 78,
         actors: [
-            { who: 'rook', pose: 'stand', x: 48 },
+            { who: 'rook', pose: 'aim', x: 48 },
             { who: 'ghoul', pose: 'run', x: 110, flip: true },
             { who: 'ghoul', pose: 'aim', x: 140, y: 52, flip: true },
             { who: 'ghoul', pose: 'run', x: 172, y: 50, flip: true },
@@ -283,7 +283,7 @@ export const pictures = {
     mutants: {
         time: 40,
         actors: [
-            { who: 'rook', pose: 'stand', x: 48 },
+            { who: 'rook', pose: 'aim', x: 48 },
             { who: 'superMutant', pose: 'walk', x: 132, flip: true },
             { who: 'superMutant', pose: 'aim', x: 168, y: 52, flip: true },
         ],
@@ -299,7 +299,7 @@ export const pictures = {
     vipers: {
         time: 40,
         actors: [
-            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'marlow', pose: 'aim', x: 50 },
             { who: 'viper', pose: 'aim', x: 138, y: 49, flip: true },
             { who: 'rock', x: 138, y: 53 },
             { who: 'viper', pose: 'run', x: 176, flip: true },
@@ -316,7 +316,7 @@ export const pictures = {
     fiends: {
         time: 74,
         actors: [
-            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'marlow', pose: 'aim', x: 50 },
             { who: 'fiend', pose: 'fire', x: 138, flip: true },
             { who: 'fiend', pose: 'aim', x: 168, y: 51, flip: true },
         ],

@@ -22,7 +22,7 @@ const GROUND = 56;             // where feet stand, in picture pixels
 // the first frame for this one, frames for each pose, and a sheet of parts that
 // glow in the dark (like eyes), if any
 const PEOPLE_POSES = { run: 0, walk: 0, aim: 2, fire: 3, down: 4, stand: 0 };
-const CREW_POSES = { walk: 0, stand: 8, sit: 9 };
+const CREW_POSES = { walk: 0, stand: 8, sit: 9, aim: 10, fire: 10 };
 const CREATURE_POSES = { move: 0, walk: 0, attack: 2, dead: 3, stand: 0 };
 const EXTRA_POSES = { walk: 0, move: 0, run: 1, stand: 2, aim: 3, fire: 3 };
 

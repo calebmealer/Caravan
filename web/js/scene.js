@@ -47,11 +47,13 @@ const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
 export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
 export const CREW_Y = 136;
-const DRIVER = 2;                                    // the second hand hired rides on the wagon seat
+export const DRIVER = 2;                             // the second hand hired rides on the wagon seat
 const DRIVER_Y = 114;
 const CREW_SIZE = { width: 32, height: 64, frames: 11 };             // in crew_hd.png
 const POSE_STAND = 8;
 const POSE_SIT = 9;
+const POSE_AIM = 10;
+const AIM_SECONDS = 0.45;
 
 // Where harness and reins attach, relative to each sprite's top-left corner
 const WAGON_TONGUE = { x: 71, y: 28.5 };
@@ -1457,6 +1459,19 @@ export class Scene {
         context.fill();
     }
 
+    // In a fight or on a hunt: someone raises their rifle toward the left or right for a moment
+    // and fires. Returns where the muzzle is, for the shot's flash and tracer.
+    aim(index, left) {
+        if (!this.aims) this.aims = new Map();
+        this.aims.set(index, { until: this.time + AIM_SECONDS, left });
+        return [CREW_X[index] - 8 + (left ? 1 : CREW_SIZE.width - 1), CREW_Y + 23];
+    }
+
+    aiming(index) {
+        const aim = this.aims?.get(index);
+        return aim && this.time < aim.until ? aim : null;
+    }
+
     // Someone standing still breathes: every couple of seconds their shoulders rise half a
     // pixel. Each person at their own pace.
     breath(index) {
@@ -1778,8 +1793,9 @@ export class Scene {
                 this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + (sitting ? POSE_SIT : POSE_STAND), x - 8,
                     y + this.breath(index), this.glancing(index) ? !flip : flip);
             } else if (this.stopped) {
-                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + POSE_STAND, CREW_X[index] - 8,
-                    CREW_Y + this.breath(index));
+                const aim = this.aiming(index);
+                this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + (aim ? POSE_AIM : POSE_STAND), CREW_X[index] - 8,
+                    CREW_Y + (aim ? 0 : this.breath(index)), aim ? aim.left : false);
             } else {
                 const step = (Math.floor(this.time * 12) + index * 3) % 8;
                 this.drawLit(context, 'crew_hd', CREW_SIZE.width, CREW_SIZE.height, base + step, CREW_X[index] - 8, CREW_Y);

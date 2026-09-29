@@ -5,7 +5,7 @@ import * as rules from '../data/rules.js';
 import * as fights from '../data/fights.js';
 import * as crew from './crew.js';
 import { drawFrameHD } from './assets.js';
-import { HEIGHT, WIDTH } from './scene.js';
+import { CREW_X, DRIVER, HEIGHT, WIDTH } from './scene.js';
 import { escapeHtml, rand } from './util.js';
 
 const best = (state, stat) => crew.members[crew.bestAt(state, stat)].special[stat] - rules.specialAverage;
@@ -100,6 +100,46 @@ export class Popups {
     }
 }
 
+// Shots in flight: a flare at the muzzle, and a short bright streak racing to where it lands
+const TRACER_TIME = 0.14;
+
+export class Tracers {
+    constructor() {
+        this.tracers = [];
+    }
+
+    add(x, y, tx, ty) {
+        this.tracers.push({ x, y, tx, ty, time: TRACER_TIME });
+    }
+
+    update(seconds) {
+        for (const tracer of this.tracers) tracer.time -= seconds;
+        this.tracers = this.tracers.filter((tracer) => tracer.time > 0);
+    }
+
+    draw(context) {
+        for (const tracer of this.tracers) {
+            const fade = tracer.time / TRACER_TIME;
+            const glow = context.createRadialGradient(tracer.x, tracer.y, 0, tracer.x, tracer.y, 9);
+            glow.addColorStop(0, `rgba(255, 226, 150, ${0.8 * fade})`);
+            glow.addColorStop(1, 'rgba(255, 180, 90, 0)');
+            context.fillStyle = glow;
+            context.fillRect(tracer.x - 9, tracer.y - 9, 18, 18);
+            // The streak: a short bright dash partway along the line
+            const t = 1 - fade;
+            const along = (a) => [tracer.x + (tracer.tx - tracer.x) * a, tracer.y + (tracer.ty - tracer.y) * a];
+            const [x0, y0] = along(Math.max(t - 0.25, 0));
+            const [x1, y1] = along(Math.min(t + 0.1, 1));
+            context.strokeStyle = `rgba(255, 236, 170, ${0.9 * fade + 0.1})`;
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(x0, y0);
+            context.lineTo(x1, y1);
+            context.stroke();
+        }
+    }
+}
+
 // A red flash over the scene when someone gets hurt
 export class Flash {
     constructor() {
@@ -183,4 +223,12 @@ export function groundShadow(context, cx, y, halfWidth, strength = 0.38) {
     context.beginPath();
     context.ellipse(cx, y, halfWidth, 1.8, 0, 0, Math.PI * 2);
     context.fill();
+}
+
+// Who fires a shot at x: whoever's standing nearest that way (the driver stays on the wagon
+// seat), passing over anyone who's still got their rifle up from the last shot
+export function shooterFor(state, scene, x) {
+    const standing = state.crew.map((member, index) => (member.alive && index !== DRIVER ? index : -1)).filter((index) => index >= 0);
+    standing.sort((a, b) => Math.abs(CREW_X[a] + 8 - x) - Math.abs(CREW_X[b] + 8 - x));
+    return standing.find((index) => !scene.aiming(index)) ?? standing[0] ?? -1;
 }

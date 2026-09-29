@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { drawFrameHD } from './assets.js';
 import { Scene, CREW_X, WIDTH } from './scene.js';
-import { Flash, Marks, Popups, Trigger, bonuses, buildHud, closestHit, groundShadow, lucky } from './shooting.js';
+import { Flash, Marks, Popups, Trigger, Tracers, bonuses, buildHud, closestHit, groundShadow, lucky, shooterFor } from './shooting.js';
 import { fill, pick, rand, randRange } from './util.js';
 
 const LEFT_STOP = 80;
@@ -118,6 +118,7 @@ async function play(state, stage, canvas, hud) {
     const kinds = hunting.animals.filter((animal) => animal.where === 'anywhere' || animal.where === region);
     const totalChance = kinds.reduce((sum, animal) => sum + animal.chance, 0);
     const result = { meat: 0, bagged: [], hurt: [] };
+    const tracers = new Tracers();
     let animals = [];
     let timeLeft = hunting.huntSeconds;
     let spawnWait = 0.6;
@@ -178,6 +179,13 @@ async function play(state, stage, canvas, hud) {
         audio.play('gunshot');
         const target = closestHit(animals, x, y, bonus.reach);
 
+        // Whoever's nearest raises their rifle and fires
+        const shooter = shooterFor(state, scene, x);
+        if (shooter >= 0) {
+            const [mx, my] = scene.aim(shooter, x < CREW_X[shooter] + 8);
+            tracers.add(mx, my, x, y);
+        }
+
         if (target) {
             target.hit(lucky(bonus) ? 2 : 1);
             marks.add(x, y, true);
@@ -232,6 +240,7 @@ async function play(state, stage, canvas, hud) {
             animals = animals.filter((animal) => !animal.gone);
 
             marks.update(seconds);
+            tracers.update(seconds);
             popups.update(seconds);
             flash.update(seconds);
             scene.update(seconds, 0.35);
@@ -240,6 +249,7 @@ async function play(state, stage, canvas, hud) {
             // Farther animals first, so nearer ones pass in front
             const context = scene.context;
             [...animals].sort((a, b) => a.y - b.y).forEach((animal) => animal.draw(context));
+            tracers.draw(context);
             marks.draw(context);
             popups.draw(context);
             flash.draw(context);

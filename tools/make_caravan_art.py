@@ -2,7 +2,7 @@
 Draws the caravan at the phone version's finer resolution into web/assets/img/:
 
     crew_hd.png     32x64 frames, 11 per crew member (crew.js order):
-                    8 walking, standing, sitting on the wagon seat, standing by the fire
+                    8 walking, standing, sitting on the wagon seat, aiming a rifle
     wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
                     lantern and pots x 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down, flicking its tail;
@@ -167,7 +167,7 @@ CREW = [
 ]
 
 CREW_W, CREW_H = 32, 64
-CREW_FRAMES = 11          # 0-7 walk, 8 stand, 9 sit, 10 stand at camp (same as 8 for now)
+CREW_FRAMES = 11          # 0-7 walk, 8 stand, 9 sit, 10 aiming (in a fight)
 
 
 def leg_points(hip, thigh_angle, flex, thigh=11, shin=11):
@@ -683,7 +683,7 @@ def make_crew():
             draw_person(image, 0, base + frame * CREW_H, look, 'walk', frame / 8)
         draw_person(image, 0, base + 8 * CREW_H, look, 'stand')
         draw_person(image, 0, base + 9 * CREW_H, look, 'sit')
-        draw_person(image, 0, base + 10 * CREW_H, look, 'stand')
+        draw_person(image, 0, base + 10 * CREW_H, look, 'aim')
 
     image.save(os.path.join(IMG_OUT, 'crew_hd.png'))
 
