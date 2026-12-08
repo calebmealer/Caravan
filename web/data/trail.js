@@ -141,7 +141,7 @@ export const landmarks = [
         mile: 385,
         town: false,
         art: 6,
-        arrival: "The quarry town of Sloan is quiet. The workers left when something moved into the quarry.\n\nSmart travelers keep their voices down and their wheels on the road.",
+        arrival: "The quarry town of Sloan is quiet. The crusher hasn't run since something moved into the quarry, and the workers sit outside the mess hall with nothing to do but watch the road.\n\nSmart travelers keep their voices down and their wheels on the road.",
     },
     {
         name: "New Vegas",

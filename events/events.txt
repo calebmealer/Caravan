@@ -178,9 +178,9 @@ effects: caps -60
 
 > Talk them down
 needs: charisma 8
-100% {name} walks right up to the rocks and explains, very reasonably, that
-the NCR pays a bounty on raider helmets and your crew has plenty of bullets.
-The raiders decide to wait for an easier mark.
+100% It takes a few reasonable words, called up at the rocks: the NCR pays a
+bounty on raider helmets, and this crew has plenty of bullets. The raiders
+decide to wait for an easier mark.
 
 > Make a run for it
 if agility 8: {name} grabs the reins and threads the wagon through a gap in
@@ -405,7 +405,7 @@ effects: caps -60, stimpaks +1
 
 > Haggle
 needs: charisma 7, caps 20
-100% {name} talks her down to half price, and she throws in a Stimpak
+100% A little charm gets her down to half price, and she throws in a Stimpak
 because she likes the cut of your caravan.
 effects: caps -20, water +30, stimpaks +1
 
@@ -679,8 +679,8 @@ effects: caps -30
 
 > Swap stories
 needs: charisma 6
-100% {name} trades him a tall tale about the Divide for the map. It's real,
-and the cache is full.
+100% A tall tale about the Divide buys the map. It's real, and the cache is
+full.
 effects: food +40, water +25, ammo +30
 
 > No thanks
@@ -796,8 +796,8 @@ effects: caps -50
 
 > Talk trade
 needs: charisma 7, food 20
-100% {name} spends an hour haggling and comes away with a deal: some of
-your food for a couple of doses of their best medicine.
+100% An hour of haggling ends in a deal: some of your food for a couple of
+doses of their best medicine.
 effects: food -20, stimpaks +2
 sets: khan_friends
 
@@ -1043,7 +1043,7 @@ one carries a minigun like it weighs nothing.
 
 > Talk to them
 needs: charisma 8
-100% {name} greets them politely. They turn out to be looking for "the
+100% A polite greeting goes a long way. They turn out to be looking for "the
 radio lady" on Black Mountain, and they're happy to leave if you point the
 way.
 
@@ -1220,8 +1220,8 @@ effects: caps -30
 
 > Talk them down
 needs: charisma 8
-100% {name} argues that the toll is illegal under NCR law. The raiders are
-so confused that they let you through.
+100% The case gets made, at length, that the toll is illegal under NCR law.
+The raiders are so confused that they let you through.
 
 > Crash the gate
 50% The gate snaps off and you're through before they react.
@@ -1247,7 +1247,8 @@ split open like an egg. Tiny footprints lead away into the desert.
 > Search the wreck
 100% You find a crate of glowing power cells. Nobody knows what they do,
 but a collector on the Strip will pay a fortune.
-effects: caps +150, rads +60
+effects: rads +60
+sets: saucer_cells
 
 > Follow the footprints
 100% The footprints end at a cliff. Something up there is humming. You
@@ -1287,7 +1288,7 @@ effects: food -10
 
 > Praise their pans
 needs: charisma 6
-100% {name} admires their cast iron at length. They're so flattered that
+100% Their cast iron gets admired at length. They're so flattered that
 they give you a basket of fresh-baked mutfruit pies.
 effects: food +20
 
@@ -1451,9 +1452,9 @@ effects: caps -30
 
 > Ask about the city
 needs: charisma 6
-100% {name} sits on the curb with the ghouls and asks what the city was like
-before. It takes an hour. By the end they are showing {name} where the old
-watershed stores are hidden, and filling your bottles from them.
+100% It takes an hour on the curb with the ghouls, asking what the city was
+like before. By the end they are showing you where the old watershed stores
+are hidden, and filling your bottles from them.
 effects: water +12
 
 > Pick through the ruins
@@ -1637,15 +1638,17 @@ effects: rads +150
 explore: Sloan
 picture: deathclaw
 
-The workers' trailers in Sloan are empty, doors open, dinners still on the
-tables. Beyond them, the quarry. Something in it is breathing.
+The quarry workers are still in Sloan, sitting idle outside their trailers.
+"Quarry's closed," the foreman says. "Deathclaws." Beyond the last trailer,
+the quarry. Something in it is breathing.
 
-> Search the trailers
-70% You find the foreman's lockbox, a crate of blasting caps, and spare
-parts for the rock crusher that happen to fit a wagon axle.
+> Salvage the crusher yard
+70% The foreman waves you at the idle rock crusher: it isn't earning
+anything. You come away with spare parts that happen to fit a wagon axle,
+and a few caps he pays you to haul off the scrap.
 effects: caps +30, parts +2
-30% You're halfway through the second trailer when the deathclaw puts its
-head through the wall. You run. {name} is the last one out, and not in one
+30% You're halfway across the crusher yard when a deathclaw comes over the
+quarry lip. You run. {name} is the last one out, and not in one
 piece.
 effects: hurt -30, injured, wagon -15
 
@@ -1665,8 +1668,8 @@ huge shifts in its sleep.
 camp: Sloan
 picture: camp
 
-You make camp in the old workers' bunkhouse, with the door barred. It's the
-first real roof over your heads since Goodsprings.
+The workers let you have their spare bunkhouse, and bar the door behind you.
+It's the first real roof over your heads since Goodsprings.
 
 70% The deathclaws keep to their quarry. You sleep in bunks, with walls, and
 wake up feeling almost human.
@@ -2155,7 +2158,7 @@ after: kasi_diner
 At night Kasi talks about Bitter Springs, the camp in the hills where the Khans
 lived before Red Rock.
 
-"The NCR came in the dark. They thought we were raiders. I was fourteen. I hid in
+"The NCR came in the dark. They thought we were raiders. I was sixteen. I hid in
 a cistern with my little sister for a day and a half." She pokes the fire. "She
 didn't come out."
 

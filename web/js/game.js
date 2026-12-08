@@ -4,7 +4,7 @@ import * as rules from '../data/rules.js';
 import * as text from '../data/text.js';
 import { landmarks } from '../data/trail.js';
 import { items as storeItems } from '../data/store.js';
-import { goods } from '../data/market.js';
+import { goods, curios } from '../data/market.js';
 import * as crewData from '../data/crew.js';
 import * as audio from './audio.js';
 import * as save from './save.js';
@@ -1104,7 +1104,8 @@ async function epilogues(state) {
             // (a line about someone else in the crew only shows if they made it too)
             const other = extra.with ? crew.members.findIndex((member) => member.name === extra.with) : -1;
             const together = !extra.with || (other >= 0 && state.crew[other].alive);
-            if (state.memories[extra.memory] && (extra.dead ? !alive : alive) && together) words += '\n\n' + extra.text;
+            const ruledOut = extra.without && state.memories[extra.without];
+            if (state.memories[extra.memory] && (extra.dead ? !alive : alive) && together && !ruledOut) words += '\n\n' + extra.text;
         }
 
         // Beside the words, the place they ended up (if the story took them somewhere), or
@@ -1135,8 +1136,10 @@ async function ending(state, result) {
         const vegas = landmarks[landmarks.length - 1];
         const cargo = state.goods.reduce((total, crates, index) =>
             total + (vegas.goods && vegas.goods[index] ? crates * crew.barterSellPrice(vegas.goods[index]) : 0), 0);
+        // and so do the odd finds only the Strip has buyers for
+        const finds = curios.filter((find) => state.memories[find.memory]).map((find) => [`${find.name}, sold on the Strip`, find.caps]);
         const rows = [
-            ['Caps', state.caps], ['Cargo sold in Vegas', cargo], ['Crew alive', survivors], ['Crew health', health],
+            ['Caps', state.caps], ['Cargo sold in Vegas', cargo], ...finds, ['Crew alive', survivors], ['Crew health', health],
             ['Brahmin', state.brahmin * rules.scorePerBrahmin],
             ['Supplies left', state.parts * rules.scorePerSparePart + state.stimpaks * rules.scorePerStimpak],
             ['Speed bonus', Math.max(rules.scoreTargetDays - (state.day - 1), 0) * rules.scorePerDaySaved],

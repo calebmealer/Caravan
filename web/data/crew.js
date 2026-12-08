@@ -35,7 +35,8 @@
 //   epilogueDead  shown if they died on the road
 //   epilogueIf    more lines added when the journey remembers something
 //                 (a memory set in events.txt with "sets:"). Add with: "Name"
-//                 for a line about someone else, shown only if they made it too
+//                 for a line about someone else, shown only if they made it too,
+//                 and without: "memory" for a line that another memory rules out
 //   epiloguePlace a stop pictured beside the ending (only if the memory named
 //                 in epiloguePlaceIf is set, when there is one)
 // Their own backstory events are in events.txt, marked "crew: Name".
@@ -49,6 +50,10 @@ export const roster = [
       epilogue: "Juno signed on as a scout for the Crimson Caravan Company, and within a year she was the one they sent when nobody else could find the road. She never covered her wrist again.",
       epilogueDead: "Juno was buried where she fell, facing east. Somewhere in the Mojave, the Vipers still tell stories about the girl who walked away.",
       epilogueIf: [
+          { memory: "juno_told", text: "You were the first person she ever told about the Vipers. You weren't the last." },
+          { memory: "juno_quiet", text: "She never did tell you where the ink came from. She never had to." },
+          { memory: "juno_fought", text: "No Viper ever marked a caravan she rode with again. Word got around about the last ones who tried." },
+          { memory: "juno_parley", text: "The Vipers let her caravans pass after that. Nobody ever learned what she'd said to them, and she never offered." },
           { memory: "cutter_saved", text: "Cutter took work mucking the Crimson Caravan stables. Juno pretended not to check on him every morning. He pretended not to notice." },
           { memory: "cutter_sent", text: "Every few months, a snake scratched into a fence post somewhere along her route told her Cutter was still alive." },
           { memory: "cutter_turned", text: "She never heard from Cutter again. Some nights she sat up late on the edge of Freeside, watching the road west." },
@@ -59,7 +64,10 @@ export const roster = [
       epilogue: "Big Tom drove caravans out of New Vegas for years, and every greenhorn driver in the Mojave learned to talk to their brahmin from him.",
       epilogueDead: "Big Tom never got to live by his spring. The brahmin wouldn't pull for anyone else for a week.",
       epilogueIf: [
+          { memory: "tom_told", text: "He kept a place set for Rosa wherever he ate. Nobody asked twice." },
+          { memory: "tom_bonus", text: "You paid him his bonus in Vegas, like you promised. Clementine had been holding you to it the whole way." },
           { memory: "tom_land", text: "He bought the land by the dry spring outside Goodsprings. By the second winter it was running again, and people came from Primm to see a ranch with water on it." },
+          { memory: "tom_waits", text: "By the time he had his wages, the spring had another man's name on it. He drove past it for years, and never said a word about it." },
           { memory: "clementine_saved", text: "Clementine lived to a great old age, both of her, and bossed every brahmin she ever shared a yoke with." },
           { memory: "clementine_lost", text: "He named the next calf he raised Clementine. Both heads." },
       ],
@@ -82,6 +90,7 @@ export const roster = [
       epilogueIf: [
           { memory: "rook_found", text: "He went back to Searchlight once a year, on the day the barrels came, and left something on the flagpole." },
           { memory: "rook_pardoned", text: "The torn warrant stayed in his pocket until the paper wore through." },
+          { memory: "rook_hidden", text: "The lieutenant's silence held. Rook never forgot what it cost, or who paid it." },
           { memory: "rook_surrenders", text: "He kept his word: when the job was done he walked into the Mojave Outpost and turned himself in. The court-martial heard about Alvarez, and about the barrels. He got two years, and served them, and came out lighter." },
           { memory: "kasi_rook_peace", with: "Kasi", text: "Kasi always kept a stool for him, at the end of the counter, where he could see the door." },
       ] },
@@ -92,6 +101,7 @@ export const roster = [
       epilogueDead: "Fenn, who had outlived the whole world once, didn't outlive the road to Vegas. His prospector's pan hangs over the Necropolis sewer entrance now.",
       epilogueIf: [
           { memory: "fenn_note", text: "In the spring he set out north with June's note in his coat, looking for a Vault-Tec shelter in the mountains. Nobody in Vegas saw him again. The people who knew him like to think he found her." },
+          { memory: "fenn_bound", text: "He kept a length of rope by his bedroll after that, just in case. He never needed it." },
           { memory: "fenn_steady", text: "He never lost his name again. He said it was because somebody had sat up with him, once." },
       ] },
 
@@ -101,6 +111,7 @@ export const roster = [
       epilogueDead: "Kasi's tin of spices went to whoever did the cooking after her. None of them could make it taste the way she did.",
       epilogueIf: [
           { memory: "kasi_diner", text: "So she opened her diner at the edge of Freeside: a counter, eight stools, coffee, no chems. There was always a line." },
+          { memory: "kasi_rook", with: "Rook", without: "kasi_rook_peace", text: "She and Rook never did make peace. They made room, which she said was more than the NCR ever managed." },
           { memory: "kasi_free", text: "The Khans left her alone. Jessup came in once a month and ordered the special, and tipped." },
       ] },
 
@@ -109,6 +120,7 @@ export const roster = [
       epilogue: "Dutch found work blasting new wells for homesteaders around the Mojave, and never once used his skills on anything that didn't need a hole in it.",
       epilogueDead: "Dutch died a free man, which he said was more than he'd been promised. The number on his jacket was never claimed.",
       epilogueIf: [
+          { memory: "dutch_clean", text: "Joe Cobb never did get his blaster back." },
           { memory: "dutch_trusted", text: "The wanted posters stopped going up after a while. Someone at the NCR had noticed the ink." },
           { memory: "warned_goodsprings", text: "Goodsprings held when the Powder Gangers came, because it had been warned. They put Dutch's name on the wall at the Prospector Saloon." },
           { memory: "dutch_doubted", text: "Some of the crew never quite trusted him, and he never quite blamed them." },
@@ -119,6 +131,7 @@ export const roster = [
       epilogue: "Colm set up a stall in Freeside fixing radios and Pip-Boys, and read every book anyone would trade him.",
       epilogueDead: "Colm was buried with his glasses on, so he could read whatever there is to read on the other side.",
       epilogueIf: [
+          { memory: "colm_tinkered", text: "The wagon he mended with two-hundred-year-old parts is still on the Long 15. The axle will outlast the road." },
           { memory: "colm_rejoined", text: "He didn't keep the stall long. He walked back to Hidden Valley and took his trial again. This time he didn't run." },
           { memory: "colm_honored", text: "The RobCo crate earned him a place among the Mojave chapter's scribes, and a desk of his own." },
           { memory: "colm_free", text: "The Brotherhood never came looking. He decided that was its own kind of answer." },
