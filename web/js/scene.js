@@ -590,7 +590,7 @@ export class Scene {
         if (this.bubbleTime > 0) {
             this.bubbleTime -= seconds;
             if (this.bubbleTime <= 0) this.bubble.hidden = true;
-        } else if (!this.stopped) {
+        } else if (!this.stopped && !this.quiet) {
             this.bubbleWait -= seconds;
 
             if (this.bubbleWait <= 0) {
@@ -1586,8 +1586,9 @@ export class Scene {
     // Built on its own layer in drawing order, so a sprite in front hides the rims of
     // whatever is behind it.
     drawRims(context, light) {
-        // Nothing lights the rims at night on the road
-        if (!this.camp && !(this.sun && this.sun.day)) return;
+        // By day the sun edges everyone with light; at night on the road, the moon does, faintly
+        const moonlit = !this.camp && this.sun && !this.sun.day && this.weather !== 'radstorm' && this.weather !== 'dust';
+        if (!this.camp && !(this.sun && this.sun.day) && !moonlit) return;
 
         if (!this.rimLayer) this.rimLayer = document.createElement('canvas');
         const layer = this.rimLayer;
@@ -1621,6 +1622,9 @@ export class Scene {
             } else if (this.sun && this.sun.day) {
                 source = this.sun.x;
                 strength = Math.min(1, light.rays * 1.1) * (1 - light.dark);
+            } else if (moonlit) {
+                source = this.sun.x;
+                strength = 0.75 * light.stars * (this.weather === 'rain' ? 0.5 : 1);
             } else {
                 continue;
             }
@@ -1651,6 +1655,15 @@ export class Scene {
         }
 
         if (any) {
+            if (moonlit) {
+                // The rims are painted warm, for the sun and the fire: moonlight is cold
+                rimContext.setTransform(1, 0, 0, 1, 0, 0);
+                rimContext.globalAlpha = 1;
+                rimContext.globalCompositeOperation = 'source-in';
+                rimContext.fillStyle = 'rgb(112, 136, 196)';
+                rimContext.fillRect(0, rimTop, layer.width, layer.height - rimTop);
+                rimContext.globalCompositeOperation = 'source-over';
+            }
             context.save();
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.globalCompositeOperation = 'lighter';

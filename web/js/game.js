@@ -165,6 +165,9 @@ async function title() {
 
     const showMenu = () => {
         started = true;
+        // (the crew stop talking once the menu is up: their bubbles would sit behind it)
+        scene.quiet = true;
+        scene.bubble.hidden = true;
         audio.unlock();
         audio.music('campfire');
         drawMenu();
@@ -189,6 +192,9 @@ async function title() {
 
     document.removeEventListener('keydown', keys);
     await ui.fadeOut();
+    // The last frame stays on the canvas behind the screens that follow: leave it without the logo
+    scene.logo = false;
+    scene.render();
     scene.destroy();
     return choice;
 }

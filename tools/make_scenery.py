@@ -898,17 +898,26 @@ def make_framing():
     rng = random.Random(4)
     bottom = lambda frame: (frame + 1) * FRAME_HEIGHT - 1  # noqa: E731
 
-    def blob(cx, cy, rx, ry, frame):
-        for y in range(int(cy - ry), int(cy + ry) + 1):
-            for x in range(int(cx - rx), int(cx + rx) + 1):
-                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 and y <= bottom(frame):
-                    lit = ((x - cx) / rx + (y - cy) / ry) < -0.9
-                    canvas.set(x, y, rim if lit else body if (y - cy) < ry * 0.3 else deep)
+    def blob(cx, cy, rx, ry, frame, seed=0):
+        """A boulder: a lumpy outline, lit from the upper left, in shadow underneath."""
+        for y in range(int(cy - ry * 1.15), int(cy + ry * 1.15) + 1):
+            for x in range(int(cx - rx * 1.15), int(cx + rx * 1.15) + 1):
+                nx, ny = (x - cx) / rx, (y - cy) / ry
+                lump = 1 + 0.07 * math.sin(math.atan2(ny, nx) * 5 + seed) + 0.04 * math.sin(math.atan2(ny, nx) * 11 + seed * 2)
+                if nx * nx + ny * ny > lump * lump or y > bottom(frame):
+                    continue
+                shade = nx * 0.55 + ny * 0.85 + ((x * 3 + y * 5) % 7 - 3) * 0.035
+                # A crack or two across the face
+                crack = abs((x - cx) * 0.5 + (y - cy) - math.sin((x + seed * 9) * 0.35) * 2 - ry * 0.15) < 0.7 and -0.5 < nx < 0.6
+                canvas.set(x, y, deep if crack else rim if shade < -0.72 else mid if shade < -0.3 else body if shade < 0.5 else deep)
 
     # 0: a heap of boulders
     b = bottom(0)
-    for cx, cy, rx, ry in ((30, b - 12, 26, 18), (70, b - 8, 30, 16), (50, b - 30, 20, 16), (90, b - 20, 14, 12)):
-        blob(cx, cy, rx, ry, 0)
+    for i, (cx, cy, rx, ry) in enumerate(((52, b - 30, 20, 16), (90, b - 20, 14, 12), (30, b - 12, 26, 18), (70, b - 8, 30, 16))):
+        blob(cx, cy, rx, ry, 0, i * 1.7)
+    for x in range(2, 110, 4):                                       # dry grass at their feet
+        for y in range(b - rng.randint(2, 7), b + 1):
+            canvas.set(x + (b - y) // 3, y, body if rng.random() < 0.7 else mid)
 
     # 1: a Joshua tree
     tree_rng = random.Random(8)
@@ -957,24 +966,47 @@ def make_framing():
 
     branch(52, bottom(2), math.pi / 2 - 0.06, 50, 5)
 
-    # 3: a wrecked car, rusted out and sagging
+    # 3: a wrecked car, rusted out and sagging: nose down on its rims, the glass long gone
     b = bottom(3)
-    for y in range(b - 30, b - 6):
-        for x in range(6, 106):
-            roof = 28 <= x <= 78 and y >= b - 30
-            body_part = y >= b - 18
-            if roof or body_part:
-                canvas.set(x, y, rim if y in (b - 30, b - 18) and x < 60 else body)
-    for x0, x1 in ((34, 50), (54, 74)):
-        for y in range(b - 27, b - 20):
-            for x in range(x0, x1):
-                canvas.set(x, y, 0 if y < b - 22 else deep)
-    for cx in (26, 88):
-        blob(cx, b - 5, 10, 6, 3)
+
+    def car_top(x):
+        """How high the car's outline stands at each point along it, front to back."""
+        for x0, x1, h0, h1 in ((6, 10, 8, 17), (10, 34, 17, 20), (34, 44, 20, 33), (44, 72, 33, 34), (72, 86, 34, 22), (86, 102, 22, 20), (102, 106, 20, 10)):
+            if x0 <= x <= x1:
+                t = (x - x0) / (x1 - x0)
+                return h0 + (h1 - h0) * t
+        return 0
+
+    for x in range(6, 107):
+        top = b - 4 - round(car_top(x)) + (x - 56) // 28            # sagging toward the front
+        for y in range(top, b - 3):
+            belt = b - 4 - 19 + (x - 56) // 28                       # the line under the windows
+            tone = rim if y == top and x < 74 else mid if y < belt + 2 and y > top else body if y < b - 10 else deep
+            canvas.set(x, y, tone)
+        # The windows: open to whatever is behind, with pillars between them
+        if 39 <= x <= 81 and x not in (57, 58, 59, 60):
+            sill = b - 4 - 20 + (x - 56) // 28
+            for y in range(top + 3, sill):
+                if (x - 39) * 1.3 > (sill - y) - 2 and (81 - x) * 0.9 > (sill - y) - 3:
+                    canvas.set(x, y, 0)
+    # Wheel arches: one wheel still on, flat; the other gone, the hub on the ground
+    for cx, has_wheel in ((27, True), (88, False)):
+        for y in range(b - 14, b + 1):
+            for x in range(cx - 11, cx + 12):
+                d = math.hypot(x - cx, (y - (b - 4)) * 1.1)
+                if d <= 10:
+                    canvas.set(x, y, deep if has_wheel and d <= 8.5 else 0 if y < b - 3 and not has_wheel and d < 9 else deep)
+        if has_wheel:
+            for x in range(cx - 3, cx + 4):
+                canvas.set(x, b - 5, body)
+    for x in range(0, 112, 5):                                       # weeds grown up round it
+        for y in range(b - rng.randint(1, 6), b + 1):
+            canvas.set(x + (b - y) // 3, y, body if rng.random() < 0.7 else mid)
 
     # 4: a rock with brush around it
     b = bottom(4)
-    blob(56, b - 14, 36, 18, 4)
+    blob(56, b - 14, 36, 18, 4, 2.3)
+    blob(24, b - 6, 14, 9, 4, 4.1)
     for x in range(8, 106, 3):
         height = rng.randint(4, 12)
         for y in range(b - height, b + 1):
