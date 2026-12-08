@@ -1938,6 +1938,22 @@ def make_extras():
     image.save(os.path.join(IMG_OUT, 'extras_hd.png'))
 
 
+def make_extras_sitting():
+    """One more frame for each of the people in extras_hd.png: sitting down, for event
+    pictures (by a fire, at cards). The paladin and the dog stay on their feet."""
+    image = Image.new('RGBA', (ENEMY_W, ENEMY_H * len(EXTRAS)), (0, 0, 0, 0))
+    for kind, look in enumerate(EXTRAS):
+        cell = Image.new('RGBA', (ENEMY_W, ENEMY_H), (0, 0, 0, 0))
+        if look == 'paladin':
+            draw_power_armor(cell, 'stand', 0)
+        elif look == 'dog':
+            draw_dog(cell, 'stand', 0)
+        else:
+            draw_person(cell, 8, 0, look, 'sit', 0)
+        image.alpha_composite(cell, (0, kind * ENEMY_H))
+    image.save(os.path.join(IMG_OUT, 'extras_sit_hd.png'))
+
+
 # ---- Cover for fights -----------------------------------------------------------------------
 
 def make_cover():
@@ -3165,6 +3181,7 @@ if __name__ == '__main__':
     os.makedirs(IMG_OUT, exist_ok=True)
     make_crew()
     make_extras()
+    make_extras_sitting()
     make_wagon()
     make_rival_wagon()
     make_brahmin()

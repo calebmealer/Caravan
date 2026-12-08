@@ -24,7 +24,7 @@ const GROUND = 56;             // where feet stand, in picture pixels
 const PEOPLE_POSES = { run: 0, walk: 0, aim: 2, fire: 3, down: 4, stand: 0 };
 const CREW_POSES = { walk: 0, stand: 8, sit: 9, aim: 10, fire: 10 };
 const CREATURE_POSES = { move: 0, walk: 0, attack: 2, dead: 3, stand: 0 };
-const EXTRA_POSES = { walk: 0, move: 0, run: 1, stand: 2, aim: 3, fire: 3 };
+const EXTRA_POSES = { walk: 0, move: 0, run: 1, stand: 2, aim: 3, fire: 3, sit: 2 };
 
 const CAST = {
     raider: ['enemies_hd', 48, 64, 0, PEOPLE_POSES],
@@ -67,6 +67,19 @@ const CAST = {
     rock: ['cover_hd', 64, 32, 0, { stand: 0 }],
     boulder: ['cover_hd', 64, 32, 1, { stand: 0 }],
     car: ['cover_hd', 64, 32, 2, { stand: 0 }],
+    // Things to stand people next to (frames of props_hd.png)
+    tree: ['props_hd', 128, 128, 0, { stand: 0 }],
+    table: ['props_hd', 128, 128, 1, { stand: 0 }],
+    tent: ['props_hd', 128, 128, 2, { stand: 0 }],
+    shack: ['props_hd', 128, 128, 3, { stand: 0 }],
+    house: ['props_hd', 128, 128, 4, { stand: 0 }],
+    windmill: ['props_hd', 128, 128, 5, { stand: 0 }],
+    sandbags: ['props_hd', 128, 128, 6, { stand: 0 }],
+    well: ['props_hd', 128, 128, 7, { stand: 0 }],
+    screen: ['props_hd', 128, 128, 8, { stand: 0 }],
+    barrels: ['props_hd', 128, 128, 9, { stand: 0 }],
+    stall: ['props_hd', 128, 128, 10, { stand: 0 }],
+    bunting: ['props_hd', 128, 128, 11, { stand: 0 }],
 };
 
 export const castNames = Object.keys(CAST);
@@ -107,12 +120,14 @@ function drawActor(context, actor, lights = false) {
     if (!cast || (lights && !cast[5])) return;
 
     const [art, width, height, castFirst, poses] = cast;
-    const sheet = lights ? cast[5] : art;
+    // The passers-by have a sheet of their own for sitting down, one frame each
+    const seated = art === 'extras_hd' && actor.pose === 'sit';
+    const sheet = lights ? cast[5] : seated ? 'extras_sit_hd' : art;
     // The crew in a picture are whoever is in that place in this journey's crew
     const first = actor.who === 'subject' ? (subjectArt ?? crew.members[1].art) * 11 :
         actor.who === 'partner' ? (partnerArt ?? crew.members[2].art) * 11 :
         actor.who in CREW_PLACES ? crew.members[CREW_PLACES[actor.who]].art * 11 : castFirst;
-    const frame = first + (poses[actor.pose] ?? 0);
+    const frame = seated ? castFirst / 4 : first + (poses[actor.pose] ?? 0);
     const w = width / 2;
     const h = height / 2;
     const foot = actor.y ?? GROUND;
@@ -120,7 +135,7 @@ function drawActor(context, actor, lights = false) {
     const y = foot - h + (art === 'creatures_hd' ? 2 : art === 'cover_hd' ? 3 : art === 'extras_hd' ? 0 : 1);
 
     // A soft shadow on the ground, for anyone standing on it
-    if (!lights && !actor.reflection && actor.who !== 'cazador' && foot >= 46) {
+    if (!lights && !actor.reflection && actor.who !== 'cazador' && art !== 'props_hd' && foot >= 46) {
         context.fillStyle = 'rgba(28, 18, 20, 0.28)';
         context.beginPath();
         context.ellipse(actor.x, foot + 0.5, Math.max(width * 0.15, 4), 1.6, 0, 0, Math.PI * 2);

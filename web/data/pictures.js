@@ -27,8 +27,12 @@
  *             gecko, molerat, bighorner, radscorpion, cazador,
  *             deathclaw, mrHandy, securitron,
  *             wagon, rivalWagon (another outfit's, in teal and gold), brahmin, fire, rock,
- *             boulder, car
- *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit, aim)
+ *             boulder, car,
+ *             and props to stand people by: tree, table, tent, shack, house, windmill,
+ *             sandbags, well, screen (a picture-house screen and seats), barrels, stall,
+ *             bunting
+ *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit, aim; troopers,
+ *             traders and other passers-by can sit too)
  *             wagon: stand, worn, broken, parked (at camp, unhitched); rivalWagon: stand, parked
  *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve; securitron: stand, attack, wave); brahmin: walk, graze, stand, rest
  *     x:      across the picture, 0 (left) to 200 (right)
@@ -408,7 +412,7 @@ export const pictures = {
         actors: [
             { who: 'marlow', pose: 'sit', x: 84, y: 55 },
             { who: 'fire', x: 110, y: 57 },
-            { who: 'caravaneer', pose: 'stand', x: 138, flip: true },
+            { who: 'caravaneer', pose: 'sit', x: 136, y: 55, flip: true },
             { who: 'brahmin', pose: 'rest', x: 178, y: 50, flip: true },
         ],
     },
@@ -491,8 +495,9 @@ export const pictures = {
         actors: [
             { who: 'wagon', x: 40, y: 51 },
             { who: 'marlow', pose: 'stand', x: 92 },
-            { who: 'mp', pose: 'stand', x: 132, y: 50, flip: true },
-            { who: 'trooper', pose: 'stand', x: 174, y: 52, flip: true },
+            { who: 'table', x: 128, y: 56 },
+            { who: 'mp', pose: 'sit', x: 138, y: 53, flip: true },
+            { who: 'trooper', pose: 'stand', x: 176, y: 52, flip: true },
         ],
     },
     // Pickers and their crates along the orchard road
@@ -502,10 +507,13 @@ export const pictures = {
         view: 60,
         effects: ['crates'],
         actors: [
-            { who: 'marlow', pose: 'stand', x: 46 },
-            { who: 'wanderer', pose: 'stand', x: 94, y: 53, flip: true },
-            { who: 'follower', pose: 'walk', x: 156, y: 50, flip: true },
-            { who: 'brahmin', pose: 'graze', x: 184, y: 48, load: 1 },
+            { who: 'tree', x: 28, y: 50 },
+            { who: 'tree', x: 96, y: 48 },
+            { who: 'tree', x: 168, y: 50 },
+            { who: 'marlow', pose: 'stand', x: 56 },
+            { who: 'wanderer', pose: 'stand', x: 118, y: 54, flip: true },
+            { who: 'barrels', x: 146, y: 57 },
+            { who: 'follower', pose: 'walk', x: 186, y: 55, flip: true },
         ],
     },
     // A herd coming down the road at you
@@ -542,20 +550,20 @@ export const pictures = {
         actors: [
             { who: 'marlow', pose: 'stand', x: 36 },
             { who: 'caravaneer', pose: 'aim', x: 76, y: 55, flip: true },
-            { who: 'brahmin', pose: 'stand', x: 112, y: 50, flip: true, load: 0, hide: 1 },
-            { who: 'brahmin', pose: 'stand', x: 150, y: 54, flip: true, load: 0, hide: 0 },
-            { who: 'brahmin', pose: 'rest', x: 184, y: 49, flip: true, load: 0, hide: 2 },
+            { who: 'barrels', x: 106, y: 57 },
+            { who: 'brahmin', pose: 'stand', x: 150, y: 50, flip: true, load: 0, hide: 1 },
+            { who: 'brahmin', pose: 'rest', x: 186, y: 54, flip: true, load: 0, hide: 2 },
         ],
     },
     // A man selling army crates off the roadside
     surplus: {
         time: 52,
-        effects: ['crates'],
         actors: [
             { who: 'rook', pose: 'stand', x: 50 },
             { who: 'marlow', pose: 'stand', x: 74 },
-            { who: 'prospector', pose: 'stand', x: 154, y: 53, flip: true },
-            { who: 'rock', x: 182, y: 54 },
+            { who: 'barrels', x: 124, y: 57 },
+            { who: 'prospector', pose: 'stand', x: 158, y: 53, flip: true },
+            { who: 'rock', x: 186, y: 54 },
         ],
     },
     // Someone hurrying to catch the wagon up
@@ -613,10 +621,10 @@ export const pictures = {
             { who: 'wagon', pose: 'parked', x: 34, y: 48 },
             { who: 'marlow', pose: 'sit', x: 70, y: 55 },
             { who: 'fire', x: 94, y: 57 },
-            { who: 'wanderer', pose: 'stand', x: 120, flip: true },
+            { who: 'wanderer', pose: 'sit', x: 118, y: 55, flip: true },
             { who: 'dog', pose: 'stand', x: 138, y: 57, flip: true },
-            { who: 'fire', x: 170, y: 49 },
-            { who: 'caravaneer', pose: 'stand', x: 190, y: 49, flip: true },
+            { who: 'tent', x: 172, y: 49 },
+            { who: 'caravaneer', pose: 'stand', x: 150, y: 50, flip: true },
         ],
     },
     // A roadhouse yard at the end of the day
@@ -624,11 +632,11 @@ export const pictures = {
         time: 76,
         view: 140,
         actors: [
-            { who: 'wagon', pose: 'parked', x: 40, y: 49 },
-            { who: 'marlow', pose: 'stand', x: 92 },
-            { who: 'caravaneer', pose: 'stand', x: 122, flip: true },
-            { who: 'car', x: 164, y: 50 },
-            { who: 'brahmin', pose: 'rest', x: 180, y: 57, flip: true },
+            { who: 'wagon', pose: 'parked', x: 36, y: 50 },
+            { who: 'marlow', pose: 'stand', x: 88 },
+            { who: 'house', x: 146, y: 50 },
+            { who: 'caravaneer', pose: 'stand', x: 120, flip: true },
+            { who: 'brahmin', pose: 'rest', x: 186, y: 57, flip: true },
         ],
     },
     // A Ranger's watch post
@@ -637,9 +645,9 @@ export const pictures = {
         actors: [
             { who: 'wagon', x: 38, y: 51 },
             { who: 'marlow', pose: 'stand', x: 90 },
-            { who: 'trooper', pose: 'stand', x: 128, flip: true },
-            { who: 'car', x: 166, y: 50 },
-            { who: 'boulder', x: 172, y: 56 },
+            { who: 'trooper', pose: 'stand', x: 122, flip: true },
+            { who: 'car', x: 172, y: 48 },
+            { who: 'sandbags', x: 160, y: 57 },
         ],
     },
     // Two old ghouls walking home
@@ -670,12 +678,13 @@ export const pictures = {
         time: 40,
         region: 'california',
         actors: [
+            { who: 'bunting', x: 150, y: 52 },
             { who: 'marlow', pose: 'stand', x: 30 },
-            { who: 'prospector', pose: 'stand', x: 70, y: 55 },
-            { who: 'trooper', pose: 'stand', x: 88, y: 52 },
-            { who: 'wanderer', pose: 'stand', x: 106, y: 56 },
-            { who: 'follower', pose: 'stand', x: 136, y: 53, flip: true },
-            { who: 'wagon', x: 172, y: 50, flip: true },
+            { who: 'prospector', pose: 'stand', x: 66, y: 55 },
+            { who: 'trooper', pose: 'stand', x: 84, y: 52 },
+            { who: 'wanderer', pose: 'stand', x: 102, y: 56 },
+            { who: 'follower', pose: 'stand', x: 132, y: 54, flip: true },
+            { who: 'wagon', x: 166, y: 50, flip: true },
         ],
     },
     // Two outfits side by side on the open road
@@ -697,11 +706,13 @@ export const pictures = {
         time: 54,
         view: 80,
         actors: [
-            { who: 'marlow', pose: 'stand', x: 50 },
-            { who: 'tom', pose: 'stand', x: 72, y: 54 },
+            { who: 'house', x: 150, y: 49 },
+            { who: 'windmill', x: 196, y: 50 },
+            { who: 'well', x: 96, y: 52 },
+            { who: 'marlow', pose: 'stand', x: 36 },
+            { who: 'tom', pose: 'stand', x: 58, y: 54 },
             { who: 'prospector', pose: 'stand', x: 124, flip: true },
             { who: 'dog', pose: 'stand', x: 146, y: 57, flip: true },
-            { who: 'boulder', x: 180, y: 52 },
         ],
     },
     // The caravan strung out along the edge of the dry lake
@@ -780,21 +791,23 @@ export const pictures = {
     pictureHouse: {
         time: 90,
         actors: [
-            { who: 'fire', x: 34, y: 56 },
-            { who: 'tom', pose: 'stand', x: 62, y: 52 },
-            { who: 'marlow', pose: 'sit', x: 92, y: 55 },
-            { who: 'juno', pose: 'sit', x: 114, y: 56 },
-            { who: 'ines', pose: 'sit', x: 136, y: 54 },
+            { who: 'fire', x: 30, y: 56 },
+            { who: 'tom', pose: 'stand', x: 58, y: 52 },
+            { who: 'marlow', pose: 'sit', x: 84, y: 55 },
+            { who: 'juno', pose: 'sit', x: 104, y: 56 },
+            { who: 'ines', pose: 'sit', x: 124, y: 54 },
+            { who: 'screen', x: 166, y: 52 },
         ],
     },
     // A roadside stand in the heat
     jerkyStand: {
         time: 50,
-        effects: ['heat', 'crates'],
+        effects: ['heat'],
         actors: [
             { who: 'ines', pose: 'stand', x: 44 },
             { who: 'marlow', pose: 'stand', x: 72 },
-            { who: 'wanderer', pose: 'stand', x: 160, y: 53, flip: true },
+            { who: 'shack', x: 144, y: 51 },
+            { who: 'wanderer', pose: 'stand', x: 108, y: 54, flip: true },
         ],
     },
     // Your fire, and another one far out on the salt
@@ -812,13 +825,14 @@ export const pictures = {
     // The man in the general store, with the town still burning
     generalStore: {
         time: 62,
-        effects: ['smoke', 'crates'],
+        effects: ['smoke'],
         smokeX: 30,
         smokeY: 34,
         actors: [
+            { who: 'house', x: 150, y: 50 },
             { who: 'marlow', pose: 'stand', x: 62 },
-            { who: 'powderGanger', pose: 'stand', x: 96, y: 55, flip: true },
-            { who: 'car', x: 176, y: 50 },
+            { who: 'powderGanger', pose: 'stand', x: 104, y: 55, flip: true },
+            { who: 'barrels', x: 190, y: 56 },
         ],
     },
     // A trooper who never left his post
@@ -828,43 +842,45 @@ export const pictures = {
         glowX: 170,
         actors: [
             { who: 'marlow', pose: 'stand', x: 50 },
-            { who: 'boulder', x: 132, y: 56 },
-            { who: 'trooper', pose: 'aim', x: 140, y: 52, flip: true },
+            { who: 'house', x: 142, y: 50 },
+            { who: 'trooper', pose: 'aim', x: 136, y: 51, flip: true },
         ],
     },
     // A small army camp, upwind
     armyCamp: {
         time: 80,
         actors: [
-            { who: 'marlow', pose: 'stand', x: 52 },
-            { who: 'fire', x: 100, y: 57 },
-            { who: 'mp', pose: 'stand', x: 126, flip: true },
-            { who: 'trooper', pose: 'stand', x: 164, y: 51, flip: true },
-            { who: 'boulder', x: 188, y: 55 },
+            { who: 'marlow', pose: 'stand', x: 46 },
+            { who: 'fire', x: 92, y: 57 },
+            { who: 'mp', pose: 'sit', x: 116, y: 55, flip: true },
+            { who: 'tent', x: 152, y: 49 },
+            { who: 'trooper', pose: 'stand', x: 138, y: 52, flip: true },
+            { who: 'sandbags', x: 182, y: 57 },
         ],
     },
     // The cook and the cookfire
     cook: {
         time: 46,
-        effects: ['crates'],
         actors: [
             { who: 'tom', pose: 'stand', x: 36 },
             { who: 'marlow', pose: 'stand', x: 60 },
             { who: 'fire', x: 88, y: 57 },
-            { who: 'wanderer', pose: 'stand', x: 104, y: 53, flip: true },
-            { who: 'boulder', x: 178, y: 51 },
+            { who: 'wanderer', pose: 'stand', x: 108, y: 53, flip: true },
+            { who: 'table', x: 140, y: 55 },
+            { who: 'shack', x: 176, y: 48 },
         ],
     },
     // The quarry crew at cards in the evening
     messHall: {
         time: 80,
-        effects: ['crates'],
         actors: [
-            { who: 'marlow', pose: 'sit', x: 60, y: 55 },
-            { who: 'fire', x: 84, y: 57 },
-            { who: 'prospector', pose: 'stand', x: 102, y: 52, flip: true },
-            { who: 'caravaneer', pose: 'stand', x: 160, y: 56, flip: true },
-            { who: 'wanderer', pose: 'stand', x: 182, y: 52, flip: true },
+            { who: 'shack', x: 40, y: 47 },
+            { who: 'marlow', pose: 'sit', x: 84, y: 55 },
+            { who: 'table', x: 112, y: 57 },
+            { who: 'prospector', pose: 'sit', x: 138, y: 55, flip: true },
+            { who: 'caravaneer', pose: 'sit', x: 118, y: 51, flip: true },
+            { who: 'wanderer', pose: 'stand', x: 170, y: 53, flip: true },
+            { who: 'barrels', x: 192, y: 56 },
         ],
     },
 
