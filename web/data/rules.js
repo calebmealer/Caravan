@@ -10,11 +10,11 @@
 
 export const startingCaps = 850;
 
-// The date the caravan leaves Shady Sands. New Vegas begins on October 19,
-// 2281, so a thirty-day trip from here arrives just before it.
+// The date the caravan leaves Shady Sands: early October 2281, so that Nipton has
+// burned and the Powder Gangers are eyeing Goodsprings by the time you get there.
 export const startYear = 2281;
-export const startMonth = 9;
-export const startDay = 15;
+export const startMonth = 10;
+export const startDay = 1;
 
 // A shortcut on the title screen that starts a new journey at a later stop,
 // for trying out the end of the trail. Put a stop's name from trail.js here,
@@ -65,7 +65,7 @@ export const storyUrgentMiles = 50;
 
 // Events that wait for weather ("weather:" in events.txt) count this many times
 // their weight on a day with that weather, so they come up when it arrives.
-export const weatherEventBoost = 4;
+export const weatherEventBoost = 12;
 
 // Chance of weather on each travel day, in percent. Checked in this order, so
 // a dust storm day can't also be a rain day.

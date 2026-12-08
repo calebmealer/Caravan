@@ -34,7 +34,8 @@
 //   epilogue   what became of them, shown at New Vegas if they made it
 //   epilogueDead  shown if they died on the road
 //   epilogueIf    more lines added when the journey remembers something
-//                 (a memory set in events.txt with "sets:")
+//                 (a memory set in events.txt with "sets:"). Add with: "Name"
+//                 for a line about someone else, shown only if they made it too
 //   epiloguePlace a stop pictured beside the ending (only if the memory named
 //                 in epiloguePlaceIf is set, when there is one)
 // Their own backstory events are in events.txt, marked "crew: Name".
@@ -56,11 +57,11 @@ export const roster = [
     { name: "Big Tom", description: "Brahmin driver. Talks to the brahmin more than to people.", special: [9, 4, 9, 4, 3, 4, 7],
       role: "Driver",
       epilogue: "Big Tom drove caravans out of New Vegas for years, and every greenhorn driver in the Mojave learned to talk to their brahmin from him.",
-      epilogueDead: "Big Tom never saw his spring. The brahmin wouldn't pull for anyone else for a week.",
+      epilogueDead: "Big Tom never got to live by his spring. The brahmin wouldn't pull for anyone else for a week.",
       epilogueIf: [
           { memory: "tom_land", text: "He bought the land by the dry spring outside Goodsprings. By the second winter it was running again, and people came from Primm to see a ranch with water on it." },
-          { memory: "clementine_saved", text: "Clementine lived to a great old age, both of her, and bossed every brahmin on the ranch." },
-          { memory: "clementine_lost", text: "He named the first calf born on his land Clementine. Both heads." },
+          { memory: "clementine_saved", text: "Clementine lived to a great old age, both of her, and bossed every brahmin she ever shared a yoke with." },
+          { memory: "clementine_lost", text: "He named the next calf he raised Clementine. Both heads." },
       ],
       epiloguePlace: "Goodsprings", epiloguePlaceIf: "tom_land" },
 
@@ -69,20 +70,20 @@ export const roster = [
       epilogue: "Doc Ines set up a clinic in a Freeside storefront, charging what people could pay, which was usually nothing.",
       epilogueDead: "Doc Ines was buried with her satchel. Whatever was in it went into the ground with her.",
       epilogueIf: [
-          { memory: "ines_returned", text: "She walked into the Old Mormon Fort and put the Followers' notes on Julie Farkas's desk. They made her wait three days. Then they gave her a coat and a ward of her own." },
-          { memory: "ines_sold", text: "The notes turned up years later in a Crimson Caravan clinic in the Hub, where they saved more lives than the Followers ever could have. Ines never learned that, and never forgave herself." },
+          { memory: "ines_returned", text: "She walked into the Old Mormon Fort and put the Followers' notes on Julie Farkas's desk. They made her wait three days. Then they gave her back her coat, and their blessing for the storefront." },
+          { memory: "ines_sold", text: "The notes turned up years later in a company doctor's office in the Hub, where they saved more lives than the Followers ever could have. Ines never learned that, and never forgave herself." },
           { memory: "ines_mercy", text: "A thin man from the Hub came to her clinic one day, clean for a year, to say thank you." },
       ] },
 
     { name: "Rook", description: "Gunhand. Ex-NCR trooper who won't say why he left.", special: [7, 7, 7, 3, 4, 7, 5],
       role: "Gunhand",
       epilogue: "Rook took caravan guard work out of New Vegas and was good at it. He never wore a helmet again.",
-      epilogueDead: "Rook was buried with two sets of dog tags. The crew couldn't bring themselves to separate them.",
+      epilogueDead: "Rook was buried with his dog tags on. Nobody had the heart to take them.",
       epilogueIf: [
           { memory: "rook_found", text: "He went back to Searchlight once a year, on the day the barrels came, and left something on the flagpole." },
           { memory: "rook_pardoned", text: "The torn warrant stayed in his pocket until the paper wore through." },
           { memory: "rook_surrenders", text: "He kept his word: when the job was done he walked into the Mojave Outpost and turned himself in. The court-martial heard about Alvarez, and about the barrels. He got two years, and served them, and came out lighter." },
-          { memory: "kasi_rook_peace", text: "Kasi's diner always had a stool for him, at the end of the counter, where he could see the door." },
+          { memory: "kasi_rook_peace", with: "Kasi", text: "Kasi always kept a stool for him, at the end of the counter, where he could see the door." },
       ] },
 
     { name: "Fenn", description: "Ghoul prospector out of Necropolis. Remembers the bombs, and what gas cost before them.",
@@ -99,7 +100,7 @@ export const roster = [
       epilogue: "Kasi cooked for a Freeside soup kitchen for a while, and then for a casino, and then she didn't have to cook for anybody but herself.",
       epilogueDead: "Kasi's tin of spices went to whoever did the cooking after her. None of them could make it taste the way she did.",
       epilogueIf: [
-          { memory: "kasi_diner", text: "She opened her diner at the edge of Freeside: a counter, eight stools, coffee, no chems. There was always a line." },
+          { memory: "kasi_diner", text: "So she opened her diner at the edge of Freeside: a counter, eight stools, coffee, no chems. There was always a line." },
           { memory: "kasi_free", text: "The Khans left her alone. Jessup came in once a month and ordered the special, and tipped." },
       ] },
 
@@ -118,7 +119,7 @@ export const roster = [
       epilogue: "Colm set up a stall in Freeside fixing radios and Pip-Boys, and read every book anyone would trade him.",
       epilogueDead: "Colm was buried with his glasses on, so he could read whatever there is to read on the other side.",
       epilogueIf: [
-          { memory: "colm_rejoined", text: "He walked into Hidden Valley with the Brotherhood patrol and took his trial again. This time he didn't run." },
+          { memory: "colm_rejoined", text: "He didn't keep the stall long. He walked back to Hidden Valley and took his trial again. This time he didn't run." },
           { memory: "colm_honored", text: "The RobCo crate earned him a place among the Mojave chapter's scribes, and a desk of his own." },
           { memory: "colm_free", text: "The Brotherhood never came looking. He decided that was its own kind of answer." },
       ] },

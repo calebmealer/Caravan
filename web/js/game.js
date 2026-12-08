@@ -1045,7 +1045,10 @@ async function epilogues(state) {
         if (!words) continue;
 
         for (const extra of person.epilogueIf || []) {
-            if (state.memories[extra.memory] && (extra.dead ? !alive : alive)) words += '\n\n' + extra.text;
+            // (a line about someone else in the crew only shows if they made it too)
+            const other = extra.with ? crew.members.findIndex((member) => member.name === extra.with) : -1;
+            const together = !extra.with || (other >= 0 && state.crew[other].alive);
+            if (state.memories[extra.memory] && (extra.dead ? !alive : alive) && together) words += '\n\n' + extra.text;
         }
 
         // Beside the words, the place they ended up (if the story took them somewhere), or

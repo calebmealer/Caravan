@@ -144,7 +144,7 @@
 #                  spending ammo. Winning and losing are written in
 #                  web/data/fights.js. The fights are:
 #                    raiders, vipers, jackals, fiends, powderGangers,
-#                    mutants, ghouls, radscorpions, cazadors
+#                    mutants, ghouls, radscorpions, cazadors, khans, legion
 #                  Give a fight choice "needs: ammo 10" or so, since running
 #                  out of ammo loses the fight.
 #
@@ -254,6 +254,7 @@ effects: brahmin -1
 
 === Radstorm
 picture: radstorm
+weather: radstorm
 weight: 2
 
 The sky turns a sick shade of green and the Geiger counter starts to chatter.
@@ -356,7 +357,7 @@ effects: brahmin -1, food +40
 picture: nightThieves
 needs: brahmin 2
 
-You wake to a quiet camp and a rope cut clean through.
+In the small hours, something is at the brahmin line.
 
 if perception 8: {name} was on watch and heard the rope creak. One shot into
 the dark and the thief bolts, leaving the brahmin and a very nice knife.
@@ -495,6 +496,7 @@ effects: caps +60, stimpaks +2, parts +1
 
 === Heat Wave
 picture: heat
+weather: heat
 where: miles 170-420
 
 The heat on the Long 15 turns brutal. The air shimmers, and the brahmin
@@ -567,7 +569,7 @@ effects: hurt -35, sick
 
 === Feral Ghouls
 picture: ghouls
-where: miles 60-140
+where: miles 60-130
 
 Shapes lurch out of a collapsed gas station near the ruins of Necropolis.
 Feral ghouls, dozens of them, and they've smelled you.
@@ -591,6 +593,7 @@ effects: wagon -10, hurt -25, injured
 
 === Dust Storm
 picture: dustStorm
+weather: dust
 weight: 2
 
 A brown wall rises on the horizon and rolls toward you. Within minutes you
@@ -838,8 +841,8 @@ caps.
 effects: caps -50
 
 > Play it lucky
-needs: luck 7
-90% {name} wins three hands in a row. The traveler leaves grumbling.
+needs: luck 7, caps 50
+90% {name} wins two hands in a row. The traveler leaves grumbling.
 effects: caps +100
 10% Even luck runs out. The traveler takes fifty caps.
 effects: caps -50
@@ -853,7 +856,7 @@ picture: brahmin
 needs: brahmin 2
 once: yes
 
-You wake up to find a new brahmin in the herd, wobbling on its eight legs.
+You wake up to find a new brahmin in the herd, wobbling on four legs and arguing with itself.
 
 100% A calf, born overnight! It'll be pulling its weight in no time.
 effects: brahmin +1
@@ -876,7 +879,8 @@ you, then breaks into a grin. It's the patrol you helped. Her trooper
 pulled through.
 
 100% She waves you past the line of waiting wagons and presses a crate of
-army ammunition into your hands. "The NCR pays its debts. Eventually."
+army ammunition into your hands, and a purse on top of it. "The NCR pays
+its debts. Eventually."
 effects: ammo +40, caps +50
 
 
@@ -979,8 +983,8 @@ where: mojave
 once: yes
 weight: 3
 
-A bottle rolls out onto the road in front of the brahmin. There's a lit fuse
-sticking out of it. The Powder Gangers remember you.
+A bundle of dynamite rolls out onto the road in front of the brahmin. The
+fuse is lit. The Powder Gangers remember you.
 
 > Kick it away
 needs: agility 7
@@ -1002,7 +1006,7 @@ where: miles 345-400
 once: yes
 weight: 3
 
-A Great Khan rider catches up to the wagon, the same bunch you traded with.
+A Great Khan runner catches up to the wagon, one of the bunch you traded with.
 He says the Fiends have set up an ambush on the road outside New Vegas, and
 he'd hate to lose a good trading partner.
 
@@ -1069,7 +1073,7 @@ hear the breathing.
 
 > Look closer
 needs: perception 8, ammo 5
-100% {name} spots the Stealth Boy's glow and fires at it. A Nightkin
+100% {name} spots the Stealth Boy's glow and fires at it. A nightkin
 howls, flickers into view, and flees into the hills.
 effects: ammo -5
 
@@ -1111,7 +1115,7 @@ picture: glowing
 weight: 2
 
 A ghoul shambles out of a ruined gas station, glowing a sickly green. Your
-Geiger counter goes wild. It's a Glowing One.
+Geiger counter goes wild. It's a glowing one.
 
 > Shoot it
 needs: ammo 20
@@ -1127,7 +1131,7 @@ effects: rads +120, wagon -5
 picture: vipers
 weight: 2
 
-Riders with snake tattoos surround the wagon. The Vipers. The leader hisses
+Men with snake tattoos surround the wagon. The Vipers. The leader hisses
 his demands through filed teeth: everything you've got.
 
 > Spot the ambush
@@ -1263,7 +1267,8 @@ An old refrigerator sits alone in the desert, far from any ruins. Something
 about it looks like it was blown here.
 
 100% Inside is a skeleton in a battered fedora and a leather jacket. You
-take the hat. It feels like it would have wanted that.
+take the hat. It feels like it would have wanted that. There are a few caps
+in the jacket, too.
 effects: caps +20
 
 
@@ -1448,7 +1453,7 @@ effects: caps -30
 needs: charisma 6
 100% {name} sits on the curb with the ghouls and asks what the city was like
 before. It takes an hour. By the end they are showing {name} where the old
-watershed stores are hidden, and filling your bottles from it.
+watershed stores are hidden, and filling your bottles from them.
 effects: water +12
 
 > Pick through the ruins
@@ -1640,7 +1645,8 @@ tables. Beyond them, the quarry. Something in it is breathing.
 parts for the rock crusher that happen to fit a wagon axle.
 effects: caps +30, parts +2
 30% You're halfway through the second trailer when the deathclaw puts its
-head through the wall. You run. Not everything makes it back to the wagon.
+head through the wall. You run. {name} is the last one out, and not in one
+piece.
 effects: hurt -30, injured, wagon -15
 
 > Scout the quarry
@@ -1660,7 +1666,7 @@ camp: Sloan
 picture: camp
 
 You make camp in the old workers' bunkhouse, with the door barred. It's the
-first real roof over your heads since Novac.
+first real roof over your heads since Goodsprings.
 
 70% The deathclaws keep to their quarry. You sleep in bunks, with walls, and
 wake up feeling almost human.
@@ -1730,7 +1736,7 @@ sets: juno_fought
 fight: vipers
 
 > Let Juno talk to them
-100% Juno walks out to meet the riders alone, her hands empty. She comes back an
+100% Juno walks out to meet them alone, her hands empty. She comes back an
 hour later and says only, "They'll leave us be. Cutter wasn't with them."
 sets: juno_parley
 
@@ -1746,11 +1752,12 @@ other held up empty. Viper ink on both arms. Juno is on her feet before anyone.
 
 "Cutter."
 
-"They threw me out, Juno," he says. "For asking about you."
+"They threw me out, sis," he says. "For asking about you."
 
 > Take him with us to Vegas
 needs: stimpaks 1
-100% You patch him up with a Stimpak, and Cutter sleeps by the fire. Juno sits
+100% You patch him up with a Stimpak. Cutter eats like a man who hasn't in
+a week, and sleeps by the fire. Juno sits
 beside him all night with her rifle across her knees, and looks, for the first
 time since you've known her, like she's not waiting for something.
 effects: stimpaks -1, food -15
@@ -1828,7 +1835,7 @@ sets: clementine_lost
 
 === The Spring
 crew: Big Tom
-where: miles 345-385
+where: miles 360-385
 once: yes
 picture: spring
 after: tom_arc
@@ -1879,7 +1886,7 @@ sets: ines_arc
 
 === An Old Patient
 crew: Doc Ines
-where: miles 160-320
+where: miles 171-320
 once: yes
 picture: traveler
 after: ines_arc
@@ -1907,11 +1914,11 @@ sets: ines_mercy
 > Tell him to clear off
 60% He curses you all and staggers off into the scrub.
 40% He doesn't go. He comes back with friends.
-fight: fiends
+fight: raiders
 
 === Ines at the Crossroads
 crew: Doc Ines
-where: miles 340-418
+where: miles 385-418
 once: yes
 picture: fireside
 after: ines_told
@@ -1928,7 +1935,7 @@ Fort and hand it back and let them look at me. I keep thinking you'd know which.
 sets: ines_returned
 
 > Sell it. Start over.
-100% She sells it in the morning, to a trader heading west, and counts your half
+100% She sells it in the morning, to a Crimson Caravan man heading west, and counts your half
 out into your hand without looking at you.
 effects: caps +150
 sets: ines_sold
@@ -1961,8 +1968,9 @@ explore: Camp Searchlight
 weight: 20
 once: yes
 picture: glowing
+after: rook_tags
 
-Rook hasn't said a word since the Geiger counters started clicking. He stands at
+Rook hasn't said a word since the Geiger counter started clicking. He stands at
 the edge of town, looking at the ghoul troopers walking their patrol.
 
 "I was stationed here," he says. "When the Legion rolled the barrels in, I ran.
@@ -1984,7 +1992,7 @@ sets: rook_confessed
 
 === What Rook Ran From
 crew: Rook
-where: miles 300-380
+where: miles 318-380
 once: yes
 picture: fireside
 after: rook_tags
@@ -2012,6 +2020,7 @@ crew: Rook
 where: miles 320-370
 once: yes
 picture: checkpoint
+after: rook_tags
 
 An NCR patrol has a checkpoint across the highway, and they're checking faces
 against a stack of papers. The lieutenant stops at Rook's. Then she looks up.
@@ -2019,7 +2028,7 @@ against a stack of papers. The lieutenant stops at Rook's. Then she looks up.
 "Deserter," she says. "Searchlight. There's a warrant."
 
 > Vouch for him
-needs: charisma 7
+needs: charisma 6
 100% You talk to the lieutenant quietly for a long time, about Alvarez, and the
 barrels, and what Rook's been carrying. At the end she tears the page out
 and hands it to Rook. "I never saw you," she says.
@@ -2046,7 +2055,7 @@ where: miles 10-150
 once: yes
 picture: roadside
 
-"Eight dollars and fifty cents a gallon," Fenn says, out of nowhere. "That's
+"Eighty-five hundred dollars a gallon," Fenn says, out of nowhere. "That's
 what it was. Last day. I was pumping it in Barstow when the sky lit up."
 
 He's quiet a while. "My girl June was in Vegas that week. Singing at the Tops.
@@ -2099,7 +2108,7 @@ wagon, reading street signs under his breath, until he stops.
 "Palm Street." The house is a shell. Fenn goes in alone and comes out holding a
 tin box. Inside, a note in a young woman's handwriting, dated October 2077.
 
-> Go in with him
+> Read it with him
 100% "Dad," the note begins. "If you get here, I went north with the Vault-Tec
 people. I'll wait for you." Fenn reads it three times, then puts it in his
 coat. "North," he says. "Well. I've got time."
@@ -2144,7 +2153,7 @@ picture: fireside
 after: kasi_diner
 
 At night Kasi talks about Bitter Springs, the camp in the hills where the Khans
-went after the NCR pushed them out of Red Rock.
+lived before Red Rock.
 
 "The NCR came in the dark. They thought we were raiders. I was fourteen. I hid in
 a cistern with my little sister for a day and a half." She pokes the fire. "She
@@ -2173,11 +2182,11 @@ Tonight he sits down across from her, and takes his helmet off, which he never
 does.
 
 "First Recon did Bitter Springs," he says. "I wasn't there. But I wore the same
-uniform. I've been trying to work out what to say to you for three days."
+uniform. I've been trying to work out what to say to you since that night."
 
 > Let them have it out
 50% It gets loud. It gets very loud. By morning they're not speaking, but
-they're not fighting either, which counts as peace in the Mojave.
+they're not fighting either, which counts as peace out here.
 sets: kasi_rook
 50% They shout until they're hoarse. Then, somehow, they're both crying, and
 nobody ever says anything else about it.
@@ -2205,7 +2214,7 @@ you'd come. The leader grins. "Kasi. Papa Khan misses your cooking. Come home."
 > Pay them off (100 caps)
 needs: caps 100
 100% Jessup counts the caps twice. "Guess you're worth something after all,"
-he says, and they ride off laughing.
+he says, and they walk off laughing.
 effects: caps -100
 sets: kasi_free
 
@@ -2217,7 +2226,7 @@ fight: khans
 
 > Let Kasi talk
 60% Kasi walks up to Jessup and says something in the Khans' own words. He
-stares at her, then laughs, and turns his bike around. "Save me a stool at
+stares at her, then laughs, and turns on his heel. "Save me a stool at
 this diner," he calls back.
 sets: kasi_free
 40% Whatever Kasi says, Jessup doesn't like it. He reaches for his gun.
@@ -2280,7 +2289,7 @@ sets: dutch_doubted
 
 === Joe Cobb's Offer
 crew: Dutch
-where: miles 340-380
+where: miles 355-380
 once: yes
 picture: powderGangers
 after: dutch_told
@@ -2297,8 +2306,8 @@ man who knows his fuses. Come back and there's a cut in it for you."
 sets: dutch_clean
 
 > Warn Goodsprings
-100% You send a rider ahead to warn the town. Cobb's men are waiting when you pass
-back by, and they aren't happy.
+100% You tell Cobb you'll think on it, and send word ahead to the town. His
+men are waiting for you a mile on, and they aren't happy.
 sets: dutch_clean, warned_goodsprings
 fight: powderGangers
 
@@ -2321,8 +2330,8 @@ picture: dusk
 The road passes within sight of the Glow, the crater that was West Tek. You can
 see its sickly light from here. Colm won't look at it.
 
-"The Brotherhood sends initiates down there to prove themselves," he says. "I
-went down with Paladin Rhodes. His suit failed on the third level. I ran." He
+"The Brotherhood sent me down there to prove myself," he says. "They do that
+to the ones they don't want. I went down with Paladin Rhodes. His suit failed on the third level. I ran." He
 adjusts his glasses. "I ran all the way to Shady Sands."
 
 > Tell him anyone would run
@@ -2361,13 +2370,13 @@ crew: Colm
 where: miles 340-410
 once: yes
 picture: brotherhood
-after: colm_told
+after: colm_told, colm_tribute
 
 A patrol in power armor steps out of the dust, and the first one lifts a laser
 rifle. "Caravan. State your business." Colm has gone very pale.
 
 > Colm steps forward
-100% "Initiate Colm," he says, his voice shaking. "From the West Coast. I failed
+100% "Initiate Colm," he says, his voice shaking. "From Lost Hills. I failed
 my trial at the Glow." A long silence. The paladin takes off her helmet. "Then
 you'd better come with us and try again," she says. Colm looks back at the
 wagon, and nods.
@@ -2379,6 +2388,32 @@ needs: intelligence 7
 through her helmet. "Elder McNamara will want to meet whoever found this."
 Colm has never looked so happy, or so scared.
 sets: colm_rejoined, colm_honored
+
+> Hide him in the wagon
+100% You say you're hauling hides to the Strip, and they let you pass. Colm
+climbs out from under the hides an hour later, and doesn't say anything, and
+doesn't have to.
+sets: colm_free
+
+# The same meeting when Colm has no crate to offer (it went into the wagon, or he
+# never found it)
+=== Brotherhood Patrol
+crew: Colm
+where: miles 340-410
+once: yes
+picture: brotherhood
+after: colm_told
+unless: colm_tribute
+
+A patrol in power armor steps out of the dust, and the first one lifts a laser
+rifle. "Caravan. State your business." Colm has gone very pale.
+
+> Colm steps forward
+100% "Initiate Colm," he says, his voice shaking. "From Lost Hills. I failed
+my trial at the Glow." A long silence. The paladin takes off her helmet. "Then
+you'd better come with us and try again," she says. Colm looks back at the
+wagon, and nods.
+sets: colm_rejoined
 
 > Hide him in the wagon
 100% You say you're hauling hides to the Strip, and they let you pass. Colm

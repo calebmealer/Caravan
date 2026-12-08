@@ -82,8 +82,8 @@ export const groups = {
         title: 'Great Khans',
         attackers: ['khan', 'khan', 'khan', 'khan', 'khan'],
         atOnce: 2,
-        won: { text: 'The Khans ride off cursing, leaving a saddlebag of chems and caps behind.', effects: { caps: 30, stimpaks: 1 } },
-        lost: { text: 'The Khans ride circles around the wagon and help themselves.', effects: { caps: -50, food: -20, ammo: -10 } },
+        won: { text: 'The Khans back off cursing, leaving a satchel of chems and caps behind.', effects: { caps: 30, stimpaks: 1 } },
+        lost: { text: 'The Khans circle the wagon and help themselves.', effects: { caps: -50, food: -20, ammo: -10 } },
     },
     legion: {
         title: "Caesar's Legion",

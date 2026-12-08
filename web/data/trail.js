@@ -87,7 +87,7 @@ export const landmarks = [
         mile: 300,
         town: true,
         art: 4,
-        arrival: "Two giant statues of NCR Rangers shake hands over the highway, marking the border of the Mojave.\n\nThe outpost is crowded with troopers, prospectors, and caravaners who turned back. Some of them warn you about what's ahead.",
+        arrival: "A giant statue of two rangers shaking hands stands over the highway, marking the border of the Mojave.\n\nThe outpost is crowded with troopers, prospectors, and caravaneers who turned back. Some of them warn you about what's ahead.",
         supplies: 140,
         goods: [14, 60, 15, 26, 20],
     },
@@ -104,7 +104,7 @@ export const landmarks = [
         mile: 317,
         town: false,
         art: 13,
-        arrival: "Camp Searchlight was an NCR garrison until the Legion rolled barrels of radioactive waste into town. The soldiers who didn't run are still here, after a fashion: ghouls in rotting uniforms, walking their old patrols.\n\nThe Geiger counters start to crackle a mile out. You keep to the highway, and keep moving.",
+        arrival: "Camp Searchlight was an NCR garrison until the Legion rolled barrels of radioactive waste into town. The soldiers who didn't run are still here, after a fashion: ghouls in rotting uniforms, walking their old patrols.\n\nThe Geiger counter starts to crackle a mile out. You keep to the highway, and keep moving.",
     },
     {
         name: "Novac",
