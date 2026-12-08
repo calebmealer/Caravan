@@ -142,6 +142,23 @@ export const pictures = {
             { who: 'trooper', pose: 'stand', x: 152, y: 52, flip: true },
         ],
     },
+    boxcars: {
+        time: 60,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 62 },
+            { who: 'powderGanger', pose: 'down', x: 128, y: 55, flip: true },
+        ],
+    },
+    nightVisitor: {
+        time: 90,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'fire', x: 86 },
+            { who: 'powderGanger', pose: 'walk', x: 140, flip: true },
+            { who: 'wagon', pose: 'parked', x: 30, y: 48 },
+        ],
+    },
     nipton: {
         time: 64,
         effects: ['smoke'],

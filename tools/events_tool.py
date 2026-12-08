@@ -391,6 +391,10 @@ def parse(text):
         remembered = {flag for event in kept for choice in event.choices for outcome in choice.outcomes for flag in outcome.sets}
         still = [event for event in kept if all(flag in remembered for flag in event.after)]
         if len(still) == len(kept):
+            # (the limit is the GBA game's, so it counts only what that game gets)
+            if len(kept) > MAX_EVENTS:
+                raise EventsError('events.txt has ' + str(len(kept)) + ' events for the GBA game; the most it supports is ' +
+                                  str(MAX_EVENTS) + '.')
             return kept
         kept = still
 
@@ -399,9 +403,6 @@ def validate(events):
     if not events:
         raise EventsError('events.txt has no events. Add at least one, starting with "=== Title".')
 
-    if len(events) > MAX_EVENTS:
-        raise EventsError('events.txt has ' + str(len(events)) + ' events; the most the game supports is ' +
-                          str(MAX_EVENTS) + '.')
 
     titles = set()
 

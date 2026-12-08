@@ -2376,6 +2376,295 @@ shaking. But it held.
 effects: health +5
 
 
+# ---- A second thing to find at each sight ------------------------------------
+#  Drafts, so the sights don't play the same on every trip: "Look around" and
+#  the first night's camp each pick one of their events. Rewrite or delete
+#  freely.
+
+=== The Old Watershed
+explore: Necropolis
+picture: ghouls
+
+Under the biggest ruin in Necropolis a stair goes down to the old city
+watershed. The pumps are still running. Somebody oils them. Somebody has
+chalked on the wall, in a careful hand: TAKE WHAT YOU NEED. BREAK NOTHING.
+
+> Fill the barrels
+80% The water comes up cold and tastes of iron. Nobody stops you. On the way
+out you see the oil can, and the chair beside it, and decide not to look for
+whoever sits there.
+effects: water +30
+20% You've filled half the barrels when the lights go green. The Geiger
+counter says the rest of the water is somebody else's problem.
+effects: water +15, rads +50
+
+> Leave something in trade
+needs: food 15
+100% You fill the barrels and leave a sack of food on the chair by the oil
+can. When you look back from the stair, the sack is gone, and there's a
+chalk mark under the sign: a single tick.
+effects: water +30, food -15, health +5
+
+> Study the pumps
+needs: intelligence 7
+100% {name} spends an hour with the pump housings and comes away with a
+sketch, a spare valve nobody will miss, and a new respect for whoever has
+kept two-hundred-year-old machines alive with an oil can.
+effects: water +20, parts +1
+
+> Back up the stair
+100% It feels like somebody's house. You go back up.
+
+
+=== The Picture House
+camp: Necropolis
+picture: camp
+
+You make camp in the lobby of the old picture house, because it still has
+doors. Around midnight a light comes on in the projection booth, and a
+machine starts to clatter.
+
+> Go in and sit down
+100% The film is about a man and a woman on a train. Half of it has burned
+away. In the back row a ghoul in an usher's jacket mouths every word. When
+the reel runs out he bows to the house, and you find yourselves clapping.
+effects: health +12
+
+> Stay by the fire
+70% The machine clatters for an hour and stops. You sleep badly, to the sound
+of somebody rewinding.
+effects: health +3
+30% In the morning there's a ticket stub tucked under each of your packs.
+ADMIT ONE. Nobody finds that as funny as it should be.
+effects: health -3
+
+
+=== The Jerky Stand
+explore: Baker
+picture: heat
+
+Across the road from the thermometer is a shack painted with little green
+men, and inside, in sealed tins stacked to the roof: jerky. ALIEN FRESH, the
+labels say. The tins are two hundred years old and not one of them has
+swelled.
+
+> Open one and try it
+70% It's the best thing anyone has eaten since Shady Sands. Nobody asks what
+it's made of. You load every tin the wagon will take.
+effects: food +40
+30% It's delicious. An hour later {name} is behind the wagon, being sorry.
+You load the tins anyway.
+effects: food +25, sick
+
+> Read the labels
+needs: perception 6
+100% {name} finds the batch stamps and sorts the good year from the bad one.
+There was a bad one.
+effects: food +35
+
+> Take the sign
+100% Nobody trusts the jerky. But the tin sign with the green man on it goes
+up on the wagon's tailboard, and stays there, and for the rest of the trip
+strangers wave.
+effects: health +5
+
+
+=== Salt and Stars
+camp: Baker
+picture: camp
+
+You camp on the edge of the dry lake. There's another fire out on the salt, a
+mile off, and after supper its owner walks in out of the dark: a prospector
+with a mouth organ and a mule's worth of gear on his own back.
+
+> Make room for him
+100% He plays until the fire's low: old songs, none of them whole. In the
+morning he marks the next two water holes on your map and won't take
+anything for it but coffee.
+effects: health +8, miles +6
+
+> Ask what he's found
+60% Borax, he says. Salt. A dead man's boots. He sells you the boots' worth
+of news about the road ahead, cheap.
+effects: caps -5, miles +8
+40% He opens his pack and shows you: a brick of something that makes the
+Geiger counter sing. He can't understand why nobody will buy it.
+effects: rads +30
+
+> Keep your own fire
+100% He nods and goes back out onto the salt. You can hear the mouth organ
+half the night, a mile off, getting the tune wrong.
+
+
+=== The General Store
+explore: Nipton
+picture: boxcars
+
+Someone is laughing in the Nipton general store. Inside, a man in a Powder
+Ganger vest sits against the counter with both legs broken, laughing because
+it hurts less. "Second prize," he says. "In the lottery. Know what second
+prize was? They let me keep breathing."
+
+> Give him a Stimpak
+needs: stimpaks 1
+100% It won't fix the legs, but it stops the laughing. He tells you where his
+gang cached their takings before the Legion came: under the floor of the
+third house. He's right.
+effects: stimpaks -1, caps +70, ammo +20
+sets: helped_boxcars
+
+> Ask about the lottery
+100% Everybody in town drew a ticket, he says. Most drew a cross. One man
+drew his freedom and ran off down the road, screaming that he'd won. You
+leave him water. He's still laughing when you go.
+effects: water -3
+
+> Search the shelves
+70% The Legion doesn't care for tinned peaches. You do.
+effects: food +25
+30% Behind the counter there's a second man who drew a worse ticket. Nobody
+feels like peaches after that.
+effects: food +10, health -5
+
+
+=== The Lottery Winner
+camp: Nipton
+picture: nightVisitor
+
+You've hardly got the fire lit when a man comes capering out of the dark in
+a Powder Ganger vest, waving a scrap of paper. "I won!" he shouts. "I won the
+lottery! Smell that air!" He doesn't seem to see the crosses at all.
+
+> Feed him
+needs: food 5
+100% He eats like he's been running for two days, which he has. Between
+mouthfuls he tells you everything, and then cries, and then sleeps. In the
+morning he's gone. The lottery ticket is pinned to your wagon seat.
+effects: food -5
+sets: lottery_ticket
+
+> Let him rave
+100% He does three laps of your fire and runs off east, still shouting. A
+long time later, far off, the shouting stops.
+effects: health -3
+
+> Ask what he won
+100% "My life!" he says, and laughs until he has to sit down. "Do you know
+what the odds were?" He tells you the odds. Nobody sleeps much.
+effects: health -5
+
+
+=== The Last Trooper
+explore: Camp Searchlight
+picture: glowing
+
+In a house at the edge of Searchlight, a door opens a hand's width. "You're
+not ferals," says a voice like gravel. The ghoul behind it is wearing NCR
+fatigues and still has his mind. Private Edwards. He has been hiding in this
+basement since the barrels came, he says, and he'd like somebody to know.
+
+> Take his report
+100% He dictates it standing at attention: the date, the barrels, the names.
+It takes a long time, because he stops at every name. You promise it will
+reach the NCR. "Tell them I held my post," he says.
+effects: rads +40
+sets: edwards_report
+
+> Leave him supplies
+needs: food 15
+100% Food, water, and a RadAway he says he has no use for. He salutes you from
+the doorway. It's the first salute in Searchlight in a long time that
+anybody was there to return.
+effects: food -15, rads +30
+sets: edwards_report
+
+> Back away from the door
+100% "Fair enough," says the voice, and the door closes. The Geiger counter
+ticks you all the way back to the road.
+effects: rads +15
+
+
+=== The Sergeant's Fire
+camp: Camp Searchlight
+picture: ncr
+
+West of town, upwind of the barrels, there's a small NCR camp: a first
+sergeant and four troopers, watching Searchlight through field glasses.
+They've been ordered to hold here. He doesn't say what for. He does say
+there's room inside the wire.
+
+> Camp inside the wire
+100% It's the first night in days with somebody else on watch. The sergeant
+shares his RadAway ration without being asked. His men were stationed in
+that town. He watches it all night.
+effects: health +8, rads +15
+
+> Trade for RadAway
+needs: ammo 20
+100% The patrol is short of everything but RadAway. Twenty rounds buys two
+doses and a seat at their fire.
+effects: ammo -20, radaway +2, rads +15
+
+> Camp on your own
+100% You make your own fire, farther off than you needed to. Everything
+faintly glows.
+effects: rads +90
+
+
+=== The Cook's Request
+explore: Sloan
+picture: deathclaw
+
+The cook at the Sloan mess hall has a skillet the size of a wagon wheel and
+a dream. One deathclaw egg, she says. That's all. She has wanted to make that
+omelet since before the quarry closed, and she'll pay a hundred caps to
+anybody fool enough to fetch her one.
+
+> Send the quietest
+needs: agility 8
+100% {name} goes over the quarry lip at noon, when they sleep, and comes
+back with an egg the size of a water barrel and a face the color of the salt
+flats. The omelet feeds the whole camp. You get a plate, and the caps.
+effects: caps +100, health +5
+
+> Go for the egg
+35% Against all sense, it works. The cook cries. The omelet is everything
+she said.
+effects: caps +100
+65% The mother was not asleep. {name} leaves the egg, most of a boot, and
+some skin behind.
+effects: hurt -35, injured
+
+> Wish her luck
+100% "Everybody does," she says, and goes back to her beans.
+
+
+=== The Mess Hall
+camp: Sloan
+picture: camp
+
+The quarry workers have nothing to do in the evenings but play cards, and
+nobody new to play them with. They look at your crew the way your brahmin
+look at a salt lick.
+
+> Sit in for a few hands
+needs: caps 20
+50% Quarrymen can't bluff. It's all the dust.
+effects: caps +35, health +5
+50% Quarrymen can't bluff, but they can count.
+effects: caps -20, health +5
+
+> Just eat with them
+100% Beans, cornbread, and an hour of arguing about whether a deathclaw can
+swim. The foreman's pet mole rat goes to sleep on {name}'s boots.
+effects: health +10
+
+> Turn in early
+100% You sleep with walls around you and somebody else's laughter coming
+through them. It's not a bad way to sleep.
+effects: health +6
+
+
 # =============================================================================
 #  THE CREW'S OWN STORIES
 #  Each hand you can hire has a story that plays out over the journey, if they

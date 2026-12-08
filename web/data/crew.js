@@ -167,6 +167,9 @@ export const afterwordHeading = "The Road Behind";
 export const afterword = [
     { memory: "nipton_survivors", text: "The woman and her boy from the Nipton cellar reached the Outpost on foot, and then the Hub. He still has the other star cap. He tells people a caravan gave it to him." },
     { memory: "met_vulpes", text: "You told people what you saw at Nipton, the way the man in the dog-pelt hood asked. You were never sure whether that was courage or obedience." },
+    { memory: "edwards_report", text: "Private Edwards's report reached the Mojave Outpost in your handwriting. Eleven names went up on a wall there. His was not one of them; he wouldn't let you write it." },
+    { memory: "helped_boxcars", text: "The man with the broken legs was still in the Nipton store when the NCR came through. He told them a caravan had been kinder to him than he'd earned." },
+    { memory: "lottery_ticket", text: "You kept the lottery ticket. You never could decide whether it was lucky." },
     { memory: "fixed_pump", text: "The homestead east of the Hub has a green garden again. There's a strip of brahmin harness nailed over the door, for luck." },
     { memory: "helped_homestead", without: "fixed_pump", text: "The family from the dry homestead made it to kin in the Hub, on the water you left them. The children still talk about the wagon with the bear on it." },
     { memory: "carried_letter", text: "The conscript's letter reached Shady Sands that winter. His mother read it at the kitchen table, twice, and then went on reading it for years." },
