@@ -1551,6 +1551,308 @@ yards before it stops. {name} was behind it.
 effects: wagon -18, hurt -20, injured
 
 
+=== Outside the Gate
+picture: camp
+where: miles 25-44
+once: yes
+weight: 2
+
+Junktown's gate shuts at sundown, and you're an hour too late. So is everyone
+else: a dozen wagons are circled under the wall, with a fire going and a
+dice game already loud. The gate guards watch from the top with their feet up.
+
+> Join the dice game
+needs: caps 20
+45% The dice like you. The other drivers stop liking you around midnight.
+effects: caps +45
+55% The dice don't. A man with three teeth buys the whole circle a round with
+your caps.
+effects: caps -20
+
+> Trade road gossip
+100% An hour at the fire gets you the price of water in Dayglow, the name of
+an honest wheelwright in the Hub, and a bowl of somebody's stew.
+effects: health +5, food +5
+
+> Sleep with one eye open
+if perception 7: {name} catches a hand under the wagon tarp at three in the
+morning. The hand's owner leaves his knife behind, and it's a good one.
+effects: caps +15
+70% Nothing happens. You're first through the gate at dawn.
+30% You wake up lighter. Somebody went through the wagon while you slept.
+effects: food -15, caps -10
+
+
+=== The Roadhouse
+picture: dusk
+where: miles 46-134
+once: yes
+weight: 2
+
+A roadhouse stands where the old highway forks: a pre-War diner with a new
+tin roof, a corral, and a sign that says BEDS and HOT FOOD and, smaller, NO
+CREDIT. Smoke comes out of the chimney. It smells like real cooking.
+
+> Bed and supper (30 caps)
+needs: caps 30
+100% Clean blankets, a roof, and a stew with something in it that was never a
+gecko. Nobody talks at breakfast. They're too busy.
+effects: caps -30, health +20
+
+> Supper only (12 caps)
+needs: caps 12
+100% You eat at the counter, elbow to elbow with a brahmin drover who has
+strong views about the Republic. The pie is worth the views.
+effects: caps -12, health +8
+
+> Water the brahmin and go
+100% The owner lets you use the trough for nothing. "Tell 'em in the Hub," she
+says, and you say you will.
+
+
+=== Ranger Station
+picture: ncr
+where: miles 50-134
+once: yes
+weight: 2
+
+An NCR Ranger steps out of a watch post made of sandbags and a bus. She's
+been counting raiders in the hills all week, she says, and the count went up
+last night. The next ten miles of road are theirs until her relief shows.
+
+> Wait for her relief
+100% The relief column comes through the next afternoon, forty rifles and a
+flag. You follow it down the road like a duckling.
+effects: days 1
+
+> Hire her escort (35 caps)
+needs: caps 35
+100% She walks point for ten miles with a rifle longer than she is. Twice,
+somebody on a ridge thinks better of it.
+effects: caps -35
+
+> Take a back trail
+needs: perception 7
+100% {name} finds the old service road the Ranger marked on her map, and you
+come out past the hills without seeing a soul.
+
+> Go on regardless
+55% The hills stay quiet. Maybe she can't count.
+45% She can count.
+fight: raiders
+
+
+=== Homecoming
+picture: ghoulTraders
+where: miles 60-94
+once: yes
+weight: 2
+
+An old ghoul couple are walking the shoulder toward Necropolis with one
+suitcase between them. They were born there, he says, before it had that
+name. They'd like to see it once more, and their feet aren't what they were.
+
+> Give them a ride
+100% They ride on the tailboard, holding hands, and tell you which ruins were
+the bakery and the picture house and the school. When the city comes into
+sight, neither of them says anything for a long time.
+effects: health +5
+sets: carried_ghouls
+
+> Give them water
+needs: water 6
+100% She thanks you in a voice like a rusty hinge, and he tips a hat he
+isn't wearing.
+effects: water -6
+
+> Wish them luck
+100% They wave you on. When you look back they're still walking, no faster
+and no slower.
+
+
+=== Rustlers
+picture: brahmin
+where: miles 46-134
+needs: brahmin 2
+weight: 2
+
+Six ranch hands block the road with rifles in the crooks of their arms.
+Somebody ran off forty head from the baron's herd last night, and your
+brahmin don't carry his brand. They don't carry anybody's.
+
+> Show your bill of sale
+70% The foreman reads it twice, moving his lips, and waves you through.
+30% The foreman can't read, and isn't going to admit it. It costs you an hour
+and a "donation" to the stock association.
+effects: caps -25
+
+> Offer to ride posse
+needs: ammo 10
+100% You find the rustlers in a dry wash by noon, with the herd and without
+much of a plan.
+sets: rode_posse
+fight: raiders
+
+> Let them check the herd
+100% They go over your brahmin head by head, which takes twice as long as it
+would with anybody else's. No brand. No quarrel. A lost afternoon.
+effects: miles -6
+
+
+=== Stump Speech
+where: miles 100-199
+once: yes
+weight: 2
+
+A wagon draped in two-headed-bear bunting is parked at a crossroads, and a
+man in a white suit is standing on it, running for the Senate at a crowd of
+nine. He's against the Legion, taxes, and the price of water. He's for
+brahmin. There's a free lunch.
+
+> Stay for the lunch
+100% The speech is long and the sandwiches are good. You clap in the right
+places and leave with your pockets full.
+effects: food +20
+
+> Ask a hard one
+needs: intelligence 7
+100% {name} asks where the water's going to come from. The candidate talks
+for ten minutes without answering, and the crowd of nine starts to laugh.
+His manager pays you to keep moving.
+effects: caps +30
+
+> Sell your vote
+needs: charisma 6
+100% It turns out a caravan master's word is worth something in the next
+three towns. He pays in advance, and you promise to mention him.
+effects: caps +40
+
+> Roll on through
+100% He's still talking when you're out of earshot. The bunting needs washing.
+
+
+=== Caravan Race
+picture: trader
+where: miles 171-234
+needs: caps 40
+once: yes
+weight: 2
+
+A Far Go Traders outfit pulls level with you on the open road: new wagon,
+matched brahmin, and a driver who looks your rig over and laughs. "Forty
+caps says we water at Baker before you see it."
+
+> Take the bet
+45% Your brahmin have been waiting their whole lives for this. You're
+unhitching at Baker when Far Go rolls in, not laughing.
+effects: caps +40, miles +12, wagon -8, health -5
+55% Matched brahmin are matched for a reason. You eat their dust all
+afternoon and pay up at sundown.
+effects: caps -40, miles +8, wagon -8, health -5
+
+> Back your driver
+needs: endurance 8
+100% {name} takes the reins and doesn't hand them back until dark. Far Go's
+driver pays with the look of a man recounting his life.
+effects: caps +40, miles +12, wagon -8
+
+> Let them pass
+100% They pass. The driver tips his hat, which is somehow worse.
+
+
+=== The Dry Well
+picture: roadside
+where: miles 200-299
+once: yes
+weight: 2
+
+A homestead sits back from the road, with a dead garden and a windmill
+that turns without lifting anything. A man and three children are sitting in
+the shade of the wagon they haven't finished packing. The well went bad in
+the spring, he says. They held on as long as they could.
+
+> Leave them water
+needs: water 20
+100% The children drink first. The man doesn't say thank you; he can't. He
+loads the last of the chairs.
+effects: water -20
+sets: helped_homestead
+
+> Look at the pump
+needs: intelligence 7
+100% {name} has the pump head off in an hour. The well isn't dry. The leather
+is. A strip cut from a brahmin harness, and the windmill brings up mud, and
+then water. They start unpacking the wagon.
+effects: food +20
+sets: helped_homestead
+
+> Buy what they can't carry
+needs: caps 20
+100% A sack of dried corn, a box of nails, a good iron pot. He takes the caps
+without counting them.
+effects: caps -20, food +30, parts +1
+
+> Keep moving
+100% There's a lot of this, east of the Hub. You can't stop for all of it.
+
+
+=== The Dry Lake
+picture: heat
+where: miles 236-262
+needs: brahmin 1
+once: yes
+weight: 2
+
+Past Baker the road bends north around a dry lake, white and flat as a
+plate, ten miles across. Wagon tracks run straight out onto it. Not all of
+them come back.
+
+> Cut across
+55% The crust holds. You cross in two hours what the road takes a day to
+go around.
+effects: miles +14
+45% The crust holds until the middle. It takes the rest of the day to dig
+the wheels out, and everything you own is full of salt.
+effects: wagon -10, water -10, days 1
+
+> Scout the crust
+needs: perception 7
+100% {name} walks ahead with a pole, tapping, and finds the line the old
+tracks took. You cross dry-footed.
+effects: miles +14
+
+> Stay on the road
+100% The long way around. The brahmin approve.
+
+
+=== The Signal
+picture: fireside
+where: miles 255-299
+once: yes
+weight: 2
+
+At camp below the pass, {name} gets the old radio out of the wagon and turns
+the dial through the static, the way {name} has every night since Shady
+Sands. Tonight there's a voice in it. A man's voice, smooth as a new road,
+saying good evening to New Vegas.
+
+> Let it play
+100% Nobody says much. There's a song about a man with a big iron on his hip,
+and then one about blue moons. It's the first time the place you're going
+has sounded real.
+effects: health +8
+
+> Rig an aerial
+needs: intelligence 6
+100% {name} runs wire up the wagon tongue, and the voice comes in clear. He
+reads the news: the Dam, the road, the weather over the Mojave. You know
+more about tomorrow than you did.
+effects: health +5, miles +6
+
+> Save the batteries
+100% You switch it off. The voice stays in everybody's head anyway.
+
+
 # =============================================================================
 #  WILD WASTELAND
 #  Only if the player took the Wild Wasteland trait. See "wild:" at the top.
