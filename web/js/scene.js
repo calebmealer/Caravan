@@ -47,6 +47,8 @@ const BRAHMIN = [{ x: 204, y: 124 }, { x: 240, y: 124 }, { x: 222, y: 120 }];
 const BRAHMIN_SIZE = { width: 80, height: 64 };                     // in brahmin_hd.png
 export const CREW_X = [120, 300, 199, 102, 84];      // centers, in crew.js order
 export const CREW_Y = 136;
+const CARAVAN_TOP = 76;              // the caravan, crew and anyone on the road are all below this line
+const FIRE_TOP = 30;                 // and the campfire's smoke and glow below this one
 export const DRIVER = 2;                             // the second hand hired rides on the wagon seat
 const DRIVER_Y = 114;
 const CREW_SIZE = { width: 32, height: 64, frames: 11 };             // in crew_hd.png
@@ -670,8 +672,8 @@ export class Scene {
         if (sun.day && !this.camp) this.drawBirds(context, light);
 
         // Land, from far to near. Farther layers fade into the haze.
-        this.drawGraded((layer) => this.drawLayer(layer, 'bg_ridge', scroll.ridge), 1, light);
-        this.drawGraded((layer) => this.drawLayer(layer, this.far, scroll.far), 0.72, light);
+        this.drawGraded((layer) => this.drawLayer(layer, 'bg_ridge', scroll.ridge), 1, light, 1, 0, 60, 126);
+        this.drawGraded((layer) => this.drawLayer(layer, this.far, scroll.far), 0.72, light, 1, 0, 36, 126);
         this.air.drawFar(context, light, scroll.far);
 
         const approach = this.approach();
@@ -688,7 +690,7 @@ export class Scene {
             this.drawLayer(layer, this.mid, scroll.mid);
             this.drawLandmark(layer);
             if (approach) this.drawApproach(layer, approach, WELCOME, 'welcome_sign');
-        }, 0.38, light);
+        }, 0.38, light, 1, 0, 0, 140);
 
         if (approach) this.drawCityLights(context, approach, WELCOME, 'welcome_sign_lights', light);
         this.drawDustDevil(context, light);
@@ -712,11 +714,11 @@ export class Scene {
             this.air.drawGround(layer, light, scroll.near);
             this.drawCaravan(layer, frame);
             this.drawTumbleweed(layer);
-        }, 0, light, flicker);
+        }, 0, light, flicker, 0, CARAVAN_TOP, HEIGHT);
         if (this.camp) this.drawFire(context, frame, flicker);
         this.drawRims(context, light);
         this.drawLanterns(context, light);
-        this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18);
+        this.drawGraded((layer) => this.drawLayer(layer, 'bg_front', scroll.front), 0, light, flicker, 0.18, 160, HEIGHT);
 
         if (this.framing.length) this.drawGraded((layer) => this.drawFraming(layer), 0, light, flicker, 0.6);
 
@@ -735,55 +737,70 @@ export class Scene {
     // Draws one layer of land, then darkens, tints, and hazes it for the time of
     // day. depth: 0 is right here, 1 is the far horizon. At camp the fire lights
     // the near layers. extraDark deepens the foreground into a silhouette.
-    drawGraded(draw, depth, light, flicker = 1, extraDark = 0) {
-        const layer = this.layerContext;
-        layer.globalCompositeOperation = 'source-over';
-        layer.clearRect(0, 0, WIDTH, HEIGHT);
-        draw(layer);
-        layer.globalCompositeOperation = 'source-atop';
-
+    // top and bottom: the band of the picture the layer can draw in, so only that much is
+    // cleared, tinted and copied across (a phone feels every full-screen pass)
+    drawGraded(draw, depth, light, flicker = 1, extraDark = 0, top = 0, bottom = HEIGHT) {
         const nearness = 1 - depth;
         // (the road and the caravan never go all the way dark: there's always a little
         // moonlight or lantern light to see them by, even in a storm)
         const dark = Math.min(light.dark * (0.55 + 0.45 * nearness) + extraDark * (0.4 + light.dark), depth === 0 && !extraDark ? 0.76 : 0.92);
+        const haze = depth * light.hazeAmount + (light.extraHaze || 0) * (0.4 + depth);
+        const firelit = this.camp && depth < 0.5;
+        const lit = firelit ? light.lightAmount * 0.6 : light.lightAmount * (0.55 + 0.45 * nearness);
 
-        if (this.camp && depth < 0.5) {
+        // In plain daylight there's nothing to tint: straight onto the picture
+        if (!firelit && dark <= 0.01 && lit <= 0.01 && haze <= 0.01) {
+            draw(this.context);
+            return;
+        }
+
+        const layer = this.layerContext;
+        const height = bottom - top;
+        layer.globalCompositeOperation = 'source-over';
+        layer.clearRect(0, top, WIDTH, height);
+        draw(layer);
+        layer.globalCompositeOperation = 'source-atop';
+
+        if (firelit) {
             // Firelight: dark far from the fire, warm close to it
             const shade = layer.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 6, FIRE_LIGHT.x, FIRE_LIGHT.y, 130);
             shade.addColorStop(0, rgba(NIGHT_SHADE, 0.05));
             shade.addColorStop(0.35, rgba(NIGHT_SHADE, dark * 0.6));
             shade.addColorStop(1, rgba(NIGHT_SHADE, dark));
             layer.fillStyle = shade;
-            layer.fillRect(0, 0, WIDTH, HEIGHT);
-            layer.fillStyle = rgba(light.light, light.lightAmount * 0.6);
-            layer.fillRect(0, 0, WIDTH, HEIGHT);
+            layer.fillRect(0, top, WIDTH, height);
+            layer.fillStyle = rgba(light.light, lit);
+            layer.fillRect(0, top, WIDTH, height);
 
             const warm = layer.createRadialGradient(FIRE_LIGHT.x, FIRE_LIGHT.y, 4, FIRE_LIGHT.x, FIRE_LIGHT.y, 90 * flicker);
             warm.addColorStop(0, rgba([255, 150, 70], 0.6 * flicker));
             warm.addColorStop(1, rgba([255, 120, 60], 0));
             layer.fillStyle = warm;
-            layer.fillRect(0, 0, WIDTH, HEIGHT);
+            layer.fillRect(0, top, WIDTH, height);
+
+            if (haze > 0.01) {
+                layer.fillStyle = rgba(light.haze, haze);
+                layer.fillRect(0, top, WIDTH, height);
+            }
         } else {
-            if (dark > 0.01) {
-                layer.fillStyle = rgba(NIGHT_SHADE, dark);
-                layer.fillRect(0, 0, WIDTH, HEIGHT);
+            // The night's shade, then the light's color, then the haze, laid over one another:
+            // worked out as the one color and strength that comes to the same thing
+            let color = [0, 0, 0];
+            let alpha = 0;
+
+            for (const [tint, amount] of [[NIGHT_SHADE, dark], [light.light, lit], [light.haze, haze]]) {
+                if (amount <= 0.01) continue;
+                const over = alpha + amount * (1 - alpha);
+                color = color.map((value, index) => (value * alpha * (1 - amount) + tint[index] * amount) / over);
+                alpha = over;
             }
 
-            if (light.lightAmount > 0.01) {
-                layer.fillStyle = rgba(light.light, light.lightAmount * (0.55 + 0.45 * nearness));
-                layer.fillRect(0, 0, WIDTH, HEIGHT);
-            }
-        }
-
-        const haze = depth * light.hazeAmount + (light.extraHaze || 0) * (0.4 + depth);
-
-        if (haze > 0.01) {
-            layer.fillStyle = rgba(light.haze, haze);
-            layer.fillRect(0, 0, WIDTH, HEIGHT);
+            layer.fillStyle = rgba(color, alpha);
+            layer.fillRect(0, top, WIDTH, height);
         }
 
         layer.globalCompositeOperation = 'source-over';
-        this.context.drawImage(this.layer, 0, 0, WIDTH, HEIGHT);
+        this.context.drawImage(this.layer, 0, top * SCALE, WIDTH * SCALE, height * SCALE, 0, top, WIDTH, height);
     }
 
     drawFraming(context) {
@@ -1146,6 +1163,7 @@ export class Scene {
             layer.height = context.canvas.height;
         }
         const fire = layer.getContext('2d');
+        const fireTop = FIRE_TOP * SCALE;          // nothing of the fire reaches higher than this
         const cutOut = () => {
             fire.globalCompositeOperation = 'destination-out';
             for (const rim of front) drawFrameHD(fire, rim.name, rim.width, rim.height, rim.frame, rim.x, rim.y, rim.flip);
@@ -1153,7 +1171,7 @@ export class Scene {
         };
         const begin = () => {
             fire.setTransform(1, 0, 0, 1, 0, 0);
-            fire.clearRect(0, 0, layer.width, layer.height);
+            fire.clearRect(0, fireTop, layer.width, layer.height - fireTop);
             fire.setTransform(SCALE, 0, 0, SCALE, 0, 0);
             fire.imageSmoothingEnabled = false;
         };
@@ -1161,7 +1179,7 @@ export class Scene {
             context.save();
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.globalCompositeOperation = mode;
-            context.drawImage(layer, 0, 0);
+            context.drawImage(layer, 0, fireTop, layer.width, layer.height - fireTop, 0, fireTop, layer.width, layer.height - fireTop);
             context.restore();
         };
 
@@ -1577,9 +1595,12 @@ export class Scene {
             layer.width = context.canvas.width;
             layer.height = context.canvas.height;
         }
+        // (the caravan and crew are all in the lower part of the picture: only that much is
+        // cleared and copied across)
+        const rimTop = CARAVAN_TOP * SCALE;
         const rimContext = layer.getContext('2d');
         rimContext.setTransform(1, 0, 0, 1, 0, 0);
-        rimContext.clearRect(0, 0, layer.width, layer.height);
+        rimContext.clearRect(0, rimTop, layer.width, layer.height - rimTop);
         rimContext.setTransform(SCALE, 0, 0, SCALE, 0, 0);
         rimContext.imageSmoothingEnabled = false;
         let any = false;
@@ -1634,7 +1655,7 @@ export class Scene {
             context.setTransform(1, 0, 0, 1, 0, 0);
             context.globalCompositeOperation = 'lighter';
             context.globalAlpha = 1;
-            context.drawImage(layer, 0, 0);
+            context.drawImage(layer, 0, rimTop, layer.width, layer.height - rimTop, 0, rimTop, layer.width, layer.height - rimTop);
             context.restore();
         }
 
