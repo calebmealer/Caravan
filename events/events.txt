@@ -43,6 +43,10 @@
 #                    california   before the Mojave Outpost (miles 0-299)
 #                    mojave       the Mojave Outpost and beyond (miles 300-420)
 #                    miles 170-300   any range of miles you like
+#                  An event tied to a short stretch (under a hundred miles)
+#                  is extra likely while the caravan is on it (localEventBoost
+#                  in web/data/rules.js), so the places along the road get
+#                  their own events.
 #                  For reference: Shady Sands 0, Junktown 45, Necropolis 95,
 #                  Dayglow 135, The Hub 170, Baker 235, Mojave Outpost 300,
 #                  Nipton 308, Camp Searchlight 317, Novac 327, Primm 345,
@@ -1228,6 +1232,323 @@ The raiders are so confused that they let you through.
 effects: wagon -15
 50% They were ready for that. Gunfire rakes the wagon, and {name} is hit.
 effects: wagon -15, hurt -20, injured
+
+
+# =============================================================================
+#  THE ROAD THROUGH NEW CALIFORNIA
+#  Drafts for the first three hundred miles: NCR country, each tied to its own
+#  stretch of the road. Rewrite or delete freely.
+# =============================================================================
+
+
+=== The Tax Man
+picture: checkpoint
+where: miles 5-44
+once: yes
+weight: 2
+
+A day out of Shady Sands, a clerk in a clean NCR uniform has a folding table
+set up across the road and two bored troopers behind it. "Caravan levy," he
+says, not looking up. "Forty caps, payable to the Republic."
+
+> Pay the levy
+needs: caps 40
+100% He stamps a form in triplicate and gives you one copy. Nobody ever asks
+to see it again.
+effects: caps -40
+
+> Check his sums
+needs: intelligence 7
+100% {name} reads the rate card upside down and points out, politely, that a
+wagon this size owes twelve. The clerk goes red, then takes the twelve.
+effects: caps -12
+
+> Pay in provisions
+needs: food 30
+100% The troopers perk up. The clerk writes "paid in kind" and looks the other
+way while they load a sack onto their own cart.
+effects: food -30
+
+> Drive around the table
+60% The clerk shouts something about a summons. The troopers don't get up.
+40% One of the troopers does get up. The warning shot goes through the wagon
+bed, and the fine is double.
+effects: caps -80, wagon -5
+
+
+=== Picking Season
+where: miles 5-60
+once: yes
+weight: 2
+
+The road runs between mutfruit orchards, the trees sagging with purple fruit.
+A farmer leans on her fence. Half her pickers got conscripted last month, she
+says, and the fruit won't wait.
+
+> Pick for a day
+100% It's honest work, and it's the last shade you'll see for a while. She
+pays in fruit, and there's more of it than the wagon really has room for.
+effects: food +45, days 1
+
+> Send your fastest
+needs: agility 7
+100% {name} goes up the ladders like a gecko up a wall and strips three rows
+before noon. The farmer tries to hire {name} on the spot. You're back on the
+road by evening with a full crate.
+effects: food +30
+
+> Buy a crate (15 caps)
+needs: caps 15
+100% Fresh mutfruit, still warm from the tree. It won't keep, so everybody
+eats well tonight.
+effects: caps -15, food +25, health +5
+
+> Keep moving
+100% She shrugs and goes back to her ladder.
+
+
+=== Cattle Drive
+picture: brahmin
+where: miles 46-130
+needs: brahmin 1
+weight: 2
+
+The road disappears under brahmin: four hundred head, two heads each, a
+baron's herd on its way to market. The drovers wave you back. This could take
+all day.
+
+> Wait them out
+100% It takes all day. By the end, your own brahmin have made friends they
+don't want to leave.
+effects: days 1
+
+> Push through the herd
+50% The herd parts around the wagon like water around a rock. The drovers'
+language is something to hear.
+50% A bull takes exception. The wagon comes out the far side with a cracked
+sideboard, and {name} comes out limping.
+effects: wagon -12, hurt -15
+
+> Round up strays
+needs: endurance 7
+100% {name} spends the afternoon hauling strays out of a gully, and the trail
+boss pays in jerky and a handshake that hurts for an hour.
+effects: food +30, caps +25, days 1
+
+> Buy a brahmin (45 caps)
+needs: caps 45
+100% The trail boss sells you one off the back of the herd, cheap. It has
+opinions, both of them.
+effects: caps -45, brahmin +1
+
+
+=== Salvage Divers
+picture: ghoulTraders
+where: miles 100-160
+once: yes
+weight: 2
+
+On the coast road near Dayglow, ghouls in patched diving suits are winching
+crates up out of a drowned parking structure. The water glows a little. Their
+foreman says the pre-War stuff down there is good as new, if you don't mind
+how it got that way.
+
+> Lend a brahmin for a day
+needs: brahmin 2
+100% Your brahmin hauls the winch all day and comes back with green hooves.
+The divers split the take fair and square.
+effects: caps +70, rads +40, days 1
+
+> Buy salvage (30 caps)
+needs: caps 30
+100% You get a crate of pre-War machine parts, still in their wax paper. It
+ticks when you hold the Geiger counter to it. Not much.
+effects: caps -30, parts +2, rads +15
+
+> Wave and move on
+100% The foreman waves back with a hand that has most of its fingers.
+
+
+=== Water Merchants
+picture: trader
+where: miles 140-205
+once: yes
+weight: 2
+
+A convoy of tanker wagons is drawn up by the road with hired guns on every
+one: the Water Merchants of the Hub, hauling their own weight in clean water.
+The factor looks your barrels over and names a price. It isn't a kind one,
+but it's fair.
+
+> Fill up (30 caps)
+needs: caps 30
+100% They fill every bottle you've got from a brass tap, and count each one.
+effects: caps -30, water +40
+
+> Trade food for water
+needs: food 25
+100% The guards have been eating hardtack for a week. The factor pretends not
+to see what a sack of real food does to his prices.
+effects: food -25, water +40
+
+> Ask about the road east
+100% The factor has been to the Outpost and back twice this year. He draws you
+the grades and the dry stretches in the dust, and charges nothing for it.
+"Dead customers don't buy water."
+effects: miles +8
+
+
+=== Cheap Ammunition
+picture: trader
+where: miles 60-234
+weight: 2
+
+A man with a handcart is selling ammunition by the crate, army surplus, he
+says, at a price that makes you look at him twice. He has the stencils to
+prove it. The paint on them is still a little wet.
+
+> Buy a crate (25 caps)
+needs: caps 25
+60% Every round is good. You don't ask where he got them.
+effects: caps -25, ammo +50
+40% About one round in three is good. The rest are sand and candle wax.
+effects: caps -25, ammo +15
+
+> Look them over
+needs: perception 7
+100% {name} tips out a handful, weighs two in each palm, and picks the three
+crates worth having out of his nine. He sells them at the same price, and
+looks relieved to see the back of you.
+effects: caps -25, ammo +60
+
+> Pass
+100% He's already calling out to the next wagon.
+
+
+=== A Small Favor
+picture: trader
+where: miles 171-234
+once: yes
+weight: 2
+
+A day out of the Hub, a woman in a good coat catches up to the wagon on
+foot, hardly out of breath. She has a sealed parcel the size of a loaf of
+bread, and a name for you: Captain Ortega, at the Mojave Outpost. "Sixty caps
+now. Sixty more from the captain. Don't open it."
+
+> Take the parcel
+100% It weighs less than it should. She counts sixty caps into your hand and
+is walking back toward the Hub before you've closed your fist.
+effects: caps +60
+sets: took_parcel
+
+> Ask what's in it
+70% "Paper," she says. "The expensive kind." She won't say more, and the offer
+stands.
+effects: caps +60
+sets: took_parcel
+30% She smiles, takes the parcel back, and goes to find a less curious
+caravan.
+
+> Turn her down
+100% "Suit yourself." She's found another wagon before you're out of sight.
+
+
+=== The Parcel
+picture: ncr
+where: miles 301-365
+once: yes
+after: took_parcel
+weight: 3
+
+Captain Ortega isn't at the Outpost. You catch up to him on the road east of
+it: a tired man with ink on his cuffs, riding the tailboard of a supply wagon.
+He looks at the parcel, then at you, then at his own troopers.
+
+> Hand it over
+80% He counts out sixty caps without a word and slides the parcel into a
+drawer. You never do find out.
+effects: caps +60
+20% He's short this month. He pays you forty and a case of army rations, and
+says the Republic thanks you.
+effects: caps +40, food +20
+
+> Open it first
+100% Requisition forms, blank, already stamped and signed: enough to draw a
+company's worth of supplies from any depot on the Long 15. Ortega watches you
+understand that. He pays double to have the conversation end.
+effects: caps +120
+sets: knows_ortega
+
+> Keep it and walk out
+100% Nobody stops you. A depot clerk at Primm takes one of the forms without
+blinking, and you leave with more than you came for. You don't try it twice.
+effects: food +40, ammo +40, stimpaks +1
+sets: kept_parcel
+
+
+=== Conscripts
+picture: ncr
+where: miles 200-299
+once: yes
+weight: 2
+
+You overtake a column on the march: sixty conscripts in uniforms that still
+have the fold lines, headed east to the Dam, with one sergeant and not enough
+canteens. Some of them aren't any older than your youngest hand. They look at
+your water barrels and then, politely, at the road.
+
+> Share your water
+needs: water 30
+100% You fill canteens until the sergeant calls time. A boy at the back
+presses a letter into {name}'s hand, addressed to Shady Sands, and asks if
+you're ever going back that way.
+effects: water -30
+sets: helped_ncr
+
+> Sell it to the sergeant
+needs: water 30
+100% The sergeant pays out of his own pocket and writes you a receipt he knows
+you'll never use. The conscripts drink. Nobody thanks you, exactly.
+effects: water -30, caps +35
+
+> Keep your barrels shut
+100% You roll past with your eyes front. It's a long column.
+sets: refused_ncr
+
+
+=== The Grade
+where: miles 245-299
+needs: brahmin 1
+weight: 2
+
+East of Baker the Long 15 starts to climb, mile after mile, toward the pass
+and the Outpost on top of it. The brahmin lean into the yoke and slow to a
+crawl. Halfway up there's a wrecked truck with a caravan's worth of cargo
+still spilled around it. Somebody tried to take this in a hurry.
+
+> Rest them and go slow
+100% You take the grade in stages, with the wheels chocked at every stop. It
+costs a day, and nothing else.
+effects: days 1
+
+> Shoulders to it
+needs: strength 8
+100% {name} gets behind the wagon and pushes, and somehow the rest of you
+find you can too. The brahmin look embarrassed. You're over the top by dusk.
+
+> Lighten the load
+needs: food 25
+100% You leave a neat stack of sacks by the wrecked truck for whoever comes
+next, and the wagon goes up like it's been waiting to.
+effects: food -25
+
+> Push them hard
+55% The brahmin make it, blowing and furious, and so does the wagon.
+effects: health -5
+45% A wheel goes on the steepest pitch, and the wagon slides back twenty
+yards before it stops. {name} was behind it.
+effects: wagon -18, hurt -20, injured
 
 
 # =============================================================================

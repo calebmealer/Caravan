@@ -449,13 +449,16 @@ function rememberByTitle(state) {
 
 // story: only the crew's own stories (events with "crew:") that happen on the road, which
 // are left out otherwise so the road's own events get those days; 'due': only the story
-// parts whose stretch of road is nearly behind the caravan
+// parts whose stretch of road is nearly behind the caravan; 'owed': the same for the
+// road's follow-up events (ones with "after:")
 export function pickEvent(state, sight = null, stay = null, story = false) {
     rememberByTitle(state);
 
     const weights = allEvents.map((event) => {
         if (event.sight !== sight || event.stay !== stay) return 0;
-        if (story && !event.crew) return 0;
+        if ((story === true || story === 'due') && !event.crew) return 0;
+        // 'owed': only follow-ups to something the player did, about to run out of road
+        if (story === 'owed' && (event.crew || !event.after.length || event.maxMile - state.miles > rules.followUpUrgentMiles)) return 0;
         if (!story && !sight && event.crew) return 0;
         if (story === 'due' && event.maxMile - state.miles > rules.storyUrgentMiles) return 0;
 
@@ -478,7 +481,10 @@ export function pickEvent(state, sight = null, stay = null, story = false) {
         // A story part whose stretch of road is nearly behind you comes first
         const closing = story ? 1 + 60 / Math.max(event.maxMile - state.miles, 4) : 1;
 
-        return fits ? event.weight * closing * (event.after.length ? rules.followUpBoost : 1) * (event.weather.length ? rules.weatherEventBoost : 1) : 0;
+        // An event written for this stretch of the road comes before the ones that could be anywhere
+        const local = !story && !sight && event.maxMile - event.minMile <= rules.localEventMiles ? rules.localEventBoost : 1;
+
+        return fits ? event.weight * closing * local * (event.after.length ? rules.followUpBoost : 1) * (event.weather.length ? rules.weatherEventBoost : 1) : 0;
     });
 
     const total = weights.reduce((sum, weight) => sum + weight, 0);
@@ -498,6 +504,9 @@ export function pickEvent(state, sight = null, stay = null, story = false) {
 
 // Whether a part of someone's story is about to run out of road
 export const storyDue = (state) => pickEvent(state, null, null, 'due') >= 0;
+
+// A follow-up event that's about to run out of road, or -1
+export const followUpOwed = (state) => pickEvent(state, null, null, 'owed');
 
 function rollOutcome(state, choice) {
     for (const outcome of choice.outcomes) {

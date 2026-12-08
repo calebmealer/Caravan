@@ -52,6 +52,9 @@ export const eventRepeatGap = 3;
 // weight once they're possible, so the choices that set them up usually pay off
 // before the journey ends. 1 treats them like any other event.
 export const followUpBoost = 6;
+// And one isn't left to chance once its stretch of road is nearly behind you: with this
+// many miles or fewer left in its "where:", it happens that day.
+export const followUpUrgentMiles = 40;
 
 // The crew's own stories (events marked "crew:" in events.txt) come up on their own:
 // on a travel day, this percent chance that the next part of someone's story happens,
@@ -62,6 +65,12 @@ export const storyGapDays = 2;
 // A story part isn't left to chance once its stretch of road is nearly behind you:
 // with this many miles or fewer left in its "where:", it happens that day.
 export const storyUrgentMiles = 50;
+
+// Road events written for one short stretch of the trail (a "where: miles" range of
+// localEventMiles or less) count this many times their weight while the caravan is on
+// it, so each part of the road gets its own events. 1 treats them like any other.
+export const localEventBoost = 5;
+export const localEventMiles = 100;
 
 // Events that wait for weather ("weather:" in events.txt) count this many times
 // their weight on a day with that weather, so they come up when it arrives.

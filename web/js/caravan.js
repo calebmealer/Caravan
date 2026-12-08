@@ -5,7 +5,7 @@ import * as text from '../data/text.js';
 import { landmarks } from '../data/trail.js';
 import { goods } from '../data/market.js';
 import * as crew from './crew.js';
-import { pickEvent, storyDue } from './events.js';
+import { pickEvent, storyDue, followUpOwed } from './events.js';
 import { fill, rand, randRange } from './util.js';
 
 export const trailLength = landmarks[landmarks.length - 1].mile;
@@ -330,8 +330,14 @@ export function advanceDay(state, resting, stopAt = -1) {
         }
     }
 
-    // Otherwise, a chance of something on the road
-    if (!resting && !result.stop && rand(100) < rules.eventChance) {
+    // Otherwise, what a choice earlier on the road set up, if its stretch is nearly over
+    // (the evening you reach a town will do); or a chance of something else on the road
+    const owed = calm && result.event < 0 ? followUpOwed(state) : -1;
+
+    if (owed >= 0) {
+        result.event = owed;
+        result.stop = true;
+    } else if (!resting && !result.stop && rand(100) < rules.eventChance) {
         result.event = pickEvent(state);
         result.stop = result.event >= 0;
     }
