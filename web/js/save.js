@@ -86,6 +86,20 @@ export async function load() {
     return journeyIn(newest);
 }
 
+// The saved journey, for the title screen to offer: like load(), but it doesn't wait long
+// on the cloud copy (the browser's own copy will do if the cloud is slow)
+export async function peek(patience = 3000) {
+    try {
+        const local = readLocal();
+        const slow = new Promise((resolve) => setTimeout(() => resolve(undefined), patience));
+        const remote = await Promise.race([readCloud(), slow]);
+        const newest = remote !== undefined && stamp(remote) >= stamp(local) ? remote || local : local;
+        return journeyIn(newest);
+    } catch (error) {
+        return null;
+    }
+}
+
 export async function exists() {
     try {
         return Boolean(await load());

@@ -115,28 +115,52 @@ async function title() {
 
     let choice = null;
     let started = false;
-    let canContinue = false;
+    let saved = null;               // the journey there is to continue, once that's known
+    let known = false;
+    let confirming = null;          // the fresh start being asked about, while there's a journey to lose
 
     // Look for a saved journey straight away, so it's usually known by the time the
-    // player taps; the menu shows without it and adds Continue when the answer comes
-    save.exists().then((found) => {
-        canContinue = found;
-        if (started && found) drawMenu();
+    // player taps. The menu waits for the answer, so nothing moves under a finger.
+    save.peek().then((found) => {
+        saved = found;
+        known = true;
+        if (started) drawMenu();
     });
 
     const drawMenu = () => {
-        const options = canContinue ? [[text.titleContinue, true], [text.titleNew, false]] : [[text.titleNew, false]];
+        if (!known) {
+            menu.innerHTML = `<div class="title-note">${escapeHtml(text.titleLooking)}</div>`;
+            return;
+        }
 
-        if (shortcutStop() >= 0) options.push([fill(text.titleShortcut, { name: rules.shortcutStart }), 'shortcut']);
-        menu.innerHTML = options.map(([label], index) =>
+        // Starting over with a journey saved asks first, and says what would be lost
+        const where = saved ? fill(text.titleSaved, { day: saved.day, miles: saved.miles, total: trailLength }) : '';
+        const fresh = [[text.titleNew, false]];
+        if (shortcutStop() >= 0) fresh.push([fill(text.titleShortcut, { name: rules.shortcutStart }), 'shortcut']);
+        const options = confirming !== null ? [[text.titleKeep, 'keep'], [text.titleStartOver, confirming]] :
+            saved ? [[text.titleContinue, true], ...fresh] : fresh;
+        const note = confirming !== null ? fill(text.titleConfirm, { where }) : where;
+
+        menu.innerHTML = (note ? `<div class="title-note">${escapeHtml(note)}</div>` : '') + options.map(([label], index) =>
             `<button type="button" class="title-option" data-index="${index}">${escapeHtml(label)}</button>`).join('');
         menu.querySelectorAll('button').forEach((button) => {
             button.addEventListener('click', (event) => {
                 event.stopPropagation();
                 audio.play('select');
-                choice = options[Number(button.dataset.index)][1];
+                const picked = options[Number(button.dataset.index)][1];
+
+                if (picked === 'keep') {
+                    confirming = null;
+                    drawMenu();
+                } else if (saved && confirming === null && picked !== true) {
+                    confirming = picked;
+                    drawMenu();
+                } else {
+                    choice = picked;
+                }
             });
         });
+        if (matchMedia('(hover: hover)').matches) menu.querySelector('button')?.focus({ preventScroll: true });
     };
 
     const showMenu = () => {
@@ -1159,7 +1183,7 @@ async function ending(state, result) {
 export async function run() {
     while (true) {
         const choice = await title();
-        let state = choice === true ? await save.load() : null;
+        let state = choice === true ? await save.peek() : null;
 
         // The crew is whoever this journey hired (or the original five, for a journey from
         // before there was a choice); a new journey starts with them until you pick

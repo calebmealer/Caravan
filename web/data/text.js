@@ -13,6 +13,11 @@
 
 export const titleContinue = "Continue journey";
 export const titleNew = "New journey";
+export const titleLooking = "Looking for your journey...";
+export const titleSaved = "Day {day} · mile {miles} of {total}";    // under the menu's top edge, when a journey is saved
+export const titleConfirm = "Start over? Your journey ({where}) will be lost.";
+export const titleKeep = "Keep my journey";
+export const titleStartOver = "Start over";
 export const titleShortcut = "Start at {name}";
 export const titleFooter = "Fan project. Not for sale.";
 export const titleTapToStart = "Tap to start";
