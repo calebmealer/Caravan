@@ -37,7 +37,7 @@ export function loadImages(onProgress = null) {
 export function drawFrame(context, name, width, height, frame, x, y, flip = false) {
     const image = images[name];
 
-    if (!image || !image.complete) return;
+    if (!image || !image.complete || !image.naturalWidth) return;       // not loaded, or failed to
 
     x = Math.round(x);
     y = Math.round(y);
@@ -58,7 +58,7 @@ export function drawFrame(context, name, width, height, frame, x, y, flip = fals
 export function drawFrameHD(context, name, width, height, frame, x, y, flip = false) {
     const image = typeof name === 'string' ? images[name] : name;
 
-    if (!image || image.complete === false) return;
+    if (!image || image.complete === false || image.naturalWidth === 0) return;
 
     x = Math.round(x * 2) / 2;
     y = Math.round(y * 2) / 2;

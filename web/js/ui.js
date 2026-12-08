@@ -11,14 +11,39 @@ import { drawCaravan, drawItem, drawPlace, drawPortrait } from './pipview.js';
 let panel = null;
 let fader = null;
 let keyHandler = null;
+let shownAt = 0;                // when the current screen came up
+let watcher = null;
+
+// A tap this soon after a screen appears was meant for the one before it
+const TAP_GUARD = 250;
 
 export function init(panelElement, faderElement) {
     panel = panelElement;
     fader = faderElement;
 
     document.addEventListener('keydown', (event) => {
+        // A held-down Enter or Space doesn't press button after button
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            return;
+        }
         if (keyHandler) keyHandler(event);
     });
+
+    // The second tap of a double-tap doesn't land on whatever the next screen put there
+    panel.addEventListener('click', (event) => {
+        if (performance.now() - shownAt < TAP_GUARD) {
+            event.stopPropagation();
+            event.preventDefault();
+        }
+    }, { capture: true });
+
+    // Screens that redraw themselves (the store, the crew) get their scrolling looked at again
+    watcher = new MutationObserver((changes) => {
+        const redrawn = changes.some((change) => [...change.addedNodes].some((node) => node instanceof Element && !node.classList.contains('more-hint')));
+        if (redrawn && !panel.hidden) markOverflow(panel);
+    });
+    watcher.observe(panel, { childList: true, subtree: true });
 }
 
 export function showPanel() {
@@ -61,9 +86,16 @@ function focusKeys(event, back) {
 // blinking ▼ in its corner, until it's scrolled to the end, so it's clear there's more.
 // It scrolls with a drag as well as the wheel: the game moves it itself, since a phone
 // won't always scroll a box inside a page that's inside another page.
+let marking = false;
+
 function markOverflow(element) {
+    if (marking) return;
+    marking = true;
     requestAnimationFrame(() => {
-        for (const box of element.querySelectorAll('.panel-body, .split > *')) {
+        marking = false;
+        element.querySelectorAll('.more-hint').forEach((hint) => hint.remove());
+
+        for (const box of element.querySelectorAll('.panel-body, .split > *, .crew-card')) {
             if (box.scrollHeight - box.clientHeight <= 4 || getComputedStyle(box).overflowY === 'hidden') continue;
 
             const hint = document.createElement('div');
@@ -85,6 +117,8 @@ function markOverflow(element) {
                 hint.style.top = `${offsetIn(box, element).top + box.offsetHeight - hint.offsetHeight}px`;
             };
             update();
+            if (box.onMore) box.removeEventListener('scroll', box.onMore);
+            box.onMore = update;
             box.addEventListener('scroll', update, { passive: true });
             dragScroll(box);
         }
@@ -104,6 +138,8 @@ function offsetIn(node, ancestor) {
 // Drag a box's contents up and down with a finger (or the mouse). A drag that goes
 // further than a nudge doesn't count as a tap on whatever it started on.
 function dragScroll(box) {
+    if (box.dataset.drag) return;           // already set up
+    box.dataset.drag = 'yes';
     let start = null;
     let draggedAt = -Infinity;
     box.style.touchAction = 'none';
@@ -114,6 +150,8 @@ function dragScroll(box) {
     });
     box.addEventListener('pointermove', (event) => {
         if (!start || event.pointerId !== start.id) return;
+        // (a mouse button let go somewhere else: the drag's over)
+        if (event.pointerType === 'mouse' && event.buttons === 0) { start = null; return; }
         const moved = event.clientY - start.y;
         if (!start.dragged && Math.abs(moved) < 6) return;
         start.dragged = true;
@@ -144,6 +182,7 @@ export function screen(html, build, { back = null, className = '' } = {}) {
     showPanel();
     panel.className = 'panel ' + className + (booting ? ' boot' : '');
     panel.innerHTML = html;
+    shownAt = performance.now();
     fadeIn();
 
     return new Promise((resolve) => {
@@ -167,7 +206,8 @@ export function screen(html, build, { back = null, className = '' } = {}) {
         build(panel, done);
         markOverflow(panel);
 
-        const first = panel.querySelector('[data-first]') || panel.querySelector('button:not([disabled]):not([data-back])');
+        const first = panel.querySelector('[data-first]') || panel.querySelector('button.option.current:not([disabled])') ||
+            panel.querySelector('button:not([disabled]):not([data-back])');
 
         if (first && matchMedia('(hover: hover)').matches) first.focus({ preventScroll: true });
     });

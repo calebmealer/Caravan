@@ -67,6 +67,7 @@ export const townSuppliesTip = "Food, water, brahmin, and the rest. Prices here:
 export const townTradeTip = "Buy cargo cheap and sell it where it's dear. Cargo: {n}.";
 export const townRepairTip = "Wagon condition: {n}%. A full repair costs {cost} caps.";
 export const townRepairDone = "Good as new.";
+export const townRepairPartial = "Patched up as far as your caps go.";
 export const townRepairNone = "The wagon doesn't need any work.";
 export const townDoctorTip = "Heals the crew and cures injuries and sickness. Cost: {cost} caps.";
 export const townDoctorDone = "The doctor patches everyone up.";

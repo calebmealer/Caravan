@@ -17,7 +17,7 @@ import { drawCrewPortrait } from './portrait.js';
 import { dateText } from './calendar.js';
 import { showMap } from './map.js';
 import { advanceDay, forecast, startDay, weatherTally, cargoCapacity, cargoUsed, checkStatus, dayPace, milesToNextLandmark, milesToday, newCaravan, trailLength, isSight, atSight, atTown } from './caravan.js';
-import { runEvent, pickEvent } from './events.js';
+import { runEvent, pickEvent, eventTitle, eventNamed } from './events.js';
 import { fight } from './fight.js';
 import { hunt, canHunt } from './hunt.js';
 import * as hunting from '../data/hunting.js';
@@ -45,6 +45,10 @@ export function init(stageElement, canvasElement, hudElement) {
     for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
         document.addEventListener(type, () => audio.unlock(), { capture: true, passive: true });
     }
+    // Space or Enter with no button to press does what a tap does (stop the wagon, skip on)
+    document.addEventListener('keydown', (event) => {
+        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat && !(document.activeElement instanceof HTMLButtonElement)) tapped = true;
+    });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) audio.unlock();
     });
@@ -79,7 +83,7 @@ function animate(step) {
 // or the last (there'd be no trail left)
 const shortcutStop = () => {
     const index = rules.shortcutStart ? landmarks.findIndex((stop) => stop.name === rules.shortcutStart) : -1;
-    return index > 0 && index < landmarks.length - 1 ? index : -1;
+    return index > 0 && index < landmarks.length - 1 && landmarks[index].town ? index : -1;
 };
 
 // A new journey that starts at a later stop, for trying out the end of the trail
@@ -267,8 +271,8 @@ async function hire(state) {
 
 const supplyPrice = (item, percent) => crew.barterPrice(Math.floor((item.price * percent + 50) / 100));
 
-async function supplies(state, percent) {
-    const bought = storeItems.map(() => 0);
+// `bought` is what's been bought so far on this visit to the town, which can be put back
+async function supplies(state, percent, bought) {
     let selected = 0;
 
     await ui.screen('', (element, done) => {
@@ -312,6 +316,8 @@ async function supplies(state, percent) {
                     state[item.stock] += item.bundle;
                     bought[index] += item.bundle;
                     state.caps -= price;
+                    // (nobody's thirsty with water in the wagon)
+                    if (item.stock === 'water') state.crew.forEach((member) => { member.dehydrated = false; });
                     audio.play('caps');
                 } else if (button.dataset.change === '-1' && bought[index] >= item.bundle) {
                     state[item.stock] -= item.bundle;
@@ -417,7 +423,7 @@ function repair(state) {
     state.wagon += points;
     state.caps -= points * rules.repairCost;
     audio.play('caps');
-    return text.townRepairDone;
+    return state.wagon < 100 ? text.townRepairPartial : text.townRepairDone;
 }
 
 function doctor(state) {
@@ -446,6 +452,7 @@ function doctor(state) {
 // A town's menu. `starting` is for Shady Sands, before the journey begins.
 async function town(state, index, starting) {
     const place = landmarks[index];
+    const bought = storeItems.map(() => 0);        // so a purchase can be undone until you leave town
     let selected = 0;
     audio.music('campfire');
 
@@ -482,7 +489,7 @@ async function town(state, index, starting) {
         if (action === 'map') {
             await showMap(state);
         } else if (action === 'supplies') {
-            await supplies(state, place.supplies);
+            await supplies(state, place.supplies, bought);
         } else if (action === 'trade') {
             await trade(state, place);
         } else if (action === 'repair') {
@@ -513,6 +520,10 @@ async function travel(state) {
     ui.hidePanel();
     const weather = startDay(state);
     save.store(state);                  // the day's weather is set; reloading can't change it
+
+    // A radstorm at dawn can be the end of someone: no day's travel after that
+    if (checkStatus(state) !== 'traveling') return { message: weather.message, event: -1, reachedLandmark: false, result: checkStatus(state) };
+
     const scene = new Scene(canvas, hud, state);
     let dayTime = 0;
     let result = null;
@@ -844,8 +855,9 @@ async function paceAndRations(state) {
 
 // Runs the journey until it ends one way or another
 // What still has to be shown after a day on the road, kept in the save
+// (the event by its title, so a save still finds it after events.txt changes)
 const pendingOf = (result) => ({
-    landmark: result.reachedLandmark ? result.landmark : -1, event: result.event, arrived: result.result === 'arrived',
+    landmark: result.reachedLandmark ? result.landmark : -1, event: eventTitle(result.event), arrived: result.result === 'arrived',
 });
 
 async function trail(state) {
@@ -853,10 +865,18 @@ async function trail(state) {
     audio.music('long15');
 
     // A journey saved while an arrival or event was on screen picks up with it
-    let resumed = state.pending ? {
-        message: '', reachedLandmark: state.pending.landmark >= 0, landmark: state.pending.landmark,
-        event: state.pending.event, result: state.pending.arrived ? 'arrived' : 'traveling',
+    const waiting = state.pending;
+    const place = waiting && waiting.landmark > 0 && waiting.landmark < landmarks.length ? waiting.landmark : -1;
+    let resumed = waiting ? {
+        message: '', reachedLandmark: place >= 0, landmark: place, event: eventNamed(waiting.event),
+        page: waiting.page || null, result: waiting.arrived && place >= 0 ? 'arrived' : 'traveling',
     } : null;
+
+    // A journey saved after someone died picks up with the news, and ends if it's over
+    if (!resumed) {
+        await announceDeaths(state);
+        if (checkStatus(state) !== 'traveling') return checkStatus(state);
+    }
 
     while (true) {
         let result = null;
@@ -905,7 +925,7 @@ async function trail(state) {
         } else if (action === 'hunt') {
             if (canHunt(state)) {
                 const weather = startDay(state);
-                await hunt(state, stage, canvas, hud);
+                if (checkStatus(state) === 'traveling') await hunt(state, stage, canvas, hud);
                 result = advanceDay(state, true);
 
                 if (result.message === text.msgRested) result.message = weather.message;
@@ -937,8 +957,20 @@ async function trail(state) {
             }
         }
 
-        if (result.event >= 0) {
-            await runEvent(ui, audio, state, result.event, (name) => fight(state, stage, canvas, hud, name));
+        const battle = (name) => fight(state, stage, canvas, hud, name);
+
+        if (result.page) {
+            // An event that was already decided when the journey was saved: how it came out,
+            // and the fight it led to, if it hadn't been fought
+            await ui.pages(result.page.title, result.page.body, result.page.lines);
+            if (result.page.fight && checkStatus(state) === 'traveling') await battle(result.page.fight);
+            await announceDeaths(state);
+        } else if (result.event >= 0) {
+            // Once it's decided it's saved, so reloading can't roll it again
+            await runEvent(ui, audio, state, result.event, battle, (page) => {
+                state.pending = { landmark: -1, event: null, arrived: false, page };
+                save.store(state);
+            });
             await announceDeaths(state);
         }
 
@@ -1157,8 +1189,9 @@ export async function run() {
 
         const result = await trail(state);
 
-        // The journey is over, one way or another: no continuing from here
-        await save.erase();
+        // The journey is over, one way or another: no continuing from here (and no waiting
+        // on the cloud copy before the ending)
+        save.erase();
         await ending(state, result);
     }
 }

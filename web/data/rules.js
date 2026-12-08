@@ -67,14 +67,15 @@ export const storyUrgentMiles = 50;
 // their weight on a day with that weather, so they come up when it arrives.
 export const weatherEventBoost = 12;
 
-// Chance of weather on each travel day, in percent. Checked in this order, so
-// a dust storm day can't also be a rain day.
+// Chance of weather on each travel day, in percent. Checked in this order (dust, rain,
+// radstorm, then heat), so a dust storm day can't also be a rain day, and each one is
+// a little rarer than its number: heat comes out near 20% of Mojave days.
 export const dustChanceCalifornia = 10;
 export const dustChanceMojave = 25;
-export const heatChanceMojave = 30;
 export const rainChanceCalifornia = 10;   // rain, with puddles on the road
 export const rainChanceMojave = 4;
 export const radstormChanceMojave = 6;    // green skies, green lightning, a Geiger tick with each flash
+export const heatChanceMojave = 30;
 
 // What weather does to a day on the trail:
 // weatherMiles: percent of a normal day's miles covered in each kind of weather

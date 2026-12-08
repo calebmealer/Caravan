@@ -934,6 +934,10 @@
         font-size: calc(var(--u) * 11);
     }
 
+    /* A little more to hit than what's drawn, for thumbs */
+    .ledger .step { position: relative; }
+    .ledger .step::before { content: ''; position: absolute; inset: calc(var(--u) * -2) calc(var(--u) * -1); }
+
     .step:active:not([disabled]) { background: rgba(70, 255, 110, 0.25); }
     .step[disabled] { opacity: 0.35; cursor: default; }
 

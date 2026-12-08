@@ -84,8 +84,11 @@ async function start() {
     } catch (error) {
         boot.finish();
         document.getElementById('panel').hidden = false;
-        document.getElementById('panel').innerHTML = '<header class="panel-head"><h1>Problem in the events file</h1></header>' +
-            `<div class="panel-body reading"><p>${escapeHtml(error.message)}</p><p class="dim">Fix that line in events.txt and reload.</p></div>`;
+        // A mistake in events.txt says which line; anything else is the connection
+        const inEvents = error instanceof EventsError;
+        document.getElementById('panel').innerHTML = `<header class="panel-head"><h1>${inEvents ? 'Problem in the events file' : 'Couldn\'t load the game'}</h1></header>` +
+            `<div class="panel-body reading"><p>${escapeHtml(inEvents ? error.message : 'Something didn\'t download.')}</p>` +
+            `<p class="dim">${inEvents ? 'Fix that line in events.txt and reload.' : 'Check your connection and reload the page.'}</p></div>`;
         document.getElementById('fader').classList.remove('dark');
         return;
     }

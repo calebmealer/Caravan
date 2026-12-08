@@ -606,7 +606,20 @@ export function applyEffects(state, effects, victim) {
 // Shows the event, lets the player choose, and applies the outcome.
 // ui supplies pages() and choose(); sound supplies the effects; fight(name)
 // plays out a fight when the outcome has one.
-export async function runEvent(ui, sound, state, index, fight) {
+// An event's title, for a save to remember it by; and finding it again from that (or from
+// its place in the file, for older saves). -1 if it's gone, or is about someone not hired.
+export const eventTitle = (index) => allEvents[index]?.title ?? null;
+
+export function eventNamed(saved) {
+    const index = typeof saved === 'number' ? saved : allEvents.findIndex((event) => event.title === saved);
+    const event = allEvents[index];
+    if (!event) return -1;
+    return [event.crew, ...event.with].every((name) => !name || crew.members.some((member) => member.name === name)) ? index : -1;
+}
+
+// onOutcome(page) is called once the outcome is decided and its effects applied, before
+// it's shown, with what a reloaded journey needs to show it again: { title, body, lines, fight }
+export async function runEvent(ui, sound, state, index, fight, onOutcome = null) {
     const event = allEvents[index];
 
     // Keep this event from coming right back
@@ -682,6 +695,7 @@ export async function runEvent(ui, sound, state, index, fight) {
     // Whoever the outcome is about, if it names them
     const name = crew.members[victim].name;
     const who = event.crew || body.includes(name) ? { frame: crew.portraitFrame(state, victim), name } : null;
+    onOutcome?.({ title: event.title, body, lines, fight: outcome.fight || null });
     await ui.pages(event.title, body, lines, picture, who);
 
     if (outcome.fight && checkStatus(state) === 'traveling') await fight(outcome.fight);
