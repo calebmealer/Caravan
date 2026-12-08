@@ -120,9 +120,10 @@ const STARS = [
 ];
 
 // Big clouds drifting across the sky: x, y, shape, speed
-const CLOUD_STARTS = [[-20, -4, 0, 3], [150, 10, 1, 4.5], [330, -8, 2, 3.5]];
+const CLOUD_STARTS = [[-20, -4, 0, 3], [150, 12, 1, 4.5], [330, -8, 2, 3.5], [70, 16, 4, 1.6], [250, 6, 3, 2.4], [400, 28, 5, 1.9]];
 const CLOUD_WIDTH = 160;
 const CLOUD_HEIGHT = 56;
+const CLOUD_BOTTOM = 96;             // no cloud hangs lower than this
 
 const BANNER_ICONS = { skull: 0, radiation: 1, water: 2, food: 3, wagon: 4, weak: 5 };
 
@@ -172,6 +173,10 @@ const FRAMING_SINK = [34, 30, 26, 28, 34, 30];     // how far each sits below th
 
 // Fixed framing at camp: frame, x
 const CAMP_FRAMING = [[0, -70], [2, 340]];
+
+// A flock crosses the sky every so many seconds, at this many pixels a second
+const FLOCK_LAP = 55;
+const FLOCK_SPEED = 11;
 
 // Vultures circling far off: center x, center y, radius, speed
 const BIRDS = [[300, 36, 22, 0.5], [318, 44, 14, -0.7]];
@@ -491,7 +496,7 @@ export class Scene {
         // Storms bring more cloud
         this.clouds = this.clouds.slice(0, CLOUD_STARTS.length);
         if (this.air.stormy) {
-            this.clouds.push(...CLOUD_STARTS.map(([x, y, shape, speed]) => ({ x: x + 70, y: y - 6, shape: (shape + 1) % 3, speed: speed * 1.4 })));
+            this.clouds.push(...CLOUD_STARTS.slice(0, 3).map(([x, y, shape, speed]) => ({ x: x + 70, y: y - 6, shape: (shape + 1) % 3, speed: speed * 1.4 })));
         }
 
         this.region = state.miles >= rules.vegasMile ? 'vegas' : state.miles >= rules.mojaveMile ? 'mojave' : 'california';
@@ -666,7 +671,7 @@ export class Scene {
         drawFrameHD(context, 'sun_moon_hd', 32, 32, sun.day ? 0 : 1, sun.x - 8, sun.y - 8);
         context.globalAlpha = 1;
         this.air.drawRainbow(context, sun, this.dayProgress);
-        this.drawClouds(light);
+        this.drawClouds(light, sun);
         this.air.drawOvercast(context);
 
         if (sun.day && !this.camp) this.drawBirds(context, light);
@@ -1066,27 +1071,48 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
-    // Clouds, shaded and colored by the sky around them
-    drawClouds(light) {
-        if (!images.clouds_big || !images.clouds_big.complete) return;
+    // Clouds, colored by the sky around them, then lit: bright along their tops at midday,
+    // gold down the side facing a low sun, a thin cold edge under the moon
+    drawClouds(light, sun) {
+        if (!images.clouds_hd || !images.clouds_hd.complete) return;
 
         const layer = this.layerContext;
         layer.globalCompositeOperation = 'source-over';
-        layer.clearRect(0, 0, WIDTH, HEIGHT);
+        layer.clearRect(0, 0, WIDTH, CLOUD_BOTTOM);
 
-        for (const cloud of this.clouds) drawFrame(layer, 'clouds_big', CLOUD_WIDTH, CLOUD_HEIGHT, cloud.shape, cloud.x, cloud.y);
+        for (const cloud of this.clouds) drawFrameHD(layer, 'clouds_hd', CLOUD_WIDTH * 2, CLOUD_HEIGHT * 2, cloud.shape, cloud.x, cloud.y);
 
+        // Their shaded undersides take the color of the sky near the horizon
         layer.globalCompositeOperation = 'source-atop';
-        layer.fillStyle = rgba(NIGHT_SHADE, light.dark);
-        layer.fillRect(0, 0, WIDTH, HEIGHT);
-        layer.fillStyle = rgba(light.skyBottom, 0.35);
-        layer.fillRect(0, 0, WIDTH, HEIGHT);
-        layer.fillStyle = rgba(light.light, light.lightAmount * 0.8);
-        layer.fillRect(0, 0, WIDTH, HEIGHT);
+        layer.fillStyle = rgba(NIGHT_SHADE, light.dark * 0.92);
+        layer.fillRect(0, 0, WIDTH, CLOUD_BOTTOM);
+        layer.fillStyle = rgba(light.skyBottom, 0.22);
+        layer.fillRect(0, 0, WIDTH, CLOUD_BOTTOM);
+        layer.fillStyle = rgba(light.light, light.lightAmount * 0.7);
+        layer.fillRect(0, 0, WIDTH, CLOUD_BOTTOM);
+
+        if (!this.air.stormy) {
+            const low = sun.day ? Math.min(light.rays, 1) : 0;                 // how low and golden the sun is
+            const overhead = sun.day ? 0.5 * (1 - light.dark) * (1 - low * 0.7) : 0.3 * light.stars;
+            layer.globalCompositeOperation = 'lighter';
+
+            for (const cloud of this.clouds) {
+                layer.globalAlpha = overhead;
+                drawFrameHD(layer, 'clouds_hd_top', CLOUD_WIDTH * 2, CLOUD_HEIGHT * 2, cloud.shape, cloud.x, cloud.y);
+
+                if (low > 0.05) {
+                    // (a cloud right in front of the sun glows a little less down its side)
+                    const side = sun.x < cloud.x + CLOUD_WIDTH / 2 ? 'l' : 'r';
+                    layer.globalAlpha = Math.min(low * (1 - light.dark * 0.4), 1);
+                    drawFrameHD(layer, `clouds_hd_glow_${side}`, CLOUD_WIDTH * 2, CLOUD_HEIGHT * 2, cloud.shape, cloud.x, cloud.y);
+                }
+            }
+            layer.globalAlpha = 1;
+        }
         layer.globalCompositeOperation = 'source-over';
 
         this.context.globalAlpha = this.weather === 'dust' ? 0.5 : 0.95;
-        this.context.drawImage(this.layer, 0, 0, WIDTH, HEIGHT);
+        this.context.drawImage(this.layer, 0, 0, WIDTH * SCALE, CLOUD_BOTTOM * SCALE, 0, 0, WIDTH, CLOUD_BOTTOM);
         this.context.globalAlpha = 1;
     }
 
@@ -1126,17 +1152,39 @@ export class Scene {
         context.globalCompositeOperation = 'source-over';
     }
 
+    // Birds: a pair of vultures wheeling far off, and now and then a flock crossing the sky
     drawBirds(context, light) {
-        context.fillStyle = rgba([40, 30, 40], 0.7 - light.dark * 0.5);
+        context.fillStyle = rgba([40, 30, 40], 0.75 - light.dark * 0.5);
 
+        // One bird, wings up (0), level (1) or down (2); `size` is the width of one of its dots
+        const bird = (x, y, wings, size) => {
+            const lift = [[-2, -1, 0, 0, 0, -1, -2], [-1, 0, 0, 0, 0, 0, -1], [1, 1, 0, 0, 0, 1, 1]][wings];
+            x = Math.round(x * 2) / 2;
+            y = Math.round(y * 2) / 2;
+            for (let dot = 0; dot < 7; ++dot) context.fillRect(x + (dot - 3) * size, y + lift[dot] * size, size, size);
+            context.fillRect(x, y + size, size, size);                          // the body, hanging under the wings
+        };
+
+        // Vultures soar on the turn, and only now and then beat their wings
         for (const [cx, cy, radius, speed] of BIRDS) {
             const angle = this.time * speed;
-            const x = Math.round(cx + Math.cos(angle) * radius);
-            const y = Math.round(cy + Math.sin(angle) * radius * 0.35);
-            const flap = Math.floor(this.time * 3 + cx) % 3 === 0 ? 1 : 0;
-            context.fillRect(x - 2, y - flap, 2, 1);
-            context.fillRect(x + 1, y - flap, 2, 1);
-            context.fillRect(x, y, 1, 1);
+            const beat = (this.time * 0.9 + cx) % 6;
+            bird(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius * 0.35, beat < 0.25 ? 0 : beat < 0.5 ? 2 : 1, 1);
+        }
+
+        // A skein of small birds, crossing about once a minute, a little higher or lower each time
+        const lap = this.time / FLOCK_LAP;
+        const pass = Math.floor(lap);
+        const x = WIDTH + 30 - (lap - pass) * FLOCK_LAP * FLOCK_SPEED;
+        const y = 22 + ((pass * 37) % 5) * 6;
+
+        if (x > -40) {
+            for (let place = 0; place < 5; ++place) {
+                const back = Math.ceil(place / 2);
+                const side = place % 2 ? 1 : -1;
+                const wings = Math.floor(this.time * 5 + place * 1.3) % 4;
+                bird(x + back * 7, y + back * 3 * side + Math.sin(this.time * 1.7 + place) * 0.6, wings === 3 ? 1 : wings, 0.5);
+            }
         }
     }
 
