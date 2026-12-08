@@ -40,6 +40,7 @@ const CAST = {
     ines: ['crew_hd', 32, 64, 33, CREW_POSES],
     rook: ['crew_hd', 32, 64, 44, CREW_POSES],
     subject: ['crew_hd', 32, 64, 11, CREW_POSES],          // whoever the event is about
+    partner: ['crew_hd', 32, 64, 22, CREW_POSES],          // and the other hand in a scene for two
     gecko: ['creatures_hd', 64, 48, 0, CREATURE_POSES],
     molerat: ['creatures_hd', 64, 48, 4, CREATURE_POSES],
     bighorner: ['creatures_hd', 64, 48, 8, CREATURE_POSES],
@@ -75,6 +76,7 @@ const CREW_PLACES = { marlow: 0, juno: 1, tom: 2, ines: 3, rook: 4 };
 
 // The crew member (their place in the roster) an event is about, while its picture is drawn
 let subjectArt = null;
+let partnerArt = null;
 export const effectNames = ['dust', 'radstorm', 'heat', 'rain', 'puddles', 'glow', 'tracks', 'tilt', 'saucer', 'pond', 'crates', 'smoke', 'stealth', 'lightning'];
 
 // The effects each kind of trail weather adds to a picture, when the event happens that day
@@ -107,6 +109,7 @@ function drawActor(context, actor, lights = false) {
     const sheet = lights ? cast[5] : art;
     // The crew in a picture are whoever is in that place in this journey's crew
     const first = actor.who === 'subject' ? (subjectArt ?? crew.members[1].art) * 11 :
+        actor.who === 'partner' ? (partnerArt ?? crew.members[2].art) * 11 :
         actor.who in CREW_PLACES ? crew.members[CREW_PLACES[actor.who]].art * 11 : castFirst;
     const frame = first + (poses[actor.pose] ?? 0);
     const w = width / 2;
@@ -134,7 +137,7 @@ function drawActor(context, actor, lights = false) {
     // A brahmin's hide: the one asked for, or one picked by where it stands
     const hide = actor.who === 'brahmin' ? actor.hide ?? Math.floor(actor.x / 11) % 3 : 0;
     drawFrameHD(context, sheet, width, height, frame + (lights ? 0 : hide * 8), x, y, Boolean(actor.flip));
-    if (actor.who === 'brahmin' && !lights) {
+    if (actor.who === 'brahmin' && !lights && actor.load !== false) {
         // Its load: the one asked for, or one picked by where it stands
         const load = actor.load ?? Math.floor(actor.x / 7) % 5;
         drawFrameHD(context, 'brahmin_loads_hd', width, height, load * 8 + frame, x, y, Boolean(actor.flip));
@@ -165,8 +168,10 @@ function drawLandmarkIn(context, art) {
 // weather of its own or says "weather: false".
 // `landmark` (a stop's art number in trail.js) stands on the horizon behind everyone.
 // `subject` is the roster place of the crew member it's about, drawn wherever it says 'subject'.
-export function drawPicture(canvas, name, region, weather = null, landmark = null, subject = null) {
+// `partner` is the other hand in a scene for two, drawn wherever it says 'partner'.
+export function drawPicture(canvas, name, region, weather = null, landmark = null, subject = null, partner = null) {
     subjectArt = subject;
+    partnerArt = partner;
     const spec = pictures[name] || pictures.road;
     const context = canvas.getContext('2d');
     context.setTransform(SCALE, 0, 0, SCALE, 0, 0);

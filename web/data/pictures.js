@@ -21,7 +21,9 @@
  *     who:    raider, viper, jackal, fiend, powderGanger, superMutant, ghoul,
  *             marlow, juno, tom, ines, rook (the crew in those places: marlow is always
  *             you, the others are whoever you hired, in order), subject (in a crew
- *             member's own story, that person), trooper, mp, khan, legionary, vulpes, paladin,
+ *             member's own story, that person), partner (in a scene for two hands, the
+ *             one on its "with:" line), trooper, mp, khan, legionary, vulpes, paladin,
+ *             follower, prospector, caravaneer, wanderer, dog,
  *             gecko, molerat, bighorner, radscorpion, cazador,
  *             deathclaw, mrHandy, securitron,
  *             wagon, brahmin, fire, rock, boulder, car
@@ -33,7 +35,7 @@
  *     flip:   true to face left (everyone faces right unless flipped)
  *     stealthy: with the stealth effect, this one is barely visible
  *     load:   for a brahmin, what it carries: 0 barrels, 1 crates, 2 hay, 3 sacks
- *             with a lantern, 4 a mixed pile (leave it out to pick one)
+ *             with a lantern, 4 a mixed pile (leave it out to pick one; false for none)
  *     hide:   for a brahmin, its color: 0 red, 1 brown, 2 pink (leave it out to pick one)
  */
 
@@ -476,6 +478,458 @@ export const pictures = {
         actors: [
             { who: 'marlow', pose: 'stand', x: 64 },
             { who: 'securitron', x: 126, flip: true },
+        ],
+    },
+
+    // ---- The road through New California ----
+    // A tax clerk and his guard, with the wagon pulled over
+    taxMan: {
+        time: 34,
+        region: 'california',
+        effects: ['crates'],
+        actors: [
+            { who: 'wagon', x: 40, y: 51 },
+            { who: 'marlow', pose: 'stand', x: 92 },
+            { who: 'mp', pose: 'stand', x: 132, y: 50, flip: true },
+            { who: 'trooper', pose: 'stand', x: 174, y: 52, flip: true },
+        ],
+    },
+    // Pickers and their crates along the orchard road
+    orchard: {
+        time: 28,
+        region: 'california',
+        view: 60,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 46 },
+            { who: 'wanderer', pose: 'stand', x: 94, y: 53, flip: true },
+            { who: 'follower', pose: 'walk', x: 156, y: 50, flip: true },
+            { who: 'brahmin', pose: 'graze', x: 184, y: 48, load: 1 },
+        ],
+    },
+    // A herd coming down the road at you
+    cattleDrive: {
+        time: 42,
+        effects: ['dust'],
+        weather: false,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 28 },
+            { who: 'brahmin', pose: 'walk', x: 78, y: 56, flip: true, load: false, hide: 1 },
+            { who: 'brahmin', pose: 'walk', x: 104, y: 49, flip: true, load: false, hide: 0 },
+            { who: 'brahmin', pose: 'walk', x: 128, y: 54, flip: true, load: false, hide: 2 },
+            { who: 'brahmin', pose: 'walk', x: 152, y: 47, flip: true, load: false, hide: 1 },
+            { who: 'brahmin', pose: 'walk', x: 176, y: 52, flip: true, load: false, hide: 0 },
+            { who: 'caravaneer', pose: 'walk', x: 194, y: 57, flip: true },
+        ],
+    },
+    // Ghouls hauling salvage out of the water
+    divers: {
+        time: 46,
+        region: 'california',
+        view: 200,
+        effects: ['pond'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 30 },
+            { who: 'ghoul', pose: 'stand', x: 62, y: 55, flip: true },
+            { who: 'ghoul', pose: 'walk', x: 150, y: 56, flip: true },
+            { who: 'car', x: 176, y: 50 },
+        ],
+    },
+    // A water train and the guns that guard it
+    waterMerchants: {
+        time: 48,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 36 },
+            { who: 'caravaneer', pose: 'aim', x: 76, y: 55, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 112, y: 50, flip: true, load: 0, hide: 1 },
+            { who: 'brahmin', pose: 'stand', x: 150, y: 54, flip: true, load: 0, hide: 0 },
+            { who: 'brahmin', pose: 'rest', x: 184, y: 49, flip: true, load: 0, hide: 2 },
+        ],
+    },
+    // A man selling army crates off the roadside
+    surplus: {
+        time: 52,
+        effects: ['crates'],
+        actors: [
+            { who: 'rook', pose: 'stand', x: 50 },
+            { who: 'marlow', pose: 'stand', x: 74 },
+            { who: 'prospector', pose: 'stand', x: 154, y: 53, flip: true },
+            { who: 'rock', x: 182, y: 54 },
+        ],
+    },
+    // Someone hurrying to catch the wagon up
+    catchUp: {
+        time: 36,
+        actors: [
+            { who: 'follower', pose: 'run', x: 34 },
+            { who: 'marlow', pose: 'stand', x: 86, flip: true },
+            { who: 'wagon', pose: 'walk', x: 140, y: 51 },
+        ],
+    },
+    // An officer met on the march
+    officer: {
+        time: 56,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 56 },
+            { who: 'mp', pose: 'stand', x: 96, flip: true },
+            { who: 'trooper', pose: 'walk', x: 140, y: 51 },
+            { who: 'trooper', pose: 'walk', x: 162, y: 54 },
+            { who: 'trooper', pose: 'walk', x: 184, y: 50 },
+        ],
+    },
+    // A column of troopers on the march, and you passing it
+    column: {
+        time: 44,
+        effects: ['dust'],
+        weather: false,
+        actors: [
+            { who: 'wagon', pose: 'walk', x: 44, y: 46 },
+            { who: 'trooper', pose: 'walk', x: 62, y: 56 },
+            { who: 'trooper', pose: 'walk', x: 84, y: 54 },
+            { who: 'trooper', pose: 'walk', x: 106, y: 56 },
+            { who: 'trooper', pose: 'walk', x: 128, y: 54 },
+            { who: 'trooper', pose: 'walk', x: 150, y: 56 },
+            { who: 'mp', pose: 'walk', x: 180, y: 55 },
+        ],
+    },
+    // The long climb to the pass
+    grade: {
+        time: 58,
+        view: 310,
+        effects: ['tilt'],
+        actors: [
+            { who: 'tom', pose: 'walk', x: 34 },
+            { who: 'wagon', pose: 'walk', x: 88, y: 52 },
+            { who: 'brahmin', pose: 'walk', x: 144, y: 50 },
+            { who: 'marlow', pose: 'walk', x: 182, y: 53 },
+        ],
+    },
+    // Everyone who missed the gate, camped outside it
+    gateCamp: {
+        time: 88,
+        region: 'california',
+        actors: [
+            { who: 'wagon', pose: 'parked', x: 34, y: 48 },
+            { who: 'marlow', pose: 'sit', x: 70, y: 55 },
+            { who: 'fire', x: 94, y: 57 },
+            { who: 'wanderer', pose: 'stand', x: 120, flip: true },
+            { who: 'dog', pose: 'stand', x: 138, y: 57, flip: true },
+            { who: 'fire', x: 170, y: 49 },
+            { who: 'caravaneer', pose: 'stand', x: 190, y: 49, flip: true },
+        ],
+    },
+    // A roadhouse yard at the end of the day
+    roadhouse: {
+        time: 76,
+        view: 140,
+        actors: [
+            { who: 'wagon', pose: 'parked', x: 40, y: 49 },
+            { who: 'marlow', pose: 'stand', x: 92 },
+            { who: 'caravaneer', pose: 'stand', x: 122, flip: true },
+            { who: 'car', x: 164, y: 50 },
+            { who: 'brahmin', pose: 'rest', x: 180, y: 57, flip: true },
+        ],
+    },
+    // A Ranger's watch post
+    rangerPost: {
+        time: 46,
+        actors: [
+            { who: 'wagon', x: 38, y: 51 },
+            { who: 'marlow', pose: 'stand', x: 90 },
+            { who: 'trooper', pose: 'stand', x: 128, flip: true },
+            { who: 'car', x: 166, y: 50 },
+            { who: 'boulder', x: 172, y: 56 },
+        ],
+    },
+    // Two old ghouls walking home
+    homecoming: {
+        time: 68,
+        region: 'california',
+        actors: [
+            { who: 'wagon', x: 40, y: 51 },
+            { who: 'marlow', pose: 'stand', x: 92 },
+            { who: 'ghoul', pose: 'walk', x: 140, y: 55 },
+            { who: 'ghoul', pose: 'walk', x: 160, y: 53 },
+        ],
+    },
+    // Ranch hands across the road, rifles out
+    rustlers: {
+        time: 60,
+        actors: [
+            { who: 'wagon', x: 36, y: 51 },
+            { who: 'rook', pose: 'aim', x: 84 },
+            { who: 'caravaneer', pose: 'aim', x: 128, y: 56, flip: true },
+            { who: 'caravaneer', pose: 'stand', x: 150, y: 52, flip: true },
+            { who: 'caravaneer', pose: 'aim', x: 172, y: 55, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 186, y: 47, flip: true, load: false },
+        ],
+    },
+    // A speech from the back of a wagon, and the crowd it draws
+    stump: {
+        time: 40,
+        region: 'california',
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 30 },
+            { who: 'prospector', pose: 'stand', x: 70, y: 55 },
+            { who: 'trooper', pose: 'stand', x: 88, y: 52 },
+            { who: 'wanderer', pose: 'stand', x: 106, y: 56 },
+            { who: 'follower', pose: 'stand', x: 136, y: 53, flip: true },
+            { who: 'wagon', x: 172, y: 50, flip: true },
+        ],
+    },
+    // Two outfits side by side on the open road
+    race: {
+        time: 38,
+        effects: ['dust'],
+        weather: false,
+        actors: [
+            { who: 'wagon', pose: 'walk', x: 96, y: 46 },
+            { who: 'brahmin', pose: 'walk', x: 152, y: 46, hide: 2 },
+            { who: 'caravaneer', pose: 'run', x: 186, y: 47 },
+            { who: 'wagon', pose: 'walk', x: 60, y: 57 },
+            { who: 'brahmin', pose: 'walk', x: 116, y: 57, hide: 0 },
+            { who: 'marlow', pose: 'walk', x: 150, y: 58 },
+        ],
+    },
+    // A homestead gone dry
+    homestead: {
+        time: 54,
+        view: 80,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'tom', pose: 'stand', x: 72, y: 54 },
+            { who: 'prospector', pose: 'stand', x: 124, flip: true },
+            { who: 'dog', pose: 'stand', x: 146, y: 57, flip: true },
+            { who: 'boulder', x: 180, y: 52 },
+        ],
+    },
+    // The caravan strung out along the edge of the dry lake
+    dryLake: {
+        time: 52,
+        region: 'highway',
+        view: 260,
+        effects: ['heat'],
+        actors: [
+            { who: 'tom', pose: 'walk', x: 22, y: 54 },
+            { who: 'wagon', pose: 'walk', x: 72, y: 52 },
+            { who: 'brahmin', pose: 'walk', x: 126, y: 52 },
+            { who: 'marlow', pose: 'walk', x: 164 },
+            { who: 'juno', pose: 'walk', x: 190, y: 53 },
+        ],
+    },
+    // Late at camp: one of you up by the wagon with the radio, the fire burning low
+    radio: {
+        time: 94,
+        actors: [
+            { who: 'fire', x: 40, y: 55 },
+            { who: 'marlow', pose: 'stand', x: 96, y: 55 },
+            { who: 'juno', pose: 'sit', x: 118, y: 56, flip: true },
+            { who: 'wagon', pose: 'parked', x: 156, y: 50 },
+        ],
+    },
+
+    // ---- What the road remembers ----
+    // A ghoul's salvage cart pulled alongside
+    salvageCart: {
+        time: 62,
+        effects: ['crates'],
+        actors: [
+            { who: 'wagon', x: 36, y: 50 },
+            { who: 'marlow', pose: 'stand', x: 84 },
+            { who: 'ghoul', pose: 'stand', x: 104, y: 57, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 170, y: 50, flip: true, load: 4 },
+        ],
+    },
+    // A man on foot, running to catch you
+    foreman: {
+        time: 44,
+        actors: [
+            { who: 'caravaneer', pose: 'run', x: 36 },
+            { who: 'marlow', pose: 'stand', x: 90, flip: true },
+            { who: 'brahmin', pose: 'stand', x: 132, y: 51 },
+            { who: 'wagon', x: 172, y: 49 },
+        ],
+    },
+    // Legion scouts on both sides of the road
+    ambush: {
+        time: 70,
+        region: 'mojave',
+        actors: [
+            { who: 'legionary', pose: 'aim', x: 24, y: 55 },
+            { who: 'marlow', pose: 'stand', x: 70 },
+            { who: 'wagon', x: 112, y: 49 },
+            { who: 'vulpes', pose: 'stand', x: 150, y: 56, flip: true },
+            { who: 'legionary', pose: 'aim', x: 182, y: 52, flip: true },
+        ],
+    },
+
+    // ---- A second thing to find at each sight ----
+    // Ghouls keeping the old water running
+    watershed: {
+        time: 48,
+        effects: ['pond'],
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 32 },
+            { who: 'juno', pose: 'stand', x: 52, y: 54 },
+            { who: 'ghoul', pose: 'stand', x: 150, y: 56, flip: true },
+            { who: 'ghoul', pose: 'stand', x: 174, y: 50, flip: true },
+        ],
+    },
+    // Camped indoors, everyone facing the same way
+    pictureHouse: {
+        time: 90,
+        actors: [
+            { who: 'fire', x: 34, y: 56 },
+            { who: 'tom', pose: 'stand', x: 62, y: 52 },
+            { who: 'marlow', pose: 'sit', x: 92, y: 55 },
+            { who: 'juno', pose: 'sit', x: 114, y: 56 },
+            { who: 'ines', pose: 'sit', x: 136, y: 54 },
+        ],
+    },
+    // A roadside stand in the heat
+    jerkyStand: {
+        time: 50,
+        effects: ['heat', 'crates'],
+        actors: [
+            { who: 'ines', pose: 'stand', x: 44 },
+            { who: 'marlow', pose: 'stand', x: 72 },
+            { who: 'wanderer', pose: 'stand', x: 160, y: 53, flip: true },
+        ],
+    },
+    // Your fire, and another one far out on the salt
+    saltCamp: {
+        time: 92,
+        view: 260,
+        actors: [
+            { who: 'wagon', pose: 'parked', x: 34, y: 49 },
+            { who: 'marlow', pose: 'stand', x: 78 },
+            { who: 'fire', x: 100, y: 57 },
+            { who: 'fire', x: 168, y: 45 },
+            { who: 'wanderer', pose: 'stand', x: 180, y: 44, flip: true },
+        ],
+    },
+    // The man in the general store, with the town still burning
+    generalStore: {
+        time: 62,
+        effects: ['smoke', 'crates'],
+        smokeX: 30,
+        smokeY: 34,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 62 },
+            { who: 'powderGanger', pose: 'stand', x: 96, y: 55, flip: true },
+            { who: 'car', x: 176, y: 50 },
+        ],
+    },
+    // A trooper who never left his post
+    lastTrooper: {
+        time: 84,
+        effects: ['glow'],
+        glowX: 170,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 50 },
+            { who: 'boulder', x: 132, y: 56 },
+            { who: 'trooper', pose: 'aim', x: 140, y: 52, flip: true },
+        ],
+    },
+    // A small army camp, upwind
+    armyCamp: {
+        time: 80,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 52 },
+            { who: 'fire', x: 100, y: 57 },
+            { who: 'mp', pose: 'stand', x: 126, flip: true },
+            { who: 'trooper', pose: 'stand', x: 164, y: 51, flip: true },
+            { who: 'boulder', x: 188, y: 55 },
+        ],
+    },
+    // The cook and the cookfire
+    cook: {
+        time: 46,
+        effects: ['crates'],
+        actors: [
+            { who: 'tom', pose: 'stand', x: 36 },
+            { who: 'marlow', pose: 'stand', x: 60 },
+            { who: 'fire', x: 88, y: 57 },
+            { who: 'wanderer', pose: 'stand', x: 104, y: 53, flip: true },
+            { who: 'boulder', x: 178, y: 51 },
+        ],
+    },
+    // The quarry crew at cards in the evening
+    messHall: {
+        time: 80,
+        effects: ['crates'],
+        actors: [
+            { who: 'marlow', pose: 'sit', x: 60, y: 55 },
+            { who: 'fire', x: 84, y: 57 },
+            { who: 'prospector', pose: 'stand', x: 102, y: 52, flip: true },
+            { who: 'caravaneer', pose: 'stand', x: 160, y: 56, flip: true },
+            { who: 'wanderer', pose: 'stand', x: 182, y: 52, flip: true },
+        ],
+    },
+
+    // ---- Between the crew: 'subject' is whose scene it is, 'partner' the other hand ----
+    // One comes back at a run; the other is waiting with the wagon
+    report: {
+        time: 72,
+        actors: [
+            { who: 'wagon', x: 44, y: 51 },
+            { who: 'partner', pose: 'stand', x: 96 },
+            { who: 'subject', pose: 'walk', x: 150, flip: true },
+        ],
+    },
+    // The two of them at the fire, you off to one side
+    twoAtFire: {
+        time: 90,
+        actors: [
+            { who: 'marlow', pose: 'stand', x: 28 },
+            { who: 'subject', pose: 'sit', x: 86, y: 55 },
+            { who: 'fire', x: 110, y: 57 },
+            { who: 'partner', pose: 'sit', x: 136, y: 55, flip: true },
+            { who: 'wagon', pose: 'parked', x: 176, y: 48 },
+        ],
+    },
+    // The two of them on watch, the camp asleep behind them
+    nightWatch: {
+        time: 96,
+        actors: [
+            { who: 'wagon', pose: 'parked', x: 36, y: 48 },
+            { who: 'fire', x: 74, y: 52 },
+            { who: 'brahmin', pose: 'rest', x: 104, y: 50 },
+            { who: 'subject', pose: 'stand', x: 144, y: 56 },
+            { who: 'partner', pose: 'stand', x: 168, y: 56, flip: true },
+        ],
+    },
+    // The two of them walking together beside the wagon
+    walkingTalk: {
+        time: 36,
+        actors: [
+            { who: 'wagon', pose: 'walk', x: 46, y: 50 },
+            { who: 'brahmin', pose: 'walk', x: 102, y: 50 },
+            { who: 'partner', pose: 'walk', x: 140, y: 56 },
+            { who: 'subject', pose: 'walk', x: 160, y: 55 },
+        ],
+    },
+    // A brahmin that has picked its favorite
+    favorite: {
+        time: 32,
+        actors: [
+            { who: 'partner', pose: 'stand', x: 36 },
+            { who: 'wagon', x: 84, y: 49 },
+            { who: 'brahmin', pose: 'walk', x: 132, y: 55, load: false, hide: 0 },
+            { who: 'subject', pose: 'walk', x: 172, y: 55 },
+        ],
+    },
+    // A rockfall across the road, and two opinions about it
+    rockfall: {
+        time: 42,
+        actors: [
+            { who: 'wagon', x: 34, y: 51 },
+            { who: 'partner', pose: 'stand', x: 84, y: 53 },
+            { who: 'subject', pose: 'stand', x: 108 },
+            { who: 'boulder', x: 146, y: 50 },
+            { who: 'boulder', x: 168, y: 56, flip: true },
+            { who: 'rock', x: 142, y: 57 },
+            { who: 'boulder', x: 190, y: 51 },
         ],
     },
 };

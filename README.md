@@ -3,40 +3,67 @@
 An Oregon Trail-style caravan game set in the Fallout wasteland. Personal fan project, not
 for distribution. Setting: 2281, just before the events of Fallout: New Vegas.
 
-Outfit your caravan in Shady Sands, then travel the Long 15 to New Vegas through an
-animated scene with landmarks rising on the horizon. Five named crew members with
-S.P.E.C.I.A.L. stats, towns with trading, and 53 random events with stat checks and
-follow-ups. Two minigames: hunting for food, and fights where you tap attackers to
-shoot them (started by events with a "fight:" line).
+You're a caravan master carrying a sealed satchel 420 miles down the Long 15, from Shady
+Sands to New Vegas. The trip takes about three weeks of game time.
+
+- **Hire your crew.** Pick four hands from eight (Juno, Big Tom, Doc Ines, Rook, Kasi, Dutch,
+  Fenn, Colm). Each has S.P.E.C.I.A.L. stats that unlock choices in events, and each has their
+  own story that plays out over the trip, a few scenes at a time. Some pairs have a scene
+  together if you bring both.
+- **Outfit and trade.** Buy supplies in Shady Sands, then buy low and sell high in the eight
+  towns along the way (Junktown, Dayglow, the Hub, Mojave Outpost, Novac, Primm, Goodsprings,
+  New Vegas).
+- **Stop at the sights.** Necropolis, Baker, Nipton, Camp Searchlight and Sloan aren't towns:
+  you can explore them or camp there, and each has its own events.
+- **Deal with the road.** About 150 events with choices, stat checks and consequences. Some
+  only happen in one stretch of the trail or one kind of weather, and many set up a later
+  scene that comes back to find you. Events are paced: a crew scene every couple of days, a
+  road event about every other day, and follow-ups you've earned always arrive.
+- **Two minigames.** Hunting for food, and fights where you tap attackers to shoot them
+  (started by events with a `fight:` line).
+- **Weather and danger.** Rain, dust, heat waves and radstorms; thirst, hunger, sickness and
+  injury. Most caravans arrive; not everyone always does.
+- **An ending that remembers.** The final pages tell what became of each crew member and
+  of the people you helped, robbed or ignored on the way.
+
+The trail is an animated scene with day and night, weather, landmarks rising on the horizon
+and other travelers passing by. Each event has its own small picture.
 
 ## The phone version (current)
 
-The game now runs in a web browser, sized for a phone held sideways. It lives in `web/`
-and is published as a private claude.ai Artifact. Tap the screen once to start (this also
-turns on the sound). The game saves itself each day on the trail.
+The game runs in a web browser, sized for a phone held sideways, and works on a computer
+too (click, or use the arrow keys with Space or Enter). It lives in `web/` and is published
+as a claude.ai Artifact. Tap the screen once to start (this also turns on the sound). The
+game saves itself each day on the trail; the title screen offers to continue a saved journey
+or start over.
 
-Files you can edit for the phone version, no programming needed:
+Files you can edit, no programming needed:
 
 | File | What's in it |
 |---|---|
-| `events/events.txt` | Every random event (shared with the GBA version) |
-| `web/data/crew.js` | Crew names, descriptions, S.P.E.C.I.A.L. stats, what they say |
+| `events/events.txt` | Every event: road events, crew stories, sights, follow-ups |
+| `web/data/crew.js` | The eight hands: names, descriptions, S.P.E.C.I.A.L. stats, what they say, their endings, and the "Road Behind" page |
 | `web/data/text.js` | Intro, town tips, endings, and all other screen text |
-| `web/data/trail.js` | Landmarks, their mileage, and what each town sells |
+| `web/data/trail.js` | Towns and sights, their mileage, and what each town sells |
 | `web/data/store.js` | The Shady Sands store |
-| `web/data/market.js` | Trade goods |
-| `web/data/rules.js` | Balance numbers: prices, health, pace, rations, event chance |
+| `web/data/market.js` | Trade goods, and the keepsakes that show up in the final score |
+| `web/data/rules.js` | Balance numbers: prices, health, pace, rations, how often events come up |
 | `web/data/fights.js` | Who attacks in fights, how tough they are, and what you win or lose |
 | `web/data/hunting.js` | Animals to hunt, how much meat they give, and how long a hunt lasts |
 | `web/data/pictures.js` | The little scenes shown with events (pick one per event with `picture:` in events.txt) |
 
-Each file has instructions at the top. The art and sound in `web/assets/` are made by
-`tools/make_web_assets.py` from the GBA art and music, the minigame art and sounds by
-`tools/make_minigame_art.py`, the nearer scenery by `tools/make_scenery.py`, and the HUD's
-portraits and icons by `tools/make_hud_art.py`, the caravan (plus the deathclaw, Mr. Handy and
-Securitron) by `tools/make_caravan_art.py`, and
-the New Vegas approach by `tools/make_vegas_art.py`, and redrawn landmarks by
-`tools/make_landmark_art.py`.
+Each file has instructions at the top. If events.txt has a mistake, the game says which line
+to fix when it loads. To check the file without opening the game, run
+`python3 tools/events_tool.py --input=events/events.txt --output=/tmp/events.h`.
+
+A few limits worth knowing when writing events: titles up to 24 characters, choice labels up
+to 26 (17 if the choice needs a stat), and every event needs at least one choice anyone can
+take.
+
+The art and sound in `web/assets/` are made by scripts in `tools/`: `make_web_assets.py`
+(from the GBA art and music), `make_minigame_art.py`, `make_scenery.py`, `make_hud_art.py`,
+`make_caravan_art.py` (the caravan, deathclaw, Mr. Handy and Securitron), `make_vegas_art.py`,
+`make_landmark_art.py`, `make_map_art.py`, `make_pip_items.py` and `make_weather_sounds.py`.
 
 To try it on a computer: run `python3 -m http.server` inside `web/` and open
 http://localhost:8000 (the page is published without its own `<html>` wrapper, but
@@ -45,7 +72,8 @@ browsers cope).
 ## The GBA version (frozen)
 
 The original Game Boy Advance version is kept below as it was at the end of phase 8. It
-still builds and plays, but new work goes into the phone version.
+still builds and plays, but new work goes into the phone version. It has the first five crew
+members and about half the events; everything written since is phone-only.
 
 ## Playing it
 

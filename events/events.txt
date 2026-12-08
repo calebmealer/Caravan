@@ -1242,7 +1242,7 @@ effects: wagon -15, hurt -20, injured
 
 
 === The Tax Man
-picture: checkpoint
+picture: taxMan
 where: miles 5-44
 once: yes
 weight: 2
@@ -1280,6 +1280,7 @@ effects: caps -80, wagon -5
 where: miles 5-60
 once: yes
 weight: 2
+picture: orchard
 
 The road runs between mutfruit orchards, the trees sagging with purple fruit.
 A farmer leans on her fence. Half her pickers got conscripted last month, she
@@ -1308,7 +1309,7 @@ effects: caps -15, food +25, health +5
 
 
 === Cattle Drive
-picture: brahmin
+picture: cattleDrive
 where: miles 46-130
 needs: brahmin 1
 weight: 2
@@ -1343,7 +1344,7 @@ effects: caps -45, brahmin +1
 
 
 === Salvage Divers
-picture: ghoulTraders
+picture: divers
 where: miles 100-160
 once: yes
 weight: 2
@@ -1370,7 +1371,7 @@ effects: caps -30, parts +2, rads +15
 
 
 === Water Merchants
-picture: trader
+picture: waterMerchants
 where: miles 140-205
 once: yes
 weight: 2
@@ -1399,7 +1400,7 @@ effects: miles +8
 
 
 === Cheap Ammunition
-picture: trader
+picture: surplus
 where: miles 60-234
 weight: 2
 
@@ -1426,7 +1427,7 @@ effects: caps -25, ammo +60
 
 
 === A Small Favor
-picture: trader
+picture: catchUp
 where: miles 171-234
 once: yes
 weight: 2
@@ -1455,7 +1456,7 @@ caravan.
 
 
 === The Parcel
-picture: ncr
+picture: officer
 where: miles 301-365
 once: yes
 after: took_parcel
@@ -1488,7 +1489,7 @@ sets: kept_parcel
 
 
 === Conscripts
-picture: ncr
+picture: column
 where: miles 200-299
 once: yes
 weight: 2
@@ -1521,6 +1522,7 @@ sets: refused_ncr
 where: miles 245-299
 needs: brahmin 1
 weight: 2
+picture: grade
 
 East of Baker the Long 15 starts to climb, mile after mile, toward the pass
 and the Outpost on top of it. The brahmin lean into the yoke and slow to a
@@ -1552,7 +1554,7 @@ effects: wagon -18, hurt -20, injured
 
 
 === Outside the Gate
-picture: camp
+picture: gateCamp
 where: miles 25-44
 once: yes
 weight: 2
@@ -1584,7 +1586,7 @@ effects: food -15, caps -10
 
 
 === The Roadhouse
-picture: dusk
+picture: roadhouse
 where: miles 46-134
 once: yes
 weight: 2
@@ -1611,7 +1613,7 @@ says, and you say you will.
 
 
 === Ranger Station
-picture: ncr
+picture: rangerPost
 where: miles 50-134
 once: yes
 weight: 2
@@ -1643,7 +1645,7 @@ fight: raiders
 
 
 === Homecoming
-picture: ghoulTraders
+picture: homecoming
 where: miles 60-94
 once: yes
 weight: 2
@@ -1671,7 +1673,7 @@ and no slower.
 
 
 === Rustlers
-picture: brahmin
+picture: rustlers
 where: miles 46-134
 needs: brahmin 2
 weight: 2
@@ -1703,6 +1705,7 @@ effects: miles -6
 where: miles 100-199
 once: yes
 weight: 2
+picture: stump
 
 A wagon draped in two-headed-bear bunting is parked at a crossroads, and a
 man in a white suit is standing on it, running for the Senate at a crowd of
@@ -1732,7 +1735,7 @@ effects: caps +40
 
 
 === Caravan Race
-picture: trader
+picture: race
 where: miles 171-234
 needs: caps 40
 once: yes
@@ -1761,7 +1764,7 @@ effects: caps +40, miles +12, wagon -8
 
 
 === The Dry Well
-picture: roadside
+picture: homestead
 where: miles 200-299
 once: yes
 weight: 2
@@ -1797,7 +1800,7 @@ effects: caps -20, food +30, parts +1
 
 
 === The Dry Lake
-picture: heat
+picture: dryLake
 where: miles 236-262
 needs: brahmin 1
 once: yes
@@ -1826,7 +1829,7 @@ effects: miles +14
 
 
 === The Signal
-picture: fireside
+picture: radio
 where: miles 255-299
 once: yes
 weight: 2
@@ -1858,7 +1861,7 @@ effects: health +5, miles +6
 #  the last page of the ending: see "afterword" in web/data/crew.js.)
 
 === The Suitcase
-picture: ghoulTraders
+picture: salvageCart
 where: miles 96-169
 once: yes
 after: carried_ghouls
@@ -1874,7 +1877,7 @@ effects: radaway +2, food +15
 
 
 === The Baron's Thanks
-picture: brahmin
+picture: foreman
 where: miles 135-234
 once: yes
 after: rode_posse
@@ -1896,7 +1899,7 @@ effects: caps +80
 
 
 === The Fox's Word
-picture: legion
+picture: ambush
 where: miles 320-419
 once: yes
 after: met_vulpes
@@ -2383,7 +2386,7 @@ effects: health +5
 
 === The Old Watershed
 explore: Necropolis
-picture: ghouls
+picture: watershed
 
 Under the biggest ruin in Necropolis a stair goes down to the old city
 watershed. The pumps are still running. Somebody oils them. Somebody has
@@ -2418,7 +2421,7 @@ effects: water +20, parts +1
 
 === The Picture House
 camp: Necropolis
-picture: camp
+picture: pictureHouse
 
 You make camp in the lobby of the old picture house, because it still has
 doors. Around midnight a light comes on in the projection booth, and a
@@ -2441,7 +2444,7 @@ effects: health -3
 
 === The Jerky Stand
 explore: Baker
-picture: heat
+picture: jerkyStand
 
 Across the road from the thermometer is a shack painted with little green
 men, and inside, in sealed tins stacked to the roof: jerky. ALIEN FRESH, the
@@ -2471,7 +2474,7 @@ effects: health +5
 
 === Salt and Stars
 camp: Baker
-picture: camp
+picture: saltCamp
 
 You camp on the edge of the dry lake. There's another fire out on the salt, a
 mile off, and after supper its owner walks in out of the dark: a prospector
@@ -2498,7 +2501,7 @@ half the night, a mile off, getting the tune wrong.
 
 === The General Store
 explore: Nipton
-picture: boxcars
+picture: generalStore
 
 Someone is laughing in the Nipton general store. Inside, a man in a Powder
 Ganger vest sits against the counter with both legs broken, laughing because
@@ -2556,7 +2559,7 @@ effects: health -5
 
 === The Last Trooper
 explore: Camp Searchlight
-picture: glowing
+picture: lastTrooper
 
 In a house at the edge of Searchlight, a door opens a hand's width. "You're
 not ferals," says a voice like gravel. The ghoul behind it is wearing NCR
@@ -2586,7 +2589,7 @@ effects: rads +15
 
 === The Sergeant's Fire
 camp: Camp Searchlight
-picture: ncr
+picture: armyCamp
 
 West of town, upwind of the barrels, there's a small NCR camp: a first
 sergeant and four troopers, watching Searchlight through field glasses.
@@ -2613,7 +2616,7 @@ effects: rads +90
 
 === The Cook's Request
 explore: Sloan
-picture: deathclaw
+picture: cook
 
 The cook at the Sloan mess hall has a skillet the size of a wagon wheel and
 a dream. One deathclaw egg, she says. That's all. She has wanted to make that
@@ -2641,7 +2644,7 @@ effects: hurt -35, injured
 
 === The Mess Hall
 camp: Sloan
-picture: camp
+picture: messHall
 
 The quarry workers have nothing to do in the evenings but play cards, and
 nobody new to play them with. They look at your crew the way your brahmin
@@ -3419,7 +3422,7 @@ crew: Juno
 with: Big Tom
 where: miles 60-290
 once: yes
-picture: dusk
+picture: report
 
 Juno comes back from scouting at a run. There's a night trail through the
 hills, she says, dry and empty, and you could be ten miles on by morning.
@@ -3456,7 +3459,7 @@ crew: Doc Ines
 with: Kasi
 where: miles 100-330
 once: yes
-picture: fireside
+picture: twoAtFire
 after: ines_arc
 
 Kasi is scrubbing pots when she picks up one of Ines's empty Med-X vials and
@@ -3492,7 +3495,7 @@ crew: Dutch
 with: Rook
 where: miles 150-340
 once: yes
-picture: fireside
+picture: nightWatch
 after: dutch_told, rook_tags
 
 Dutch and Rook draw the same watch. Around midnight you hear Dutch say, not
@@ -3525,7 +3528,7 @@ crew: Fenn
 with: Colm
 where: miles 60-330
 once: yes
-picture: roadside
+picture: walkingTalk
 
 Colm has a pencil and a ledger, and he has been walking beside Fenn all
 morning. What did a telephone sound like. Was the sky really a different
@@ -3557,7 +3560,7 @@ crew: Big Tom
 with: Fenn
 where: miles 30-300
 once: yes
-picture: brahmin
+picture: favorite
 
 The brahmin don't like ghouls, as a rule. Clementine likes Fenn. She follows
 him around the camp and leans on him, both heads, until he has to sit down.
@@ -3589,7 +3592,7 @@ crew: Kasi
 with: Juno
 where: miles 100-330
 once: yes
-picture: fireside
+picture: twoAtFire
 after: juno_arc
 
 Kasi catches Juno's wrist as she reaches for the salt, turns it over, and
@@ -3620,7 +3623,7 @@ crew: Colm
 with: Doc Ines
 where: miles 160-340
 once: yes
-picture: roadside
+picture: walkingTalk
 after: ines_told
 
 Colm has found out what's in the satchel, and he can't leave it alone. Ten
@@ -3656,7 +3659,7 @@ crew: Rook
 with: Fenn
 where: miles 180-316
 once: yes
-picture: fireside
+picture: nightWatch
 after: rook_tags
 
 Rook waits until the others are asleep. Then he asks Fenn, straight out, the
@@ -3690,7 +3693,7 @@ crew: Dutch
 with: Juno
 where: miles 120-340
 once: yes
-picture: rubble
+picture: rockfall
 
 A rockfall has closed the road: a day's digging, at least. Dutch looks at it
 the way other men look at a steak. Juno looks at the ridge.

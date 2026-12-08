@@ -652,7 +652,8 @@ export async function runEvent(ui, sound, state, index, fight, onOutcome = null)
     // At a sight, the picture shows the place itself standing behind the scene
     const sight = event.sight ? landmarks.find((place) => place.name === event.sight) : null;
     const subject = event.crew ? crew.members.find((member) => member.name === event.crew)?.art ?? null : null;
-    const picture = { name: event.picture, region, weather, landmark: sight ? sight.art : null, subject };
+    const partner = event.with.length ? crew.members.find((member) => member.name === event.with[0])?.art ?? null : null;
+    const picture = { name: event.picture, region, weather, landmark: sight ? sight.art : null, subject, partner };
     const scene = withName(event.scene, crew.members[victim].name);
     const hasChoices = event.choices.length > 1 || event.choices[0].label;
     let choice = event.choices[0];
