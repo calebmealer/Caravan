@@ -54,6 +54,7 @@ export const roster = [
           { memory: "juno_quiet", text: "She never did tell you where the ink came from. She never had to." },
           { memory: "juno_fought", text: "No Viper ever marked a caravan she rode with again. Word got around about the last ones who tried." },
           { memory: "juno_parley", text: "The Vipers let her caravans pass after that. Nobody ever learned what she'd said to them, and she never offered." },
+          { memory: "left_together", with: "Kasi", text: "Whenever she came off the road she ate at Kasi's table, on the seat nearest the window, with her sleeves rolled up." },
           { memory: "cutter_saved", text: "Cutter took work mucking the Crimson Caravan stables. Juno pretended not to check on him every morning. He pretended not to notice." },
           { memory: "cutter_sent", text: "Every few months, a snake scratched into a fence post somewhere along her route told her Cutter was still alive." },
           { memory: "cutter_turned", text: "She never heard from Cutter again. Some nights she sat up late on the edge of Freeside, watching the road west." },
@@ -66,6 +67,8 @@ export const roster = [
       epilogueIf: [
           { memory: "tom_told", text: "He kept a place set for Rosa wherever he ate. Nobody asked twice." },
           { memory: "tom_bonus", text: "You paid him his bonus in Vegas, like you promised. Clementine had been holding you to it the whole way." },
+          { memory: "juno_tom", text: "He kept Juno's rock, the one with the map scratched on it, on the wagon seat for the rest of his driving days." },
+          { memory: "tom_fenn", with: "Fenn", text: "Once a year a postcard came for him with a one-headed cow on it and no return address. He kept them where Clementine couldn't see." },
           { memory: "tom_land", text: "He bought the land by the dry spring outside Goodsprings. By the second winter it was running again, and people came from Primm to see a ranch with water on it." },
           { memory: "tom_waits", text: "By the time he had his wages, the spring had another man's name on it. He drove past it for years, and never said a word about it." },
           { memory: "clementine_saved", text: "Clementine lived to a great old age, both of her, and bossed every brahmin she ever shared a yoke with." },
@@ -80,6 +83,8 @@ export const roster = [
       epilogueIf: [
           { memory: "ines_returned", text: "She walked into the Old Mormon Fort and put the Followers' notes on Julie Farkas's desk. They made her wait three days. Then they gave her back her coat, and their blessing for the storefront." },
           { memory: "ines_sold", text: "The notes turned up years later in a company doctor's office in the Hub, where they saved more lives than the Followers ever could have. Ines never learned that, and never forgave herself." },
+          { memory: "ines_kasi", with: "Kasi", text: "Every Sunday a pot of something came over from Kasi's kitchen for the people in the waiting room. Neither of them ever called it penance." },
+          { memory: "notes_copied", without: "ines_returned", text: "Colm's copy of the notes, in a scribe's small careful hand, reached the Old Mormon Fort in the end. The Followers never asked how." },
           { memory: "ines_mercy", text: "A thin man from the Hub came to her clinic one day, clean for a year, to say thank you." },
       ] },
 
@@ -92,6 +97,7 @@ export const roster = [
           { memory: "rook_pardoned", text: "The torn warrant stayed in his pocket until the paper wore through." },
           { memory: "rook_hidden", text: "The lieutenant's silence held. Rook never forgot what it cost, or who paid it." },
           { memory: "rook_surrenders", text: "He kept his word: when the job was done he walked into the Mojave Outpost and turned himself in. The court-martial heard about Alvarez, and about the barrels. He got two years, and served them, and came out lighter." },
+          { memory: "rook_fenn", text: "Some nights he thought about what Fenn had told him: that Alvarez knew him, some days. It was enough to sleep on." },
           { memory: "kasi_rook_peace", with: "Kasi", text: "Kasi always kept a stool for him, at the end of the counter, where he could see the door." },
       ] },
 
@@ -123,6 +129,8 @@ export const roster = [
           { memory: "dutch_clean", text: "Joe Cobb never did get his blaster back." },
           { memory: "dutch_trusted", text: "The wanted posters stopped going up after a while. Someone at the NCR had noticed the ink." },
           { memory: "warned_goodsprings", text: "Goodsprings held when the Powder Gangers came, because it had been warned. They put Dutch's name on the wall at the Prospector Saloon." },
+          { memory: "two_warrants", with: "Rook", text: "Once a year he and Rook split a bottle somewhere the Republic wasn't looking, and never said what for." },
+          { memory: "dutch_juno", with: "Juno", text: "When a job needed one stick in exactly the right place, he sent word for Juno to come and say where." },
           { memory: "dutch_doubted", text: "Some of the crew never quite trusted him, and he never quite blamed them." },
       ] },
 
@@ -134,6 +142,7 @@ export const roster = [
           { memory: "colm_tinkered", text: "The wagon he mended with two-hundred-year-old parts is still on the Long 15. The axle will outlast the road." },
           { memory: "colm_rejoined", text: "He didn't keep the stall long. He walked back to Hidden Valley and took his trial again. This time he didn't run." },
           { memory: "colm_honored", text: "The RobCo crate earned him a place among the Mojave chapter's scribes, and a desk of his own." },
+          { memory: "fenn_account", text: "The Fenn Account, forty pages on the world before the War in one man's own words, is the most-borrowed thing he ever wrote down." },
           { memory: "colm_free", text: "The Brotherhood never came looking. He decided that was its own kind of answer." },
       ] },
 ];
@@ -148,6 +157,22 @@ export const hireHeading = "Hire Your Crew";
 export const hirePrompt = "Pick {n} hands for the road.";
 export const hirePicked = "{n} of {total} hired";
 export const hireDone = "These four";
+
+// ---- The road behind ------------------------------------------------------
+// After the crew's own endings, one last page about the people the caravan met on the
+// way: a line for each thing the journey remembers (a memory set in events.txt with
+// "sets:"), in this order; without: "memory" leaves a line out when that happened
+// too. The page is left out if none of them happened.
+export const afterwordHeading = "The Road Behind";
+export const afterword = [
+    { memory: "nipton_survivors", text: "The woman and her boy from the Nipton cellar reached the Outpost on foot, and then the Hub. He still has the other star cap. He tells people a caravan gave it to him." },
+    { memory: "met_vulpes", text: "You told people what you saw at Nipton, the way the man in the dog-pelt hood asked. You were never sure whether that was courage or obedience." },
+    { memory: "fixed_pump", text: "The homestead east of the Hub has a green garden again. There's a strip of brahmin harness nailed over the door, for luck." },
+    { memory: "helped_homestead", without: "fixed_pump", text: "The family from the dry homestead made it to kin in the Hub, on the water you left them. The children still talk about the wagon with the bear on it." },
+    { memory: "carried_letter", text: "The conscript's letter reached Shady Sands that winter. His mother read it at the kitchen table, twice, and then went on reading it for years." },
+    { memory: "kept_parcel", text: "Captain Ortega's parcel never arrived. Somewhere on the Long 15 a quartermaster is still explaining that to somebody." },
+    { memory: "knows_ortega", text: "Captain Ortega was promoted the following spring. You sent him a card. He didn't write back." },
+];
 
 export const specialNames = ["Strength", "Perception", "Endurance", "Charisma", "Intelligence", "Agility", "Luck"];
 export const specialLetters = ["S", "P", "E", "C", "I", "A", "L"];

@@ -1504,7 +1504,7 @@ needs: water 30
 presses a letter into {name}'s hand, addressed to Shady Sands, and asks if
 you're ever going back that way.
 effects: water -30
-sets: helped_ncr
+sets: helped_ncr, carried_letter
 
 > Sell it to the sergeant
 needs: water 30
@@ -1784,7 +1784,7 @@ needs: intelligence 7
 is. A strip cut from a brahmin harness, and the windmill brings up mud, and
 then water. They start unpacking the wagon.
 effects: food +20
-sets: helped_homestead
+sets: helped_homestead, fixed_pump
 
 > Buy what they can't carry
 needs: caps 20
@@ -1851,6 +1851,79 @@ effects: health +5, miles +6
 
 > Save the batteries
 100% You switch it off. The voice stays in everybody's head anyway.
+
+
+# ---- What the road remembers ----------------------------------------------
+#  Follow-ups to choices made earlier on the trail. (Others are remembered on
+#  the last page of the ending: see "afterword" in web/data/crew.js.)
+
+=== The Suitcase
+picture: ghoulTraders
+where: miles 96-169
+once: yes
+after: carried_ghouls
+weight: 3
+
+A ghoul on a salvage cart pulls alongside and looks hard at the bear painted
+on your canvas. "You're the ones gave my grandparents a ride," she says.
+"They talk about nothing else." She's already climbing down.
+
+100% She won't hear no. A case of RadAway goes onto your tailboard, and a
+sack of something her grandmother baked, which is better than it looks.
+effects: radaway +2, food +15
+
+
+=== The Baron's Thanks
+picture: brahmin
+where: miles 135-234
+once: yes
+after: rode_posse
+weight: 3
+
+The foreman from the cattle country catches up to you, on foot and out of
+breath, with a brahmin on a lead rope. The baron got his forty head back.
+The baron, he says, pays what he owes, and it's this or eighty caps.
+
+> Take the brahmin
+100% She's young, sound, and branded with somebody else's bad luck. Your own
+brahmin look her over and decide to allow it.
+effects: brahmin +1
+
+> Take the caps
+100% The foreman counts them out and looks relieved. It's a long walk back
+with a brahmin.
+effects: caps +80
+
+
+=== The Fox's Word
+picture: legion
+where: miles 320-419
+once: yes
+after: met_vulpes
+weight: 3
+
+Legion scouts rise out of the scrub on both sides of the road, machetes
+out. Then the decanus looks at your wagon, and at you, and lowers his hand.
+"These are the ones the Fox let walk," he says. "Tell me what you saw at
+Nipton."
+
+> Tell him
+100% You tell it, all of it. He listens like a man hearing scripture. "Good,"
+he says. "Keep telling it." They're gone before the dust settles, and {name}
+spits in the road where they stood.
+
+> Tell him nothing
+needs: ammo 10
+100% "Then you've forgotten," the decanus says, "and Caesar has no use for
+the forgetful."
+fight: legion
+
+> Flatter him
+needs: charisma 6
+100% You make Nipton sound like the wrath of a god, and the decanus drinks it
+in. He leaves you a skin of water and a blessing in a language you don't
+have. It's the worst you've felt about a free drink.
+effects: water +15
 
 
 # =============================================================================
@@ -3046,3 +3119,313 @@ sets: colm_rejoined
 climbs out from under the hides an hour later, and doesn't say anything, and
 doesn't have to.
 sets: colm_free
+
+
+# ---- Between the crew ------------------------------------------------------
+#  Scenes for two hands who both came along ("crew:" is whose scene it is,
+#  "with:" is who else has to be there). Drafts: rewrite or delete freely.
+
+=== Scout and Driver
+crew: Juno
+with: Big Tom
+where: miles 60-290
+once: yes
+picture: dusk
+
+Juno comes back from scouting at a run. There's a night trail through the
+hills, she says, dry and empty, and you could be ten miles on by morning.
+
+"Clementine don't walk at night," Big Tom says, without turning around.
+
+"Clementine isn't the scout."
+
+"Clementine's the one pulling."
+
+> Take Juno's night trail
+100% Ten miles by starlight, with Juno out front and Tom muttering to the
+brahmin the whole way. At dawn he admits, to Clementine, that it was a good
+trail.
+effects: miles +10, health -4
+sets: juno_tom
+
+> Rest the brahmin
+100% Juno sits up on the wagon seat half the night, looking at the hills. In
+the morning there's a rock on the seat beside Tom, and on it, scratched with a
+knife: a map of the next water. "For Clementine," she says.
+effects: health +4
+sets: juno_tom
+
+> Make them settle it
+100% They argue until the fire's low. You don't follow all of it, but by the
+end Juno knows the names of both of Clementine's heads, and Tom has agreed to
+one night trail, sometime, in principle.
+sets: juno_tom
+
+
+=== The Same People
+crew: Doc Ines
+with: Kasi
+where: miles 100-330
+once: yes
+picture: fireside
+after: ines_arc
+
+Kasi is scrubbing pots when she picks up one of Ines's empty Med-X vials and
+turns it to the firelight. "Followers' glass," she says. "I used to see these
+in the Khan camps. Wondered where they came from."
+
+Ines goes very still.
+
+"I cooked Jet for the same people you sold to, Doc. We probably poisoned the
+same men." Kasi sets the vial down, gently. "I'm just saying I know what the
+inside of that looks like."
+
+> Leave them to it
+100% You find something to do on the far side of the wagon. They talk until
+the fire's out. In the morning Kasi is boiling Ines's bandages, and Ines is
+eating a breakfast she didn't have to be told to eat.
+effects: health +6
+sets: ines_kasi
+
+> Say it's behind them both
+100% "It isn't," Ines says. "But thank you." Kasi laughs, short and surprised,
+and pours three cups of something hot.
+effects: health +3
+sets: ines_kasi
+
+> Tell Kasi to drop it
+100% Kasi drops it. Ines washes the vial herself, twice, and puts it away
+where nobody will pick it up again.
+
+
+=== Two Warrants
+crew: Dutch
+with: Rook
+where: miles 150-340
+once: yes
+picture: fireside
+after: dutch_told, rook_tags
+
+Dutch and Rook draw the same watch. Around midnight you hear Dutch say, not
+quietly enough: "You were one of them. On the wall. With the rifles."
+
+"Different wall."
+
+"Same uniform." A long quiet. Then Rook: "There's a paper on me too. I'd
+guess mine's worse."
+
+> Stay in your blankets
+100% You listen to two men compare what the Republic says they did with what
+they did. Near dawn Dutch laughs, once. After that they draw the same watch
+every night, without being asked.
+sets: two_warrants
+
+> Sit up with them
+100% You bring the coffee. Nobody tells you to go. By the end, each of them
+knows where the other would run, which is its own kind of promise.
+effects: health +3
+sets: two_warrants
+
+> Split up the watch
+100% You wake Dutch's relief early. He and Rook don't look at each other at
+breakfast, and neither one says why.
+
+
+=== Before the War
+crew: Fenn
+with: Colm
+where: miles 60-330
+once: yes
+picture: roadside
+
+Colm has a pencil and a ledger, and he has been walking beside Fenn all
+morning. What did a telephone sound like. Was the sky really a different
+blue. What did people do all day.
+
+"Kid," Fenn says at last, "I'm not a book."
+
+"No," Colm says. "Books don't forget. That's why I'm writing it down."
+
+> Let Colm ask
+100% Fenn talks until his voice gives out: baseball, his mother's kitchen,
+the pump jockey's union. Colm fills forty pages. That night Fenn asks to hear
+it read back, and listens with his eyes shut.
+sets: fenn_account
+
+> Tell Colm to let him be
+100% Colm closes the ledger. Fenn walks a mile in silence, then says, to
+nobody: "A telephone sounded like somebody wanted you." Colm doesn't write it
+down. You can see what that costs him.
+
+> Ask Fenn what he misses
+100% "Being ordinary," Fenn says. Colm starts to write, stops, and puts the
+pencil behind his ear. They walk together the rest of the day anyway.
+sets: fenn_account
+
+
+=== Clementine's Opinion
+crew: Big Tom
+with: Fenn
+where: miles 30-300
+once: yes
+picture: brahmin
+
+The brahmin don't like ghouls, as a rule. Clementine likes Fenn. She follows
+him around the camp and leans on him, both heads, until he has to sit down.
+
+"Had a cow once," Fenn tells Tom. "One head. Good eating."
+
+Big Tom puts down his plate.
+
+> Laugh
+100% You laugh, and then Fenn does, and then, after a terrible moment, so
+does Tom. "One head," he says, shaking his own. "Poor lonely thing."
+effects: health +5
+sets: tom_fenn
+
+> Change the subject, fast
+100% You ask about the weather. Tom spends the evening standing between Fenn
+and the brahmin line, and Clementine spends it trying to get around him.
+
+> Ask Fenn about the cow
+100% Her name was Duchess. She gave four gallons a day and hated his father.
+By the end Tom is wiping his eyes, and has agreed that eating her was the
+war's fault and nobody's else.
+effects: health +3
+sets: tom_fenn
+
+
+=== Girls Who Left
+crew: Kasi
+with: Juno
+where: miles 100-330
+once: yes
+picture: fireside
+after: juno_arc
+
+Kasi catches Juno's wrist as she reaches for the salt, turns it over, and
+looks at the snake for a long moment. Juno lets her.
+
+"Vipers," Kasi says. She pulls down her own collar: a knot of scar where a
+Khan brand used to be. "Did it with a hot spoon. You should've seen the
+spoon."
+
+> Let them talk
+100% It goes on half the night, low, in the flat voices people use for the
+worst things. Twice you hear them laughing. You don't ask.
+sets: left_together
+
+> Ask how you leave
+100% "You don't," Juno says. "You just get far," says Kasi, and they look at
+each other like people who've found the same word in two languages.
+sets: left_together
+
+> Give them the fire
+100% You turn in early. In the morning Juno's sleeve is rolled up, for the
+first time since Shady Sands.
+sets: left_together
+
+
+=== The Copy
+crew: Colm
+with: Doc Ines
+where: miles 160-340
+once: yes
+picture: roadside
+after: ines_told
+
+Colm has found out what's in the satchel, and he can't leave it alone. Ten
+years of work on radiation sickness, and one copy, in a bag, on a wagon.
+
+"The Brotherhood would put that in a vault," he says.
+
+"Where nobody would ever read it," says Ines.
+
+"Where nothing would ever happen to it." He takes his glasses off. "Let me
+copy it. Every page. I'm fast."
+
+> Tell Ines to let him
+100% It takes Colm eleven nights and most of the lamp oil. Ines checks every
+page against hers. When it's done she holds the two of them, one in each hand,
+like somebody weighing something.
+sets: notes_copied
+
+> Leave it up to Ines
+60% She thinks about it for a day. Then she puts the satchel in Colm's lap
+and walks away fast, before she can change her mind.
+sets: notes_copied
+40% "It isn't mine to copy," she says. "That's the whole point." Colm nods,
+and doesn't ask again, and looks at the satchel every day until Vegas.
+
+> Tell Colm to drop it
+100% He drops it. You catch him that night writing down what he can remember
+of the one page he saw.
+
+
+=== Some Days
+crew: Rook
+with: Fenn
+where: miles 180-316
+once: yes
+picture: fireside
+after: rook_tags
+
+Rook waits until the others are asleep. Then he asks Fenn, straight out, the
+way he'd ask for a range: the ones who go feral. Do they know who they were.
+
+Fenn takes a while. "Some days. I think. It comes and goes, at the start."
+He looks at the tags in Rook's fist. "Who is it?"
+
+"A friend. He's still there. Walking the wire."
+
+> Let Fenn answer
+100% "Then he knew you, some days," Fenn says. "And it wasn't the worst days
+he knew you on." Rook doesn't say anything. He puts the tags back under his
+shirt, and sits there until the fire's gone.
+sets: rook_fenn
+
+> Tell Rook it's not on him
+100% "It is, though," Rook says. Fenn says, "Let him carry it. It's the only
+part of the man that's left." It's the kindest thing you've heard a ghoul
+say.
+sets: rook_fenn
+
+> Leave them be
+100% You stay under your blanket. They talk for an hour, too low to hear. In
+the morning Rook pours Fenn's coffee first.
+sets: rook_fenn
+
+
+=== Fuses
+crew: Dutch
+with: Juno
+where: miles 120-340
+once: yes
+picture: rubble
+
+A rockfall has closed the road: a day's digging, at least. Dutch looks at it
+the way other men look at a steak. Juno looks at the ridge.
+
+"Two sticks, there and there," says Dutch. "Road's open in an hour."
+
+"And every raider in ten miles knows where we are." Juno points. "There's a
+goat track. Half a day."
+
+> Let Dutch blast it
+70% Two sticks, there and there. The road's open in an hour, and the echo is
+still going when you're a mile past it.
+effects: wagon -3
+30% Two sticks, there and there, and a third thing nobody knew was in the
+rock. The road's open. So is a wagon board, and {name}'s ears ring for a day.
+effects: wagon -10, hurt -8
+
+> Take Juno's goat track
+100% Half a day, as promised, with the wagon tilted like a ship and Dutch
+carrying the dynamite himself, in his arms, like something asleep.
+effects: miles -6
+
+> Have them work it out
+100% One stick, where Juno says the rock is rotten, set the way Dutch says a
+stick wants to sit. It makes less noise than a dropped pot. They shake hands
+over the hole, both pretending it was their idea.
+sets: dutch_juno

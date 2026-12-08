@@ -1116,6 +1116,10 @@ async function epilogues(state) {
         const picture = place ? { place: place.art } : { person: person.art, dead: !alive };
         await ui.pages(person.name, withName(words, person.name), [], picture, place ? { frame, name: person.name } : null);
     }
+
+    // And the people met along the way, for whatever the journey remembers of them
+    const behind = crewData.afterword.filter((line) => state.memories[line.memory] && !(line.without && state.memories[line.without])).map((line) => line.text);
+    if (behind.length) await ui.pages(crewData.afterwordHeading, behind.join('\n\n'), [], { caravan: true });
 }
 
 async function ending(state, result) {

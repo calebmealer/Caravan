@@ -383,8 +383,16 @@ def parse(text):
             event.scene = add_text(event.scene, line, paragraph_break)
 
     validate(events)
-    # The GBA game has no weather or stops at sights, so events that wait for them are left out
-    return [event for event in events if not event.weather and not event.sight]
+    # The GBA game has no weather or stops at sights, so events that wait for them are left out,
+    # and so is any follow-up to one of those (nothing left in would ever set its memory)
+    kept = [event for event in events if not event.weather and not event.sight]
+
+    while True:
+        remembered = {flag for event in kept for choice in event.choices for outcome in choice.outcomes for flag in outcome.sets}
+        still = [event for event in kept if all(flag in remembered for flag in event.after)]
+        if len(still) == len(kept):
+            return kept
+        kept = still
 
 
 def validate(events):
