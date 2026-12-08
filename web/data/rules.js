@@ -8,7 +8,7 @@
 
 // ---- Starting out ---------------------------------------------------------
 
-export const startingCaps = 800;
+export const startingCaps = 850;
 
 // The date the caravan leaves Shady Sands. New Vegas begins on October 19,
 // 2281, so a thirty-day trip from here arrives just before it.
@@ -19,7 +19,7 @@ export const startDay = 15;
 // A shortcut on the title screen that starts a new journey at a later stop,
 // for trying out the end of the trail. Put a stop's name from trail.js here,
 // or "" to hide the shortcut.
-export const shortcutStart = "Goodsprings";
+export const shortcutStart = "";
 
 // ---- Time -----------------------------------------------------------------
 
@@ -41,9 +41,9 @@ export const arrivalSeconds = 2.4;
 // Random wobble in miles traveled each day (plus or minus this many).
 export const dailyMilesWobble = 2;
 
-// Chance of a random event on each travel day, in percent.
-// The events themselves are written in events.txt.
-export const eventChance = 25;
+// Chance of a road event on each travel day that has no part of a crew story, in
+// percent. The events themselves are written in events.txt.
+export const eventChance = 50;
 
 // An event can't happen again until this many other events have happened.
 export const eventRepeatGap = 3;
@@ -55,9 +55,13 @@ export const followUpBoost = 6;
 
 // The crew's own stories (events marked "crew:" in events.txt) come up on their own:
 // on a travel day, this percent chance that the next part of someone's story happens,
-// if one is ready, but never on two days closer together than storyGapDays.
-export const storyChance = 60;
-export const storyGapDays = 1;
+// if one is ready, but never on two days closer together than storyGapDays. The rest
+// of the days are left for road events.
+export const storyChance = 25;
+export const storyGapDays = 2;
+// A story part isn't left to chance once its stretch of road is nearly behind you:
+// with this many miles or fewer left in its "where:", it happens that day.
+export const storyUrgentMiles = 50;
 
 // Events that wait for weather ("weather:" in events.txt) count this many times
 // their weight on a day with that weather, so they come up when it arrives.
@@ -139,7 +143,7 @@ export const brahminSpeedPercent = [0, 60, 80, 100];
 // Each crew member's health runs from 0 (dead) to 100.
 
 export const maxHealth = 100;
-export const dailyRecovery = 3;        // health gained each day, before costs
+export const dailyRecovery = 2;        // health gained each day, before costs
 export const restRecovery = 8;         // health gained on a rest day instead
 export const starvingCost = 12;        // lost each day with no food
 export const dehydrationCost = 18;     // lost each day with no water
@@ -153,12 +157,12 @@ export const healthPoor = 30;
 // cost:     health lost per day while someone has the condition
 // recover:  chance in percent each day of getting over it (travel / resting)
 
-export const injuryCost = 3;
-export const injuryRecover = 8;
+export const injuryCost = 5;
+export const injuryRecover = 6;
 export const injuryRecoverResting = 25;
 
-export const sicknessCost = 4;
-export const sicknessRecover = 12;
+export const sicknessCost = 6;
+export const sicknessRecover = 10;
 export const sicknessRecoverResting = 30;
 
 export const addictionCost = 2;
@@ -167,7 +171,7 @@ export const addictionRecoverResting = 6;
 
 // Chance each person falls sick on a given day, in tenths of a percent
 // (10 = 1%). Added together when several apply.
-export const sicknessChance = 6;
+export const sicknessChance = 25;
 export const sicknessChanceBareBones = 10;
 export const sicknessChanceGrueling = 10;
 export const sicknessChanceDehydrated = 25;

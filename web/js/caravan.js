@@ -5,7 +5,7 @@ import * as text from '../data/text.js';
 import { landmarks } from '../data/trail.js';
 import { goods } from '../data/market.js';
 import * as crew from './crew.js';
-import { pickEvent } from './events.js';
+import { pickEvent, storyDue } from './events.js';
 import { fill, rand, randRange } from './util.js';
 
 export const trailLength = landmarks[landmarks.length - 1].mile;
@@ -316,18 +316,21 @@ export function advanceDay(state, resting, stopAt = -1) {
 
     if (result.result !== 'traveling') result.stop = true;
 
-    // A chance of a random event on an ordinary travel day
-    // A part of someone in the crew's own story, when one is ready and none came up lately.
-    // It can come the day you reach a town too, after the town (that evening)
-    const calm = !result.stop || (result.reachedLandmark && result.result === 'traveling' && !result.death);
-    if (!resting && calm && state.day - (state.storyDay ?? -99) >= rules.storyGapDays && rand(100) < rules.storyChance) {
-        result.event = pickEvent(state, null, null, true);
+    // A part of someone in the crew's own story, when one is ready: by chance, if none came
+    // up lately, or for certain if its stretch of road is about to run out. It can come the
+    // day you reach a town too, after the town (that evening)
+    const calm = !resting && (!result.stop || (result.reachedLandmark && result.result === 'traveling' && !result.death));
+    const turn = state.day - (state.storyDay ?? -99) >= rules.storyGapDays && rand(100) < rules.storyChance;
+    const due = calm && storyDue(state);
+    if (calm && (due || turn)) {
+        result.event = pickEvent(state, null, null, due ? 'due' : true);
         if (result.event >= 0) {
             result.stop = true;
             state.storyDay = state.day;
         }
     }
 
+    // Otherwise, a chance of something on the road
     if (!resting && !result.stop && rand(100) < rules.eventChance) {
         result.event = pickEvent(state);
         result.stop = result.event >= 0;

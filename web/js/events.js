@@ -447,13 +447,17 @@ function rememberByTitle(state) {
     state.eventKeys = 'title';
 }
 
-// story: only the crew's own stories (events with "crew:") that happen on the road
+// story: only the crew's own stories (events with "crew:") that happen on the road, which
+// are left out otherwise so the road's own events get those days; 'due': only the story
+// parts whose stretch of road is nearly behind the caravan
 export function pickEvent(state, sight = null, stay = null, story = false) {
     rememberByTitle(state);
 
     const weights = allEvents.map((event) => {
         if (event.sight !== sight || event.stay !== stay) return 0;
         if (story && !event.crew) return 0;
+        if (!story && !sight && event.crew) return 0;
+        if (story === 'due' && event.maxMile - state.miles > rules.storyUrgentMiles) return 0;
 
         const key = keyOf(event);
         const weather = (state.weatherDay === state.day ? state.weather : null) || 'clear';
@@ -481,7 +485,8 @@ export function pickEvent(state, sight = null, stay = null, story = false) {
 
     if (!total) return -1;
 
-    let roll = rand(total);
+    // (the weights can be fractions, so the roll is too)
+    let roll = Math.random() * total;
 
     for (let index = 0; index < weights.length; ++index) {
         if (roll < weights[index]) return index;
@@ -490,6 +495,9 @@ export function pickEvent(state, sight = null, stay = null, story = false) {
 
     return -1;
 }
+
+// Whether a part of someone's story is about to run out of road
+export const storyDue = (state) => pickEvent(state, null, null, 'due') >= 0;
 
 function rollOutcome(state, choice) {
     for (const outcome of choice.outcomes) {

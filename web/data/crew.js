@@ -41,7 +41,7 @@
 
 export const roster = [
     //                                                                     S  P  E  C  I  A  L
-    { name: "Marlow", description: "That's you. Caravan master, and the one who gets blamed.", special: [5, 5, 5, 8, 6, 5, 6] },
+    { name: "Marlow", description: "That's you. Caravan master, and the one who gets blamed.", special: [5, 5, 5, 6, 6, 5, 6] },
 
     { name: "Juno", description: "Scout. Spots trouble a mile off, then heads right for it.", special: [4, 9, 5, 3, 5, 8, 6],
       role: "Scout",

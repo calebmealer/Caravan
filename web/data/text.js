@@ -28,7 +28,7 @@ export const intro = [
     },
     {
         heading: "Your Caravan",
-        body: "You have a wagon, four hired hands, and 800 caps.\n\n" +
+        body: "You have a wagon, four hired hands, and 850 caps.\n\n" +
             "It's 420 miles from Shady Sands to the Strip. Raiders, Legion scouts, and things with " +
             "too many legs are waiting in between.",
     },

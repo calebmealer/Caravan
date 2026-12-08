@@ -177,7 +177,7 @@ needs: caps 60
 effects: caps -60
 
 > Talk them down
-needs: charisma 7
+needs: charisma 8
 100% {name} walks right up to the rocks and explains, very reasonably, that
 the NCR pays a bounty on raider helmets and your crew has plenty of bullets.
 The raiders decide to wait for an easier mark.
@@ -1038,7 +1038,7 @@ Three super mutants lumber down from the hills toward the road. The biggest
 one carries a minigun like it weighs nothing.
 
 > Talk to them
-needs: charisma 7
+needs: charisma 8
 100% {name} greets them politely. They turn out to be looking for "the
 radio lady" on Black Mountain, and they're happy to leave if you point the
 way.
@@ -1215,7 +1215,7 @@ needs: caps 30
 effects: caps -30
 
 > Talk them down
-needs: charisma 7
+needs: charisma 8
 100% {name} argues that the toll is illegal under NCR law. The raiders are
 so confused that they let you through.
 
