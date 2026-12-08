@@ -3,6 +3,7 @@ Draws the caravan at the phone version's finer resolution into web/assets/img/:
 
     crew_hd.png     32x64 frames, 11 per crew member (crew.js order):
                     8 walking, standing, sitting on the wagon seat, aiming a rifle
+    wagon_rival_hd.png  another outfit's wagon, for event pictures: 4 wheel frames, then parked
     wagon_hd.png    144x80 frames: 3 wears (clean, worn, battered) x 4 swings of the
                     lantern and pots x 4 with the wheels turning
     brahmin_hd.png  80x64 frames: 4 walking, grazing, standing, lying down, flicking its tail;
@@ -829,7 +830,35 @@ def draw_ncr_bear(cell, x0, y0, rng, fade):
     cell.alpha_composite(paint, (x0, y0))
 
 
-def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
+RIVAL_TEAL, RIVAL_TEAL_LIT, RIVAL_TEAL_DARK, RIVAL_GOLD = (44, 122, 124), (92, 170, 166), (28, 82, 90), (226, 184, 84)
+
+
+def draw_rival_emblem(cell):
+    """A rival outfit's fresh paint: a teal band along the canvas and a roundel with a gold
+    compass star in it."""
+    px = cell.load()
+    for x in range(34, 117):
+        for y in range(33, 39):
+            if px[x, y][3]:
+                px[x, y] = rgba(RIVAL_TEAL_LIT if y == 33 else RIVAL_TEAL_DARK if y == 38 else RIVAL_TEAL)
+        if px[x, 30][3]:
+            px[x, 30] = rgba(RIVAL_GOLD)
+    draw = ImageDraw.Draw(cell)
+    cx, cy, r = 78, 19, 10
+    draw.ellipse((cx - r - 1, cy - r - 1, cx + r + 1, cy + r + 1), fill=rgba(RIVAL_TEAL_DARK))
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=rgba(RIVAL_TEAL))
+    draw.arc((cx - r, cy - r, cx + r, cy + r), 180, 300, fill=rgba(RIVAL_TEAL_LIT))
+    for long_, turn_ in ((5, math.pi / 4), (8.5, 0)):
+        star = []
+        for i in range(8):
+            a = turn_ - math.pi / 2 + i * math.pi / 4
+            d = long_ if i % 2 == 0 else 1.8
+            star.append((cx + math.cos(a) * d, cy + math.sin(a) * d))
+        draw.polygon(star, fill=rgba(RIVAL_GOLD if turn_ == 0 else (188, 146, 62)))
+    draw.point((cx, cy), fill=rgba((255, 240, 190)))
+
+
+def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False, livery='ncr'):
     cell = Image.new('RGBA', (WAGON_W, WAGON_H), (0, 0, 0, 0))
     draw = ImageDraw.Draw(cell)
     rng = random.Random(7 + wear * 31)
@@ -841,6 +870,10 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     if wear:
         canvas_lit, canvas_mid, canvas_shade, canvas_deep = (mix(c, stain[1], stain[0]) for c in (canvas_lit, canvas_mid, canvas_shade, canvas_deep))
     wood, wood_lit, wood_dark = (126, 88, 56), (158, 114, 74), (82, 56, 40)
+    if livery == 'rival':
+        # New canvas, bleached nearly white, and fresh-cut boards
+        canvas_lit, canvas_mid, canvas_shade, canvas_deep = (246, 244, 236), (224, 222, 212), (184, 186, 182), (142, 148, 150)
+        wood, wood_lit, wood_dark = (150, 110, 72), (184, 142, 96), (96, 68, 46)
     iron, iron_lit = (64, 60, 62), (150, 146, 140)
 
     # The far side of the wagon: its two wheels, peeking out behind, in shadow
@@ -921,7 +954,7 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     draw.line([(129, 22), (128, 38), (125, 43)], fill=rgba(canvas_mid))
 
     # Patches of other cloth, stitched on
-    for x0, y0, w, h, cloth in ((108, 24, 7, 8, (196, 184, 150)), (40, 10, 8, 7, (150, 160, 170)), (107, 9, 6, 6, (170, 140, 104))):
+    for x0, y0, w, h, cloth in () if livery == 'rival' else ((108, 24, 7, 8, (196, 184, 150)), (40, 10, 8, 7, (150, 160, 170)), (107, 9, 6, 6, (170, 140, 104))):
         draw.rectangle((x0, y0, x0 + w, y0 + h), fill=rgba(cloth))
         draw.line([(x0, y0), (x0 + w, y0)], fill=rgba(mix(cloth, (255, 255, 255), 0.3)))
         for x in range(x0, x0 + w + 1, 2):
@@ -931,16 +964,19 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
             draw.point((x0 + w, y), fill=rgba(darker(cloth, 0.7)))
 
     # The NCR bear, painted on the side
-    draw_ncr_bear(cell, 50, 7, rng, wear * 0.05)
+    if livery == 'rival':
+        draw_rival_emblem(cell)
+    else:
+        draw_ncr_bear(cell, 50, 7, rng, wear * 0.05)
 
     # Dust and grime climbing up from the bottom, worse as it wears
     px = cell.load()
-    reach = 8 + wear * 5
+    reach = 8 + wear * 5 - (5 if livery == 'rival' else 0)
     for x in range(30, 129):
         for y in range(44 - reach, 45):
             if px[x, y][3] and BAYER4[(y % 4) * 4 + x % 4] < (y - (44 - reach)) / reach * (9 + wear * 3):
                 px[x, y] = rgba(mix(px[x, y][:3], (150, 118, 84), 0.45))
-    for x, y, w, h in ((42, 30, 6, 5), (100, 36, 6, 4)) + (((110, 16, 4, 6), (44, 20, 5, 5)) if wear else ()):
+    for x, y, w, h in () if livery == 'rival' else ((42, 30, 6, 5), (100, 36, 6, 4)) + (((110, 16, 4, 6), (44, 20, 5, 5)) if wear else ()):
         draw.ellipse((x, y, x + w, y + h), fill=rgba((184, 158, 118)))
 
     if wear >= 1:
@@ -972,10 +1008,13 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
                 color = NCR_BROWN                                                    # the bear
             if y == top:
                 color = (248, 244, 228)
+            if livery == 'rival':
+                color = RIVAL_TEAL_LIT if y == top else RIVAL_GOLD if top + 3 <= y <= top + 4 else RIVAL_TEAL
             if t > 0.4 and (x + swing) % 4 == 0:
                 color = darker(color, 0.85)                                          # folds in the cloth
             cell.putpixel((x, y), rgba(color))
-    cell.putpixel((28, 2), rgba(NCR_RED))                                            # the star
+    if livery != 'rival':
+        cell.putpixel((28, 2), rgba(NCR_RED))                                        # the star
 
     # ---- The spare wheel, strapped to the side at the back
     draw_wheel(draw, 46, 32, 9, 0.3)
@@ -1017,6 +1056,12 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     draw.rectangle((41, 50, 50, 54), fill=rgba((32, 32, 36)))                    # the plate
     for x in (42, 44, 46, 48):
         draw.point((x, 52), fill=rgba((230, 196, 70)))
+    if livery == 'rival':
+        # No scavenged tailgate here: a painted board with a gold line
+        draw.rectangle((32, 43, 58, 56), fill=rgba(RIVAL_TEAL))
+        draw.line([(32, 43), (58, 43)], fill=rgba(RIVAL_TEAL_LIT))
+        draw.line([(32, 56), (58, 56)], fill=rgba(RIVAL_TEAL_DARK))
+        draw.line([(34, 49), (56, 49)], fill=rgba(RIVAL_GOLD))
     for x in (32, 58):
         draw.point((x, 44), fill=rgba(iron_lit))
         draw.point((x, 55), fill=rgba(iron_lit))
@@ -1113,7 +1158,8 @@ def draw_wagon(image, oy, wheel, wear=0, swing=0, unhitched=False):
     # The wheels: the back one an odd replacement, darker, with one new pale spoke
     draw_wheel(draw, 52, 63, 15, turn)
     a = turn + math.pi / 6 * 2
-    draw.line([(52, 63), (52 + math.cos(a) * 12, 63 + math.sin(a) * 12)], fill=rgba((176, 136, 92)))
+    if livery != 'rival':
+        draw.line([(52, 63), (52 + math.cos(a) * 12, 63 + math.sin(a) * 12)], fill=rgba((176, 136, 92)))
     draw_wheel(draw, 108, 65, 13, turn * 15 / 13)
 
     outline(cell, (0, 0, WAGON_W, WAGON_H))
@@ -1171,6 +1217,15 @@ def make_wagon():
         draw_wagon(image, (count + wear) * WAGON_H, 0, wear, 0, unhitched=True)
     make_wagon_glow()
     image.save(os.path.join(IMG_OUT, 'wagon_hd.png'))
+
+
+def make_rival_wagon():
+    """Another outfit's wagon, for event pictures: the 4 wheel positions, then parked."""
+    image = Image.new('RGBA', (WAGON_W, WAGON_H * (WAGON_FRAMES + 1)), (0, 0, 0, 0))
+    for wheel in range(WAGON_FRAMES):
+        draw_wagon(image, wheel * WAGON_H, wheel, livery='rival')
+    draw_wagon(image, WAGON_FRAMES * WAGON_H, 0, unhitched=True, livery='rival')
+    image.save(os.path.join(IMG_OUT, 'wagon_rival_hd.png'))
 
 
 # ---- Brahmin -----------------------------------------------------------------------
@@ -3111,6 +3166,7 @@ if __name__ == '__main__':
     make_crew()
     make_extras()
     make_wagon()
+    make_rival_wagon()
     make_brahmin()
     make_brahmin_loads()
     make_fire()

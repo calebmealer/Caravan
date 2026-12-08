@@ -26,9 +26,10 @@
  *             follower, prospector, caravaneer, wanderer, dog,
  *             gecko, molerat, bighorner, radscorpion, cazador,
  *             deathclaw, mrHandy, securitron,
- *             wagon, brahmin, fire, rock, boulder, car
+ *             wagon, rivalWagon (another outfit's, in teal and gold), brahmin, fire, rock,
+ *             boulder, car
  *     pose:   people: walk, stand, aim, fire, down (crew: walk, stand, sit, aim)
- *             wagon: stand, worn, broken, parked (at camp, unhitched)
+ *             wagon: stand, worn, broken, parked (at camp, unhitched); rivalWagon: stand, parked
  *             creatures: move, attack, dead (deathclaw: stand, prowl, attack, roar; mrHandy: hover, attack, broken, serve; securitron: stand, attack, wave); brahmin: walk, graze, stand, rest
  *     x:      across the picture, 0 (left) to 200 (right)
  *     y:      where their feet are; 56 is the front of the road, smaller is farther back
@@ -683,7 +684,7 @@ export const pictures = {
         effects: ['dust'],
         weather: false,
         actors: [
-            { who: 'wagon', pose: 'walk', x: 96, y: 46 },
+            { who: 'rivalWagon', pose: 'walk', x: 96, y: 46 },
             { who: 'brahmin', pose: 'walk', x: 152, y: 46, hide: 2 },
             { who: 'caravaneer', pose: 'run', x: 186, y: 47 },
             { who: 'wagon', pose: 'walk', x: 60, y: 57 },
