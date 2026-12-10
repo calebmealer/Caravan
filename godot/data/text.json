@@ -1,0 +1,243 @@
+{
+ "cardOk": "OK",
+ "crewDead": "Dead",
+ "crewHeading": "Crew",
+ "currently": "Currently: ",
+ "died": {
+  "heading": "Here Lies the Caravan",
+  "body": "The wasteland finally caught up with you. Whoever's left of your crew splits the cargo and scatters, and the traffic on the Long 15 rolls right past your grave."
+ },
+ "discovered": "Arrived",
+ "done": "Done",
+ "effectCargoLeft": "Crates left behind: {n}",
+ "effectNames": {
+  "caps": "Caps",
+  "food": "Food",
+  "water": "Water",
+  "ammo": "Ammo",
+  "stimpaks": "Stimpaks",
+  "radaway": "RadAway",
+  "brahmin": "Brahmin",
+  "parts": "Spare parts",
+  "wagon": "Wagon",
+  "health": "Crew health",
+  "miles": "Miles",
+  "hurt": "Health",
+  "rads": "Rads"
+ },
+ "eventDayLost": "1 day lost",
+ "eventDaysLost": "{n} days lost",
+ "eventPrompt": "What do you do?",
+ "forecastLabel": "Sky",
+ "forecasts": {
+  "clear": "Clear",
+  "rain": "Rain clouds",
+  "dust": "Dust on the horizon",
+  "radstorm": "Green clouds, rads",
+  "heat": "Scorching"
+ },
+ "healthWords": [
+  "Good",
+  "Fair",
+  "Poor",
+  "Very poor"
+ ],
+ "hudAmmo": "Ammo",
+ "hudCaps": "Caps",
+ "hudDay": "Day {n}",
+ "hudFood": "Food",
+ "hudHealth": "Health",
+ "hudMeds": "Meds",
+ "hudMiles": "{n} mi",
+ "hudNext": "Next stop",
+ "hudRads": "Rads",
+ "hudWater": "Water",
+ "intro": [
+  {
+   "heading": "The Long 15",
+   "body": "The year is 2281. The New California Republic has pushed east across the desert, and the road that carries it is Interstate 15: the Long 15.\n\nEvery cap in the west seems to be rolling toward one place. New Vegas."
+  },
+  {
+   "heading": "Your Caravan",
+   "body": "You have a wagon, four hired hands, and 850 caps.\n\nIt's 420 miles from Shady Sands to the Strip. Raiders, Legion scouts, and things with too many legs are waiting in between."
+  },
+  {
+   "heading": "The Plan",
+   "body": "Stock up here in Shady Sands, then head south past the ruins of Necropolis to the Hub. From there the Long 15 runs east across the Mojave to New Vegas.\n\nA good crew can make it in about thirty days."
+  }
+ ],
+ "journeyEndNote": "Journey's end",
+ "mapAhead": "{n} mi ahead",
+ "mapBehind": "Visited",
+ "mapHeading": "The Long 15",
+ "mapHere": "You are here",
+ "mapOffRoute": "Off the caravan route",
+ "mapSight": "Sight",
+ "mapTown": "Town · trade, repairs, a doctor",
+ "mapWhere": "Mile {miles} of {total} · Next stop: {name}, {n} mi",
+ "mapWhereAt": "Mile {miles} of {total} · {name}",
+ "menuContinue": "Continue on the trail",
+ "menuCrew": "Check on crew",
+ "menuExplore": "Look around {name}",
+ "menuMap": "Look at the map",
+ "menuPace": "Pace",
+ "menuPaceRations": "Pace and rations",
+ "menuRations": "Rations",
+ "menuRest": "Rest for a day",
+ "menuRestAt": "Make camp at {name}",
+ "menuSupplies": "Check supplies",
+ "menuTown": "Back into {name}",
+ "monthNames": [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec"
+ ],
+ "msgNoFood": "Out of food. The crew is starving.",
+ "msgNoRadaway": "You don't have any RadAway.",
+ "msgNoStimpaks": "You don't have any Stimpaks.",
+ "msgNoWater": "Out of water. The crew is parched.",
+ "msgRadawayNotNeeded": "{name} has no rads to flush.",
+ "msgRadawayUsed": "{name}'s rads are down.",
+ "msgRested": "Your crew rests for a day.",
+ "msgStimpakNotNeeded": "{name} doesn't need one.",
+ "msgStimpakUsed": "{name} feels better.",
+ "msgWagonFixed": "A wheel cracked. You fit a spare.",
+ "msgWeaker": "Your crew is getting weaker.",
+ "needNames": {
+  "caps": [
+   "cap",
+   "caps"
+  ],
+  "food": [
+   "lb of food",
+   "lb of food"
+  ],
+  "water": [
+   "bottle of water",
+   "bottles of water"
+  ],
+  "ammo": [
+   "round of ammo",
+   "rounds of ammo"
+  ],
+  "stimpaks": [
+   "Stimpak",
+   "Stimpaks"
+  ],
+  "radaway": [
+   "RadAway",
+   "RadAway"
+  ],
+  "brahmin": [
+   "brahmin",
+   "brahmin"
+  ],
+  "parts": [
+   "spare part",
+   "spare parts"
+  ]
+ },
+ "needsPrefix": "You need ",
+ "needsSpecial": "Nobody has {stat} {n}",
+ "noBrahmin": {
+  "heading": "Nothing to Pull the Wagon",
+  "body": "Your last brahmin is gone, and a wagon doesn't pull itself. You sell what you can carry to the next caravan that passes and walk the rest of the way with empty pockets."
+ },
+ "paceMiles": "{n} mi/day",
+ "playAgain": "Back to the title",
+ "rationFood": "{n} lb/day each",
+ "regionCalifornia": "New California Republic",
+ "regionMojave": "Mojave Wasteland",
+ "scoreHeading": "Journey's End",
+ "sightAhead": "{name} ahead. Tap to stop there.",
+ "sightPassed": "Passed by",
+ "sightStopping": "Pulling up at {name}.",
+ "storeHeading": "Supplies",
+ "storeReturnTip": "Tap − to put back anything you bought on this visit.",
+ "stranded": {
+  "heading": "The Wagon Is Dead",
+  "body": "The axle split and you had no parts to fix it. Your crew scattered on foot, and your cargo went to the first raider who found it."
+ },
+ "suppliesHeading": "Supplies",
+ "titleConfirm": "Start over? Your journey ({where}) will be lost.",
+ "titleContinue": "Continue journey",
+ "titleFooter": "Fan project. Not for sale.",
+ "titleKeep": "Keep my journey",
+ "titleLooking": "Looking for your journey...",
+ "titleNew": "New journey",
+ "titleSaved": "Day {day} · mile {miles} of {total}",
+ "titleShortcut": "Start at {name}",
+ "titleStartOver": "Start over",
+ "titleTapToStart": "Tap to start",
+ "townCantAfford": "You can't afford that.",
+ "townCargo": "Cargo",
+ "townDoctor": "See a doctor",
+ "townDoctorCost": "Doctor",
+ "townDoctorDone": "The doctor patches everyone up.",
+ "townDoctorNone": "Nobody needs a doctor right now.",
+ "townDoctorTip": "Heals the crew and cures injuries and sickness. Cost: {cost} caps.",
+ "townLeave": "Move on",
+ "townLeaveTip": "Back on the road.",
+ "townMap": "Look at the map",
+ "townMapTip": "Where you've been, and where the road goes next.",
+ "townNeedBrahmin": "You need at least one brahmin to pull the wagon.",
+ "townPrices": "Prices",
+ "townRepair": "Repair the wagon",
+ "townRepairCost": "Full repair",
+ "townRepairDone": "Good as new.",
+ "townRepairNone": "The wagon doesn't need any work.",
+ "townRepairPartial": "Patched up as far as your caps go.",
+ "townRepairTip": "Wagon condition: {n}%. A full repair costs {cost} caps.",
+ "townStart": "Hit the trail",
+ "townStartTip": "Head for New Vegas. Make sure you have brahmin, food, and water.",
+ "townSupplies": "Buy supplies",
+ "townSuppliesTip": "Food, water, brahmin, and the rest. Prices here: {n}%.",
+ "townTrade": "Trade goods",
+ "townTradeTip": "Buy cargo cheap and sell it where it's dear. Cargo: {n}.",
+ "tradeFull": "The wagon is full. More brahmin, more room.",
+ "tradeHeading": "Trade Goods",
+ "tradeNotHere": "Nobody here trades in that.",
+ "traitNone": "No trait",
+ "traitNoneDescription": "The wasteland, played straight.",
+ "traitWild": "Wild Wasteland",
+ "traitWildDescription": "Unleashes the most bizarre and silly elements of post-apocalyptic America. Not for the faint of heart or the easily irritated.",
+ "traitsHeading": "Choose a Trait",
+ "travelingHint": "Tap to stop",
+ "treatRadaway": "Use RadAway",
+ "treatRadawayDescription": "You have {n}. Flushes radiation out of the body.",
+ "treatStimpak": "Use a Stimpak",
+ "treatStimpakDescription": "You have {n}. Heals health and treats injuries.",
+ "weatherDust": "A dust storm. The caravan crawls along, bandanas up.",
+ "weatherHeat": "A heat wave. Everyone's drinking more today.",
+ "weatherRadstorm": "A radstorm. The Geiger counter won't stop clicking. Rads +{n}",
+ "weatherRadstormSheltered": "A radstorm passes over. The crew sits it out under the tarps.",
+ "weatherRain": "Rain! Everyone sets out pots and canteens. Water +{n}",
+ "weatherTally": "You came through {list}.",
+ "weatherTallyNames": {
+  "dust": [
+   "a dust storm",
+   "{n} dust storms"
+  ],
+  "rain": [
+   "a day of rain",
+   "{n} days of rain"
+  ],
+  "radstorm": [
+   "a radstorm",
+   "{n} radstorms"
+  ],
+  "heat": [
+   "a heat wave",
+   "{n} heat waves"
+  ]
+ }
+}

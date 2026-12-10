@@ -1,0 +1,373 @@
+{
+ "agilityAim": 0.12,
+ "ammoLabel": "Ammo",
+ "ammoPerShot": 1,
+ "enemies": {
+  "raider": {
+   "art": 0,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 1,
+   "aim": 2.2,
+   "damage": 10
+  },
+  "viper": {
+   "art": 1,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 1,
+   "aim": 1.9,
+   "damage": 10
+  },
+  "jackal": {
+   "art": 2,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 1,
+   "aim": 2.4,
+   "damage": 8
+  },
+  "fiend": {
+   "art": 3,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 2,
+   "aim": 1.8,
+   "damage": 12
+  },
+  "powderGanger": {
+   "art": 4,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 1,
+   "aim": 2.6,
+   "damage": 12,
+   "wagon": 4
+  },
+  "superMutant": {
+   "art": 5,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 4,
+   "aim": 2.4,
+   "damage": 18
+  },
+  "ghoul": {
+   "art": 6,
+   "sheet": "enemies",
+   "moves": "charge",
+   "hits": 1,
+   "speed": 42,
+   "damage": 8
+  },
+  "khan": {
+   "art": 7,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 1,
+   "aim": 2,
+   "damage": 11
+  },
+  "legionary": {
+   "art": 8,
+   "sheet": "enemies",
+   "moves": "cover",
+   "hits": 2,
+   "aim": 1.9,
+   "damage": 12
+  },
+  "radscorpion": {
+   "art": 3,
+   "sheet": "creatures",
+   "moves": "charge",
+   "hits": 3,
+   "speed": 24,
+   "damage": 14
+  },
+  "cazador": {
+   "art": 4,
+   "sheet": "creatures",
+   "moves": "fly",
+   "hits": 1,
+   "speed": 55,
+   "damage": 12
+  }
+ },
+ "groups": {
+  "raiders": {
+   "title": "Raiders",
+   "attackers": [
+    "raider",
+    "raider",
+    "raider",
+    "raider",
+    "raider"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The last raider drops. You pick through what they left behind.",
+    "effects": {
+     "caps": 25,
+     "ammo": 15
+    }
+   },
+   "lost": {
+    "text": "The raiders swarm the wagon and make off with what they can carry.",
+    "effects": {
+     "caps": -60,
+     "food": -30
+    }
+   }
+  },
+  "vipers": {
+   "title": "Viper Gang",
+   "attackers": [
+    "viper",
+    "viper",
+    "viper",
+    "viper",
+    "viper",
+    "viper"
+   ],
+   "atOnce": 3,
+   "won": {
+    "text": "The Vipers break and run for the hills. One of them dropped a bag of caps.",
+    "effects": {
+     "caps": 30,
+     "ammo": 10
+    }
+   },
+   "lost": {
+    "text": "The Vipers loot the wagon and vanish into the rocks, laughing.",
+    "effects": {
+     "caps": -50,
+     "food": -20,
+     "water": -10
+    }
+   }
+  },
+  "jackals": {
+   "title": "Jackal Gang",
+   "attackers": [
+    "jackal",
+    "jackal",
+    "jackal",
+    "jackal",
+    "jackal"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The Jackals scatter. They weren't carrying much, but it's something.",
+    "effects": {
+     "caps": 15,
+     "ammo": 10
+    }
+   },
+   "lost": {
+    "text": "The Jackals grab what they can and run.",
+    "effects": {
+     "food": -25,
+     "water": -15
+    }
+   }
+  },
+  "fiends": {
+   "title": "Fiends",
+   "attackers": [
+    "fiend",
+    "fiend",
+    "fiend",
+    "fiend",
+    "fiend"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The Fiends are dead or gone. They left chems and caps in the dirt.",
+    "effects": {
+     "caps": 30,
+     "stimpaks": 1
+    }
+   },
+   "lost": {
+    "text": "The Fiends tear through the cargo looking for chems.",
+    "effects": {
+     "caps": -40,
+     "stimpaks": -1,
+     "food": -20
+    }
+   }
+  },
+  "powderGangers": {
+   "title": "Powder Gangers",
+   "attackers": [
+    "powderGanger",
+    "powderGanger",
+    "powderGanger",
+    "powderGanger"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The Powder Gangers pull back, out of dynamite and out of nerve.",
+    "effects": {
+     "caps": 20,
+     "parts": 1
+    }
+   },
+   "lost": {
+    "text": "A last stick of dynamite sends everyone diving. When the smoke clears, they've taken what they wanted.",
+    "effects": {
+     "caps": -50,
+     "wagon": -10
+    }
+   }
+  },
+  "mutants": {
+   "title": "Super Mutants",
+   "attackers": [
+    "superMutant",
+    "superMutant",
+    "superMutant"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The last mutant falls with a crash you feel through your boots.",
+    "effects": {
+     "ammo": 20
+    }
+   },
+   "lost": {
+    "text": "The mutants smash a wheel and take a brahmin, bellowing about \"puny humans.\"",
+    "effects": {
+     "brahmin": -1,
+     "wagon": -15
+    }
+   }
+  },
+  "ghouls": {
+   "title": "Feral Ghouls",
+   "attackers": [
+    "ghoul",
+    "ghoul",
+    "ghoul",
+    "ghoul",
+    "ghoul",
+    "ghoul",
+    "ghoul"
+   ],
+   "atOnce": 3,
+   "won": {
+    "text": "The ferals lie still. Nobody wants to look too closely.",
+    "effects": {}
+   },
+   "lost": {
+    "text": "You get the wagon moving and outrun them, barely.",
+    "effects": {
+     "food": -15,
+     "rads": 30
+    }
+   }
+  },
+  "khans": {
+   "title": "Great Khans",
+   "attackers": [
+    "khan",
+    "khan",
+    "khan",
+    "khan",
+    "khan"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The Khans back off cursing, leaving a satchel of chems and caps behind.",
+    "effects": {
+     "caps": 30,
+     "stimpaks": 1
+    }
+   },
+   "lost": {
+    "text": "The Khans circle the wagon and help themselves.",
+    "effects": {
+     "caps": -50,
+     "food": -20,
+     "ammo": -10
+    }
+   }
+  },
+  "legion": {
+   "title": "Caesar's Legion",
+   "attackers": [
+    "legionary",
+    "legionary",
+    "legionary",
+    "legionary"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The last legionary falls without a sound. His machete is still better steel than yours.",
+    "effects": {
+     "ammo": 15,
+     "parts": 1
+    }
+   },
+   "lost": {
+    "text": "The Legion drives you off the road. You leave a brahmin behind and don't look back.",
+    "effects": {
+     "brahmin": -1,
+     "food": -20
+    }
+   }
+  },
+  "radscorpions": {
+   "title": "Radscorpions",
+   "attackers": [
+    "radscorpion",
+    "radscorpion",
+    "radscorpion"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The radscorpions are dead. There's good meat under all that shell.",
+    "effects": {
+     "food": 30
+    }
+   },
+   "lost": {
+    "text": "You leave the radscorpions behind, and a few supplies with them.",
+    "effects": {
+     "food": -20,
+     "water": -10
+    }
+   }
+  },
+  "cazadors": {
+   "title": "Cazadors",
+   "attackers": [
+    "cazador",
+    "cazador",
+    "cazador",
+    "cazador"
+   ],
+   "atOnce": 2,
+   "won": {
+    "text": "The buzzing stops. Everyone checks each other for stings.",
+    "effects": {}
+   },
+   "lost": {
+    "text": "You run, swatting and shouting, and leave supplies scattered behind you.",
+    "effects": {
+     "food": -20,
+     "water": -15
+    }
+   }
+  }
+ },
+ "leftLabel": "Left",
+ "lostHeading": "Overrun",
+ "luckDouble": 3,
+ "outOfAmmo": "Out of ammo!",
+ "perceptionReach": 1,
+ "ranText": "You whip the brahmin into a run and leave the fight behind.",
+ "runLabel": "Run for it",
+ "startText": "Tap them to shoot!",
+ "wonHeading": "Victory"
+}

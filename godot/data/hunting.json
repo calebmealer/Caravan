@@ -1,0 +1,71 @@
+{
+ "ammoLabel": "Ammo",
+ "animals": [
+  {
+   "name": "Gecko",
+   "art": 0,
+   "where": "anywhere",
+   "chance": 5,
+   "meat": 8,
+   "hits": 1,
+   "speed": 75
+  },
+  {
+   "name": "Mole rat",
+   "art": 1,
+   "where": "anywhere",
+   "chance": 4,
+   "meat": 12,
+   "hits": 1,
+   "speed": 48
+  },
+  {
+   "name": "Bighorner",
+   "art": 2,
+   "where": "mojave",
+   "chance": 2,
+   "meat": 45,
+   "hits": 3,
+   "speed": 32
+  },
+  {
+   "name": "Radscorpion",
+   "art": 3,
+   "where": "anywhere",
+   "chance": 1,
+   "meat": 25,
+   "hits": 3,
+   "speed": 26,
+   "dangerous": true,
+   "damage": 15
+  },
+  {
+   "name": "Cazador",
+   "art": 4,
+   "where": "mojave",
+   "chance": 1,
+   "meat": 4,
+   "hits": 1,
+   "speed": 60,
+   "dangerous": true,
+   "damage": 12
+  }
+ ],
+ "atOnce": 3,
+ "bagged": "Bagged: {list}.",
+ "broughtBack": "You bring back {n} pounds of meat.",
+ "carryLimit": 100,
+ "heading": "Hunting",
+ "huntSeconds": 25,
+ "hurtBy": "{name} was hurt by a {animal}.",
+ "meatLabel": "Meat",
+ "menuLabel": "Hunt for food",
+ "noAmmo": "You need ammo to hunt.",
+ "nothing": "You come back empty-handed.",
+ "outOfAmmo": "Out of ammo!",
+ "spawnMax": 2.2,
+ "spawnMin": 0.8,
+ "startText": "Tap the animals to shoot!",
+ "timeLabel": "Time",
+ "tooMuch": "You shot {total} pounds of meat, but the crew can only carry {n} pounds back to the wagon."
+}
