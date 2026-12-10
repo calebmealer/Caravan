@@ -1672,7 +1672,7 @@ export class Scene {
                 strength = Math.min(1, light.rays * 1.1) * (1 - light.dark);
             } else if (moonlit) {
                 source = this.sun.x;
-                strength = 0.75 * light.stars * (this.weather === 'rain' ? 0.5 : 1);
+                strength = 0.45 * light.stars * (this.weather === 'rain' ? 0.5 : 1);
             } else {
                 continue;
             }
