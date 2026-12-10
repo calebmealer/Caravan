@@ -91,6 +91,10 @@ class Canvas:
 
 def dither(x, y, amount):
     """Ordered 4x4 dithering: True for `amount` (0-16) of every 16 pixels."""
+    # The phone version's scenery is shaded in flat bands with a slightly ragged edge, not a
+    # checker (set CARAVAN_CHECKER=1 for the old look, which the GBA version's art uses)
+    if not os.environ.get('CARAVAN_CHECKER'):
+        return amount + ((x * 7 + y * 13) % 5 - 2) * 0.6 > 8
     bayer = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
     return bayer[(y % 4) * 4 + (x % 4)] < amount
 
