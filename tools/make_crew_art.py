@@ -13,6 +13,11 @@ tones (a lit edge on the left, shade down the right), and the game's lighting do
 Each person is a set of numbers (their build and colors) and a few small functions that add
 what makes them theirs: a hat, a beard, a pack, a scarf.
 
+It also redraws the other people on the road in the same style: the human frames of
+extras_hd.png, extras_sit_hd.png and enemies_hd.png. Those sheets are first drawn by
+make_caravan_art.py (which still draws the power armor, the dog and the super mutant), so
+run this after it.
+
 Run it from the project folder:   python3 tools/make_crew_art.py
 """
 import math
@@ -206,9 +211,10 @@ def side(f, s, pose, phase=0.0):
     s.get('over_side', lambda f, p: None)(f, p)
 
     if pose == 'aim':
-        f.box(cx - 3, sh + 2, cx + 17, sh + 3, (66, 62, 66), flat=True)                # the rifle, up to the shoulder
-        f.box(cx - 4, sh + 2, cx + 1, sh + 5, (112, 78, 50), flat=True)
-        draw_arm(0, sleeves, to=(cx + 6, sh + 5))
+        if not s.get('unarmed'):
+            f.box(cx - 3, sh + 2, cx + 17, sh + 3, (66, 62, 66), flat=True)            # the rifle, up to the shoulder
+            f.box(cx - 4, sh + 2, cx + 1, sh + 5, (112, 78, 50), flat=True)
+        draw_arm(0, sleeves, to=(cx + 6, sh + 5) if not s.get('unarmed') else (cx + 10, sh + 1))
     elif pose == 'sit':
         draw_arm(0, sleeves, to=(cx + 7, waist - 2))
     else:
@@ -587,6 +593,219 @@ def frame(spec, index):
     return f.im
 
 
+# ---- Everyone else on the road ---------------------------------------------------------
+# Bystanders and bandits are put together from a list of parts instead of hand-written
+# functions: a hat, hair, a beard, a pack, a strap, shoulder pads, a sash.
+
+GUN, STOCK = (66, 62, 66), (112, 78, 50)
+
+
+def kit(skin, shirt, pants, hat=None, hair=None, long_hair=False, beard=None, pack=None, strap=None, pads=None,
+        sash=None, armband=None, bag=False, belted=True, rifle=False, mask=None, rags=False, **build):
+    """A person made of parts. hat: ('brim' | 'helmet' | 'cap' | 'hood' | 'mohawk' | 'bandana' |
+    'spikes', color). Everything else is a color, or True/False. build: the same numbers the
+    crew use (top, sw, ww, hem, coat and so on)."""
+    s = dict(top=9, skin=skin, shirt=shirt, pants=pants)
+    s.update(build)
+
+    def headgear(f, p):
+        x0, y0, x1, y1 = p['head']
+        facing = p['view'] == 'front'
+        if hair:
+            if facing:
+                f.box(x0, y0 - 1, x1, y0 + 1, hair, flat=True)
+                if long_hair:
+                    f.box(x0 - 1, y0 + 1, x0, y1 + 4, hair, flat=True)
+                    f.box(x1, y0 + 1, x1 + 1, y1 + 4, darker(hair), flat=True)
+            else:
+                hair_side(f, p, hair, back=3, crown=2, down=5 if long_hair else 0)
+        if beard:
+            if facing:
+                f.shape([(x0, y0 + 5), (x1, y0 + 5), (x1, y1 + 1), (x1 - 2, y1 + 3), (x0 + 2, y1 + 3), (x0, y1 + 1)], beard, split=x1 - 1)
+            else:
+                f.shape([(x0 + 4, y0 + 5), (x1, y0 + 5), (x1 + 1, y1 + 1), (x1 - 1, y1 + 3), (x0 + 4, y1 + 2)], beard, flat=True)
+        if mask:
+            f.box(x0 + (1 if facing else 3), y0 + 5, x1, y1, mask, split=x1 - 1)
+        if not hat:
+            return
+        kind, color = hat
+        if kind == 'brim':
+            f.box(x0 - 4, y0 + 1, x1 + (4 if facing else 5), y0 + 2, darker(color), flat=True)
+            f.box(x0, y0 - 3, x1, y0, color, split=x1 - 1)
+        elif kind == 'helmet':
+            f.box(x0 - 2, y0 + 1, x1 + 2, y0 + 2, darker(color), flat=True)
+            f.box(x0, y0 - 2, x1, y0, color, split=x1 - 1)
+            f.clear(x0, y0 - 2)
+            f.clear(x1, y0 - 2)
+        elif kind == 'cap':
+            f.box(x0 - 1, y0 - 1, x1 + 1, y0 + 1, color, split=x1 - 1)
+            f.box(x1, y0 + 1, x1 + 3, y0 + 1, darker(color), flat=True)
+        elif kind == 'bandana':
+            f.box(x0, y0, x1, y0 + 2, color, split=x1 - 1)
+            if not facing:
+                f.box(x0 - 3, y0 + 2, x0, y0 + 3, darker(color), flat=True)
+        elif kind == 'mohawk':
+            if facing:
+                f.box(x0 + 3, y0 - 5, x1 - 3, y0, color, flat=True)
+            else:
+                f.shape([(x0, y0 + 3), (x0 + 1, y0 - 3), (x0 + 3, y0 - 5), (x1 - 2, y0 - 4), (x1 - 1, y0), (x0 + 2, y0)], color, flat=True)
+        elif kind == 'spikes':
+            f.box(x0 - 1, y0 - 1, x1 + 1, y0 + 2, color, split=x1 - 1)
+            for x in range(x0, x1 + 1, 3):
+                f.box(x, y0 - 4, x, y0 - 2, tones(color)[0], flat=True)
+        elif kind == 'hood':
+            if facing:
+                f.shape([(x0 - 3, y1 + 3), (x0 - 1, y0 - 2), (x1 + 1, y0 - 2), (x1 + 3, y1 + 3)], color, split=x1)
+                f.box(x0 + 1, y0 + 2, x1 - 1, y1 - 1, skin, split=x1 - 1)
+            else:
+                f.shape([(x0 - 2, y1 + 3), (x0 - 1, y0 - 2), (x1 - 1, y0 - 2), (x1 + 1, y0 + 1), (x1 - 2, y0 + 1), (x1 - 3, y1 + 2)], color, split=x1 - 2)
+
+    def behind_front(f, p):
+        if rifle:
+            f.limb((6, p['sh'] - 4), (24, p['waist'] + 6), 2, GUN, flat=True)
+            f.box(5, p['sh'] - 6, 8, p['sh'] - 3, STOCK, flat=True)
+        if pack:
+            f.box(4, p['sh'] + 2, 8, p['sh'] + 16, pack)
+            f.box(22, p['sh'] + 2, 26, p['sh'] + 16, pack, split=25)
+
+    def over_front(f, p):
+        cx, sh, waist = p['cx'], p['sh'], p['waist']
+        sw = p['sw']
+        if belted:
+            belt(f, p)
+        if sash:
+            f.shape([(cx - sw // 2, sh), (cx - 1, sh), (cx + 5, waist + 4), (cx + 1, waist + 4)], sash, split=cx + 3)
+        if strap:
+            f.limb((cx - 4, sh + 1), (cx + 5, waist - 1), 2, strap, flat=True)
+        if pads:
+            f.box(cx - sw // 2 - 2, sh - 1, cx - sw // 2 + 2, sh + 2, pads, split=99)
+            f.box(cx + sw - sw // 2 - 2, sh - 1, cx + sw - sw // 2 + 2, sh + 2, pads, split=cx + sw - sw // 2)
+        if armband:
+            f.box(cx - sw // 2 - 2, sh + 4, cx - sw // 2, sh + 6, armband, flat=True)
+        if bag:
+            f.limb((cx - 4, sh + 1), (cx + 6, waist + 1), 1.4, (96, 70, 50), flat=True)
+            f.box(cx + 4, waist, cx + 10, waist + 6, (150, 112, 72), split=cx + 8)
+        if rags:
+            for x in range(cx - 5, cx + 6, 3):
+                f.box(x, waist + 1, x + 1, waist + 3 + (x % 2) * 2, darker(shirt, 0.9), flat=True)
+        headgear(f, p)
+
+    def behind_side(f, p):
+        if pack:
+            pack_side(f, p, pack, height=14, depth=5)
+        if rifle and p['pose'] != 'aim':
+            f.limb((p['tx0'] - 3, p['sh'] - 5), (p['tx0'] + 1, p['waist'] + 7), 2, GUN, flat=True)
+            f.box(p['tx0'] - 4, p['sh'] - 7, p['tx0'] - 2, p['sh'] - 4, STOCK, flat=True)
+
+    def over_side(f, p):
+        tx0, tx1, sh, waist = p['tx0'], p['tx1'], p['sh'], p['waist']
+        if belted:
+            belt(f, p)
+        if sash:
+            f.shape([(tx0, sh), (tx1, sh), (tx1 + 1, waist + 4), (tx1 - 3, waist + 4)], sash, split=tx1)
+        if strap:
+            f.limb((tx0 + 1, sh + 1), (tx1, waist - 1), 2, strap, flat=True)
+        if pads:
+            f.box(p['cx'] - 3, sh - 1, p['cx'] + 2, sh + 2, pads, split=p['cx'] + 1)
+        if armband:
+            f.box(p['cx'] - 1, sh + 5, p['cx'] + 1, sh + 7, armband, flat=True)
+        if bag:
+            f.box(p['cx'] - 2, waist - 1, p['cx'] + 4, waist + 5, (150, 112, 72), split=p['cx'] + 3)
+        if rags:
+            for x in range(tx0, tx1 + 1, 3):
+                f.box(x, waist + 1, x + 1, waist + 3 + (x % 2) * 2, darker(shirt, 0.9), flat=True)
+        headgear(f, p)
+
+    s.update(behind_front=behind_front, over_front=over_front, behind_side=behind_side, over_side=over_side)
+    return s
+
+
+KHAKI, DENIM, LEATHER, RED = (148, 132, 96), (72, 88, 118), (120, 84, 56), (160, 46, 40)
+
+# In the order of extras_hd.png. None: not a person in this style (the power armor and the
+# dog keep the pictures make_caravan_art.py draws).
+EXTRAS = [
+    # a soldier: khaki, a steel helmet, a pack and a rifle
+    kit((206, 154, 110), KHAKI, (120, 106, 80), hat=('helmet', (118, 116, 92)), pack=(118, 110, 80), rifle=True, sw=14, ww=11, hem=41, hemw=12, tw=9),
+    # military police: a cap and an armband
+    kit((160, 108, 76), KHAKI, (118, 104, 78), hat=('cap', (132, 114, 80)), armband=(214, 204, 180), sw=13, ww=10, hem=41, hemw=11),
+    # a biker: black leather, long black hair, a bandolier
+    kit((196, 140, 100), (58, 52, 54), DENIM, hair=(30, 26, 26), long_hair=True, strap=(150, 112, 62), pads=(40, 36, 38), sw=14, ww=10),
+    # a legion soldier: red cloth over leather, a red bandana
+    kit((214, 164, 120), LEATHER, (96, 70, 50), hat=('bandana', RED), sash=RED, pads=(96, 98, 104), sw=14, ww=11, hem=44, hemw=13, coat=RED),
+    # a legion scout: a pale hood, dark leather, the same red
+    kit((214, 164, 120), (62, 50, 44), (70, 56, 46), hat=('hood', (176, 160, 132)), sash=RED, sw=13, ww=10, hem=48, hemw=13, coat=(62, 50, 44)),
+    None,
+    # a doctor: a white coat and a bag
+    kit((214, 164, 120), (226, 218, 200), (84, 80, 84), hair=(150, 110, 70), bag=True, belted=False, sw=11, ww=9, lw=3, hem=52, hemw=13, tw=7),
+    # an old prospector: a yellow hard hat, a white beard, a big pack
+    kit((206, 150, 106), (132, 96, 66), (96, 84, 70), hat=('helmet', (196, 164, 70)), beard=(200, 194, 180), pack=(118, 100, 72), sw=13, ww=11),
+    # a caravan hand: the company's red duster and a wide hat
+    kit((160, 108, 76), (158, 56, 46), (92, 80, 70), hat=('brim', (96, 70, 50)), sw=13, ww=10, hem=50, hemw=14, coat=(158, 56, 46)),
+    # a wanderer: a long grey duster, a rifle slung
+    kit((226, 176, 136), (112, 100, 84), (80, 72, 64), hair=(70, 54, 42), pack=(104, 96, 74), rifle=True, sw=13, ww=10, hem=50, hemw=14, coat=(112, 100, 84)),
+    None,
+]
+
+# In the order of enemies_hd.png. None: the super mutant keeps its own picture.
+ENEMIES = [
+    # a raider: leather, a red mohawk, shoulder pads
+    kit((222, 172, 130), LEATHER, (80, 62, 52), hat=('mohawk', (196, 56, 44)), pads=(96, 98, 104), strap=(70, 52, 40), sw=14, ww=10),
+    # a viper: a green hood and wraps
+    kit((160, 108, 76), (112, 136, 72), (90, 76, 60), hat=('hood', (96, 124, 68)), mask=(84, 104, 60), sw=12, ww=10, hem=43, hemw=13),
+    # a jackal: dusty rags and a red bandana
+    kit((214, 164, 120), (176, 152, 112), (118, 96, 72), hat=('bandana', (176, 56, 44)), strap=(96, 70, 50), rags=True, sw=12, ww=9, lw=3),
+    # a fiend: dark scrap armor and a spiked helmet
+    kit((206, 156, 116), (76, 60, 52), (64, 52, 46), hat=('spikes', (96, 92, 96)), pads=(110, 106, 110), sw=15, ww=11),
+    # a convict: prison denim and a yellow cap
+    kit((170, 116, 80), (76, 100, 140), (64, 84, 120), hat=('cap', (214, 180, 70)), sw=13, ww=10),
+    None,
+    # a feral ghoul: peeling skin and rags, no weapon
+    kit((172, 150, 104), (88, 80, 70), (72, 66, 58), rags=True, belted=False, sw=12, ww=9, lw=3, top=12, turn=2, unarmed=True),
+    # a biker
+    kit((196, 140, 100), (58, 52, 54), DENIM, hair=(30, 26, 26), long_hair=True, strap=(150, 112, 62), pads=(40, 36, 38), sw=14, ww=10),
+    # a legion soldier
+    kit((214, 164, 120), LEATHER, (96, 70, 50), hat=('bandana', RED), sash=RED, pads=(96, 98, 104), sw=14, ww=11, hem=44, hemw=13, coat=RED),
+]
+
+CELL_W = 48                          # those sheets have wider frames; a person stands 8 in
+
+
+def person_frame(spec, pose, phase=0.0):
+    f = Fig()
+    if pose == 'stand':
+        front(f, spec)
+    elif pose == 'down':
+        side(f, spec, 'sit')
+        lying = f.im.rotate(90, expand=True)                             # crumpled on their back, knees up
+        cell = Image.new('RGBA', (CELL_W, H), (0, 0, 0, 0))
+        box = lying.getbbox()
+        cell.paste(lying.crop(box), (0, FLOOR + 1 - (box[3] - box[1])))
+        return cell
+    else:
+        side(f, spec, pose if pose != 'fire' else 'aim', phase)
+        if pose == 'fire' and not spec.get('unarmed'):
+            for x, y, color in ((31, 0, (255, 236, 160)), (31, -1, (255, 196, 90)), (31, 1, (255, 196, 90)), (30, 0, (255, 250, 220))):
+                top = spec['top'] + spec.get('hh', 9) + spec.get('neck', 1) + 2
+                f.dot(x, top + y, color)
+    cell = Image.new('RGBA', (CELL_W, H), (0, 0, 0, 0))
+    cell.paste(f.im, (8, 0))
+    return cell
+
+
+def redraw(name, people, poses):
+    """Replaces each person's frames in a sheet make_caravan_art.py drew, leaving the rest."""
+    path = os.path.join(IMG_OUT, name + '.png')
+    sheet = Image.open(path).convert('RGBA')
+    for who, spec in enumerate(people):
+        if spec is None:
+            continue
+        for index, (pose, phase) in enumerate(poses):
+            y = (who * len(poses) + index) * H
+            sheet.paste(person_frame(spec, pose, phase), (0, y))
+    sheet.save(path)
+
+
 def make_rims(sheet):
     """The edge pixels that catch a low light from the left, and from the right."""
     px = sheet.load()
@@ -613,7 +832,10 @@ def main():
             sheet.paste(frame(spec, index), (0, (who * FRAMES + index) * H))
     sheet.save(os.path.join(IMG_OUT, 'crew_hd.png'))
     make_rims(sheet)
-    print('Crew art written to web/assets/img/')
+    redraw('extras_hd', EXTRAS, (('walk', 0.25), ('walk', 0.75), ('stand', 0), ('aim', 0)))
+    redraw('extras_sit_hd', EXTRAS, (('sit', 0),))
+    redraw('enemies_hd', ENEMIES, (('walk', 0.25), ('walk', 0.75), ('aim', 0), ('fire', 0), ('down', 0)))
+    print('Crew and people written to web/assets/img/')
 
 
 if __name__ == '__main__':
