@@ -306,6 +306,9 @@ def marlow():
     def over_side(f, p):
         f.box(p['tx1'], p['sh'] + 1, p['tx1'], p['waist'] - 2, vest, flat=True)
         f.box(p['tx1'] - 1, p['sh'], p['tx1'], p['sh'] + 1, (170, 66, 54), flat=True)
+        if p['pose'] != 'sit':
+            f.box(p['cx'] - 1, p['waist'] + 3, p['cx'] + 1, p['waist'] + 9, (70, 50, 40), split=p['cx'] + 1)   # the holster on his hip
+            f.dot(p['cx'], p['waist'] + 3, (170, 170, 176))
         hair_side(f, p, (96, 70, 50), back=2, crown=1)
         hat_on(f, p)
 
@@ -321,7 +324,7 @@ def juno():
         pass
 
     def behind_front(f, p):
-        f.limb((6, p['sh'] - 4), (24, p['waist'] + 6), 2, (70, 66, 68), flat=True)       # rifle slung across her back
+        f.limb((6, p['sh'] - 4), (21, p['waist'] + 1), 2, (70, 66, 68), flat=True)       # rifle slung across her back
         f.box(5, p['sh'] - 6, 8, p['sh'] - 3, (112, 76, 48), flat=True)
 
     def over_front(f, p):
@@ -356,6 +359,7 @@ def juno():
         f.box(p['tx0'], p['sh'] - 1, p['tx1'] + 1, p['sh'] + 2, scarf, split=p['cx'] + 2)
         f.shape([(p['tx0'], p['sh']), (p['tx0'] - 4, p['sh'] + 3 + sway), (p['tx0'] - 5, p['sh'] + 8 + sway), (p['tx0'] - 2, p['sh'] + 6)], scarf, flat=True)
         belt(f, p, (70, 52, 40))
+        f.box(p['cx'] - 1, p['waist'] + 1, p['cx'] + 1, p['waist'] + 4, (124, 96, 66), flat=True)      # a belt pouch
 
     s.update(behind_front=behind_front, over_front=over_front, behind_side=behind_side, over_side=over_side)
     return s
@@ -374,8 +378,6 @@ def tom():
         f.box(cx + 4, sh, cx + 5, waist - 1, darker(brace), flat=True)
         f.box(cx - 2, sh, cx + 2, sh + 1, (214, 204, 184), flat=True)                           # an undershirt at the neck
         f.box(cx - 6, waist + 9, cx - 3, waist + 12, (104, 110, 130), flat=True)                # a patched knee
-        f.box(cx - 9, sh + 8, cx - 7, sh + 8, tones(s['shirt'])[0], flat=True)                   # sleeves rolled to the elbow
-        f.box(cx + 8, sh + 8, cx + 10, sh + 8, tones(s['shirt'])[2], flat=True)
         f.shape([(x0, y0 + 4), (x1, y0 + 4), (x1, y1 + 2), (x1 - 2, y1 + 6), (x0 + 2, y1 + 6), (x0, y1 + 2)], beard, split=x1 - 1)   # a beard to the chest
 
     def over_side(f, p):
@@ -465,6 +467,8 @@ def rook():
     def over_side(f, p):
         belt(f, p)
         f.box(p['cx'], p['sh'] + 1, p['cx'] + 1, p['waist'] - 2, darker(s['shirt'], 0.7), flat=True)
+        f.box(p['cx'] - 2, p['waist'] + 1, p['cx'] + 1, p['waist'] + 6, (96, 110, 84), split=p['cx'])       # canteen
+        f.box(p['cx'] + 2, p['sh'] + 4, p['cx'] + 3, p['sh'] + 5, (214, 190, 110), flat=True)              # shoulder patch
         hair_side(f, p, (60, 44, 36), back=2, crown=1)
         helmet(f, p)
 
@@ -595,6 +599,7 @@ def kasi():
     def over_side(f, p):
         f.shape([(p['cx'] + 1, p['sh'] + 5), (p['tx1'] + 1, p['sh'] + 5), (p['tx1'] + 2, p['waist'] + 8), (p['cx'], p['waist'] + 8)], apron, split=p['tx1'] + 1)
         f.box(p['tx0'], p['waist'] - 1, p['tx1'], p['waist'] - 1, darker(apron, 0.7), flat=True)
+        f.box(p['tx0'] + 1, p['sh'] - 1, p['tx1'] + 1, p['sh'] + 1, (196, 150, 70), split=p['tx1'])           # her neckerchief
         cap_on(f, p)
 
     s.update(behind_front=behind_front, over_front=over_front, behind_side=behind_side, over_side=over_side)

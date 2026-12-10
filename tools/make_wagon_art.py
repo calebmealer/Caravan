@@ -271,13 +271,20 @@ def draw_ox(pose, step=0, hide=0):
     stride = (0, 3, 0, -3)[step] if walking else 0
     dip = 1 if walking and step in (1, 3) else REST_DROP if pose == 'rest' else 0
     shift = -2 if pose == 'graze' else 0                               # grazing, it leans back on its heels
-    back, belly = 22 + dip, 42 + dip
+    back, belly = 22 + dip, (42 if pose != 'rest' else 47) + dip
     x0, x1 = 16 + shift, 54 + shift
 
     def leg(x, swing, color, front_leg):
         if pose == 'rest':
-            p.box(x - 1, belly - 2, x + 6, belly + 2 + (GROUND - belly - 2), color, flat=True) if False else None
-            p.box(x + (4 if front_leg else -3), GROUND - 4, x + (10 if front_leg else 3), GROUND, color, flat=color == far)   # folded under
+            if color == far:
+                return
+            # folded under: the knee out in front, the hoof tucked back beside it
+            if front_leg:
+                p.box(x + 2, GROUND - 5, x + 14, GROUND - 1, coat, split=x + 11)
+                p.box(x + 2, GROUND - 1, x + 6, GROUND, HOOF, flat=True)
+            else:
+                p.shape([(x - 2, GROUND - 9), (x + 10, GROUND - 7), (x + 12, GROUND - 1), (x - 2, GROUND - 1)], coat, split=x + 8)
+                p.box(x + 8, GROUND - 1, x + 12, GROUND, HOOF, flat=True)
             return
         knee = (x + 2 + swing * 0.4, belly + 8)
         foot = (x + 2 + swing, GROUND - 3)
@@ -316,13 +323,14 @@ def draw_ox(pose, step=0, hide=0):
         neck_to, head = (x1 + 9, back + 2), (x1 + 6, back - 5 + (1 if walking and step in (0, 2) else 0))
     p.limb((x1 - 2, back + 6), neck_to, 11, coat, split=neck_to[0] - 2)
     hx, hy = head
-    p.box(hx, hy, hx + 13, hy + 11, coat, split=hx + 10)
-    p.box(hx + 11, hy + 5, hx + 15, hy + 11, (214, 170, 150), split=hx + 14)      # muzzle
-    p.dot(hx + 15, hy + 7, (70, 50, 48))
-    p.dot(hx + 9, hy + 4, (40, 30, 30))                                           # eye
-    p.box(hx - 2, hy + 2, hx + 1, hy + 4, darker(coat, 0.8), flat=True)           # ear
-    p.shape([(hx + 2, hy), (hx + 4, hy - 6), (hx + 7, hy - 7), (hx + 5, hy - 3), (hx + 5, hy)], HORN, flat=True)
-    p.box(hx + 2, hy, hx + 8, hy + 2, darker(coat, 0.8), flat=True)               # a shaggy forelock
+    hy -= 2
+    p.box(hx - 1, hy, hx + 13, hy + 14, coat, split=hx + 10)
+    p.box(hx + 10, hy + 7, hx + 17, hy + 14, (214, 170, 150), split=hx + 15)      # muzzle
+    p.box(hx + 15, hy + 9, hx + 16, hy + 10, (70, 50, 48), flat=True)
+    p.box(hx + 8, hy + 5, hx + 9, hy + 6, (40, 30, 30), flat=True)                # eye
+    p.box(hx - 4, hy + 3, hx, hy + 6, darker(coat, 0.8), flat=True)               # ear
+    p.shape([(hx + 1, hy), (hx + 3, hy - 7), (hx + 8, hy - 9), (hx + 6, hy - 4), (hx + 5, hy)], HORN, flat=True)
+    p.box(hx + 1, hy, hx + 9, hy + 3, darker(coat, 0.8), flat=True)               # a shaggy forelock
     return p.im
 
 
