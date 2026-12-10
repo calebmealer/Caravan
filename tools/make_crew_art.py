@@ -105,7 +105,9 @@ def front(f, s):
 
     for side in (-1, 1):
         x0 = cx + (gap // 2 if side > 0 else -gap // 2 - lw)
-        f.box(x0, waist, x0 + lw - 1, FLOOR - 3, s['pants'], split=cx + 1 if side > 0 else 99)
+        inner = 1 if lw > 3 else 0                              # they narrow a little toward the ankle
+        f.shape([(x0, waist), (x0 + lw - 1, waist), (x0 + lw - 1 - (inner if side < 0 else 0), FLOOR - 3), (x0 + (inner if side > 0 else 0), FLOOR - 3)],
+                s['pants'], split=cx + 1 if side > 0 else 99)
         boot = s.get('boots', BOOTS)
         f.box(x0, FLOOR - 4, x0 + lw - 1, FLOOR - 3, darker(boot, 1.25), split=cx + 1 if side > 0 else 99)   # the boot's cuff
         f.box(x0 - (1 if side < 0 else 0), FLOOR - 2, x0 + lw - 1 + (1 if side > 0 else 0), FLOOR, boot, flat=True)
@@ -242,6 +244,16 @@ def hair_side(f, p, color, back=3, crown=2, down=0):
     f.clear(x0, y0)
 
 
+def shine(f, x0, y, x1, color):
+    """A streak of light across the top of someone's hair."""
+    f.box(x0, y, x1, y, tones(color)[0], flat=True)
+
+
+def pocket(f, x, y, color, w=2, h=2):
+    f.box(x, y, x + w, y + h, darker(color, 0.84), flat=True)
+    f.box(x, y, x + w, y, darker(color, 0.7), flat=True)
+
+
 def belt(f, p, color=(64, 48, 40), buckle=(200, 172, 96)):
     if p['view'] == 'front':
         f.box(p['cx'] - p['ww'] // 2, p['waist'] - 1, p['cx'] + p['ww'] - p['ww'] // 2, p['waist'], color, flat=True)
@@ -281,6 +293,11 @@ def marlow():
             f.dot(cx + 3 + spread, y, trim)
         belt(f, p)
         f.box(cx - 2, sh - 1, cx + 3, sh + 1, (170, 66, 54), split=cx + 2)       # neckerchief
+        f.limb((cx - 6, waist + 2), (cx + 6, waist + 5), 2, (78, 56, 42), flat=True)         # a gun belt, slung low
+        f.box(cx + 5, waist + 4, cx + 7, waist + 10, (70, 50, 40), split=cx + 7)              # and the holster
+        f.dot(cx + 6, waist + 4, (170, 170, 176))
+        for y in (sh + 5, sh + 9):
+            f.dot(cx + 1, y, (210, 180, 110))                                                 # vest buttons
         hat_on(f, p)
 
     def behind_side(f, p):
@@ -312,6 +329,12 @@ def juno():
         x0, y0, x1, y1 = p['head']
         belt(f, p, (70, 52, 40))
         f.box(x0, y0 - 1, x1, y0 + 1, hair, flat=True)
+        shine(f, x0 + 1, y0 - 1, x0 + 3, hair)
+        f.box(cx, sh + 3, cx + 1, p['waist'] - 2, (196, 176, 136), flat=True)                # the jacket open on a tan shirt
+        f.box(cx - 5, p['waist'] + 1, cx - 3, p['waist'] + 4, (124, 96, 66), split=99)        # belt pouches
+        f.box(cx + 3, p['waist'] + 1, cx + 5, p['waist'] + 4, (104, 80, 56), flat=True)
+        for x in (cx - 4, cx + 1):
+            f.box(x, p['waist'] + 9, x + 2, p['waist'] + 11, darker(s['pants'], 0.82), flat=True)   # patched knees
         f.box(x0, y0 + 1, x0, y1, hair, flat=True)
         f.shape([(x0, y1), (x0 - 2, y1 + 2), (x0 - 2, y1 + 9), (x0, y1 + 9), (x0 + 1, y1 + 3)], hair, flat=True)   # a tail over one shoulder
         f.box(x0 + 1, y0 + 2, x1, y0 + 2, (150, 170, 176), flat=True)                     # goggles pushed up
@@ -349,6 +372,10 @@ def tom():
         belt(f, p)
         f.box(cx - 5, sh, cx - 4, waist - 1, brace, flat=True)
         f.box(cx + 4, sh, cx + 5, waist - 1, darker(brace), flat=True)
+        f.box(cx - 2, sh, cx + 2, sh + 1, (214, 204, 184), flat=True)                           # an undershirt at the neck
+        f.box(cx - 6, waist + 9, cx - 3, waist + 12, (104, 110, 130), flat=True)                # a patched knee
+        f.box(cx - 9, sh + 8, cx - 7, sh + 8, tones(s['shirt'])[0], flat=True)                   # sleeves rolled to the elbow
+        f.box(cx + 8, sh + 8, cx + 10, sh + 8, tones(s['shirt'])[2], flat=True)
         f.shape([(x0, y0 + 4), (x1, y0 + 4), (x1, y1 + 2), (x1 - 2, y1 + 6), (x0 + 2, y1 + 6), (x0, y1 + 2)], beard, split=x1 - 1)   # a beard to the chest
 
     def over_side(f, p):
@@ -371,6 +398,13 @@ def ines():
         x0, y0, x1, y1 = p['head']
         f.box(cx + 1, sh + 3, cx + 1, 52, (176, 168, 156), flat=True)                    # the coat's closed front
         f.box(cx - 2, sh, cx + 3, sh + 1, (120, 150, 150), split=cx + 2)                 # scrubs at the collar
+        f.shape([(cx - 3, sh), (cx, sh + 5), (cx - 1, sh + 6), (cx - 4, sh + 2)], (190, 182, 168), flat=True)   # lapels
+        f.shape([(cx + 4, sh), (cx + 1, sh + 5), (cx + 2, sh + 6), (cx + 5, sh + 2)], (168, 160, 150), flat=True)
+        f.box(cx, sh + 2, cx + 1, sh + 4, (120, 150, 150), flat=True)
+        pocket(f, cx - 4, waist + 5, coat, w=2, h=3)
+        f.box(cx - 3, sh + 1, cx - 3, sh + 6, (70, 72, 80), flat=True)                           # a stethoscope round her neck
+        f.dot(cx - 3, sh + 7, (170, 172, 180))
+        shine(f, x0 + 1, y0 - 1, x0 + 3, hair)
         f.box(x0, y0 - 1, x1, y0 + 1, hair, flat=True)
         f.box(x0 + 2, y0 - 5, x1 - 2, y0 - 1, hair, split=x1 - 2)                        # hair up in a knot
         f.limb((cx - 4, sh + 1), (cx + 6, waist + 1), 1.4, (96, 70, 50), flat=True)      # satchel strap, the bag on her hip
@@ -416,6 +450,11 @@ def rook():
         belt(f, p)
         f.box(cx - 4, sh + 1, cx - 3, waist - 2, darker(s['shirt'], 0.75), flat=True)     # webbing straps
         f.box(cx + 4, sh + 1, cx + 5, waist - 2, darker(s['shirt'], 0.65), flat=True)
+        pocket(f, cx - 2, sh + 4, s['shirt'])
+        pocket(f, cx + 1, sh + 4, darker(s['shirt'], 0.8))
+        f.box(cx - 8, sh + 3, cx - 7, sh + 4, (214, 190, 110), flat=True)                       # a patch on the shoulder
+        f.box(cx + 5, waist + 1, cx + 8, waist + 6, (96, 110, 84), split=cx + 7)                 # canteen
+        f.box(cx + 6, waist, cx + 7, waist, (170, 170, 176), flat=True)
         puttees(f, p)
         helmet(f, p)
 
@@ -457,6 +496,11 @@ def fenn():
         f.box(25, p['sh'] + 6, 26, FLOOR, (108, 82, 56), flat=True)                        # leaning on a stick
         f.box(24, p['sh'] + 8, 27, p['sh'] + 10, s['skin'], flat=True)
         f.box(4, p['waist'], 9, p['waist'] + 6, iron, split=8)                             # a gold pan hung at his side
+        for x in range(8, 24):
+            if (x // 2) % 2 == 0:
+                f.dot(x, 42, (156, 92, 70))                                               # a woven band near the hem
+            f.dot(x, 40, darker(cloak, 0.8))
+        f.box(12, p['sh'] + 10, 14, p['sh'] + 12, darker(cloak, 0.82), flat=True)                # a stitched patch
 
     def behind_side(f, p):
         pack_side(f, p, (116, 100, 72), height=15, depth=6)
@@ -494,6 +538,9 @@ def dutch():
         belt(f, p)
         f.box(cx - 6, sh - 1, cx - 4, sh + 1, (82, 78, 98), flat=True)                     # collar turned up
         f.box(cx + 4, sh - 1, cx + 6, sh + 1, (46, 44, 60), flat=True)
+        f.box(cx, sh + 2, cx + 1, waist - 2, (150, 146, 150), flat=True)                        # the jacket open on a grey shirt
+        for x in (cx - 4, cx + 1):
+            f.box(x, FLOOR - 6, x + 2, FLOOR - 5, (150, 170, 204), flat=True)                    # jeans rolled at the ankle
         f.limb((cx - 4, sh + 1), (cx + 5, waist - 1), 2, strap, flat=True)                 # a bandolier of charges
         for i in range(4):
             f.box(cx - 3 + i * 2, sh + 2 + i * 3, cx - 3 + i * 2, sh + 3 + i * 3, red, flat=True)
@@ -533,6 +580,11 @@ def kasi():
         cx, sh, waist = p['cx'], p['sh'], p['waist']
         f.shape([(cx - 3, sh + 5), (cx + 4, sh + 5), (cx + 6, waist + 9), (cx - 5, waist + 9)], apron, split=cx + 2)   # a cook's apron
         f.box(cx - 5, waist - 1, cx + 5, waist - 1, darker(apron, 0.7), flat=True)
+        f.box(cx - 2, sh - 1, cx + 3, sh + 1, (196, 150, 70), split=cx + 2)                    # a yellow neckerchief
+        pocket(f, cx - 1, waist + 2, apron, w=3, h=3)
+        for y in range(sh + 3, sh + 14, 3):
+            f.box(cx - 8, y, cx - 6, y, tones(s['shirt'])[0], flat=True)                         # striped sleeves
+            f.box(cx + 6, y, cx + 8, y, tones(s['shirt'])[2], flat=True)
         cap_on(f, p)
 
     def behind_side(f, p):
@@ -565,6 +617,10 @@ def colm():
         f.box(x0, y0 + 3, x0, y0 + 7, hair, flat=True)                                     # thin hair round a bald crown
         f.box(x1, y0 + 3, x1, y0 + 7, hair, flat=True)
         f.box(cx - 3, sh - 1, cx + 3, sh, paper, flat=True)                                # a clean collar
+        for y in range(sh + 3, sh + 8, 2):
+            f.dot(cx - 1, y, (226, 196, 110))                                                  # brass buttons
+        for y in range(waist + 3, 50, 4):
+            f.dot(cx - 1, y, (226, 196, 110))
         f.box(cx - 3, sh + 8, cx + 5, sh + 15, book, split=cx + 3)                         # a ledger hugged to his chest
         f.box(cx - 2, sh + 9, cx + 4, sh + 9, paper, flat=True)
         f.box(cx - 5, sh + 12, cx - 3, sh + 14, s['skin'], flat=True)
