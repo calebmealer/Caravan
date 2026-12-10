@@ -11,7 +11,7 @@ import * as save from './save.js';
 import * as ui from './ui.js';
 import * as crew from './crew.js';
 import { Scene, SCALE } from './scene.js';
-import { drawFrame } from './assets.js';
+import { drawFrame, images } from './assets.js';
 import { drawPlace, drawRoute } from './pipview.js';
 import { drawCrewPortrait } from './portrait.js';
 import { dateText } from './calendar.js';
@@ -254,6 +254,7 @@ async function hire(state) {
                 `<div class="crew-card-about">${escapeHtml(person.description)}</div>` +
                 (person.perk ? `<div class="crew-card-status warn">${escapeHtml(person.perk)}</div>` : '') + '</div></div>' +
                 `<div class="special-grid">${special}</div>` +
+                '<canvas class="lineup" width="560" height="136"></canvas>' +
                 '<div class="treat">' +
                 `<button type="button" class="step" data-toggle ${!on && full ? 'disabled' : ''}>${on ? 'Let go' : 'Hire'}</button>` +
                 `<button type="button" class="continue hire-done" data-done ${full ? '' : 'disabled'}>${escapeHtml(crewData.hireDone)} ›</button>` +
@@ -261,6 +262,31 @@ async function hire(state) {
 
             element.querySelectorAll('canvas[data-face]').forEach((canvas) => {
                 drawFrame(canvas.getContext('2d'), 'portraits_hd', 56, 56, Number(canvas.dataset.face), 0, 0);
+            });
+
+            // Everyone looking for work, standing in a row: the ones you've hired in full
+            // color, the rest in shadow, and a mark under whoever you're looking at
+            const lineup = element.querySelector('.lineup');
+            const pen = lineup.getContext('2d');
+            pen.imageSmoothingEnabled = false;
+            roster.forEach((hand, index) => {
+                if (index === 0) return;
+                const x = (index - 1) * 70 + 3;
+                pen.globalAlpha = chosen.has(index) ? 1 : 0.3;
+                pen.drawImage(images.crew_hd, 0, (index * 11 + 8) * 64, 32, 64, x, 0, 64, 128);
+                pen.globalAlpha = 1;
+                if (index === looking) {
+                    pen.fillStyle = '#5dff8a';
+                    pen.fillRect(x + 12, 131, 40, 4);
+                }
+            });
+            lineup.addEventListener('click', (event) => {
+                const box = lineup.getBoundingClientRect();
+                const picked = Math.floor((event.clientX - box.left) / box.width * 8) + 1;
+                if (picked < 1 || picked >= roster.length || picked === looking) return;
+                looking = picked;
+                audio.play('blip');
+                draw();
             });
 
             element.querySelectorAll('[data-look]').forEach((button) => button.addEventListener('click', () => {

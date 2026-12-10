@@ -106,12 +106,17 @@ def front(f, s):
     for side in (-1, 1):
         x0 = cx + (gap // 2 if side > 0 else -gap // 2 - lw)
         f.box(x0, waist, x0 + lw - 1, FLOOR - 3, s['pants'], split=cx + 1 if side > 0 else 99)
-        f.box(x0 - (1 if side < 0 else 0), FLOOR - 2, x0 + lw - 1 + (1 if side > 0 else 0), FLOOR, s.get('boots', BOOTS), flat=True)
+        boot = s.get('boots', BOOTS)
+        f.box(x0, FLOOR - 4, x0 + lw - 1, FLOOR - 3, darker(boot, 1.25), split=cx + 1 if side > 0 else 99)   # the boot's cuff
+        f.box(x0 - (1 if side < 0 else 0), FLOOR - 2, x0 + lw - 1 + (1 if side > 0 else 0), FLOOR, boot, flat=True)
+        f.dot(x0 - (1 if side < 0 else 0), FLOOR - 2, darker(boot, 1.5))
     f.shape([(cx - sw // 2, sh), (cx + sw - sw // 2, sh), (cx + ww - ww // 2, waist), (cx - ww // 2, waist)], s['shirt'], split=cx + 2)
     if s.get('hem'):
         hemw = s.get('hemw', ww + 4)
         f.shape([(cx - ww // 2, waist - 1), (cx + ww - ww // 2, waist - 1), (cx + hemw - hemw // 2, s['hem']), (cx - hemw // 2, s['hem'])],
                 s.get('coat', s['shirt']), split=cx + 2)
+        f.box(cx - hemw // 2 + 1, s['hem'], cx + hemw - hemw // 2 - 1, s['hem'], tones(s.get('coat', s['shirt']))[2], flat=True)   # the hem, turned under
+    f.box(cx - hw // 2 + 2, sh, cx + hw // 2 - 1, sh, tones(s['shirt'])[2], flat=True)                     # the shadow under the chin
     if s.get('arms', True):
         reach = s.get('sleeve', waist - sh + 2)
         whole = waist - sh + 2
@@ -122,6 +127,8 @@ def front(f, s):
             if reach < whole:
                 f.box(x0, sh + reach + 1, x0 + 2, sh + whole, s['skin'], split=split)           # a bare forearm
             f.box(x0, sh + whole + 1, x0 + 2, sh + whole + 3, s['skin'], split=split)
+            if reach >= whole:
+                f.box(x0, sh + whole, x0 + 2, sh + whole, tones(s.get('sleeves', s['shirt']))[2], flat=True)     # a cuff
     f.box(cx - 1, sh - neck - 1, cx + 1, sh, tones(s['skin'])[2], flat=True)
     head(f, p, s)
     s.get('over_front', lambda f, p: None)(f, p)
@@ -131,6 +138,7 @@ def head(f, p, s):
     """A squarish head with its corners knocked off, and no face."""
     x0, y0, x1, y1 = p['head']
     f.box(x0, y0, x1, y1, s['skin'], split=x1 - 1)
+    f.box(x0 + 1, y1, x1 - 1, y1, tones(s['skin'])[2], flat=True)                 # under the jaw
     for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
         f.clear(x, y)
 
@@ -167,7 +175,9 @@ def side(f, s, pose, phase=0.0):
         f.limb((hip[0], hip[1] - 1), knee, lw, color)
         f.limb(knee, ankle, lw, color)
         ax, ay = round(ankle[0]), min(round(ankle[1]), FLOOR - 2)
+        f.box(ax - lw // 2, ay - 2, ax + lw // 2, ay - 1, darker(boots, 1.25), flat=True)
         f.box(ax - lw // 2, ay, ax + lw // 2 + 2, ay + 2, boots, flat=True)
+        f.dot(ax + lw // 2 + 2, ay, darker(boots, 1.5))
         return knee
 
     def draw_arm(angle, color, hand=True, to=None):
@@ -206,6 +216,7 @@ def side(f, s, pose, phase=0.0):
             back = cx - abs(swing) * drop * 0.55 - tw / 2 - 1
             fore = cx + abs(swing) * drop * 0.55 + tw / 2 + 1
             f.shape([(tx0, waist - 1), (tx1, waist - 1), (fore, s['hem'] + dy), (back, s['hem'] + dy)], coat, split=cx + 3)
+            f.box(back + 1, s['hem'] + dy, fore - 1, s['hem'] + dy, tones(coat)[2], flat=True)
     f.box(cx - 1, sh - neck - 1, cx + 1, sh, tones(s['skin'])[2], flat=True)
     head(f, p, s)
     s.get('over_side', lambda f, p: None)(f, p)
