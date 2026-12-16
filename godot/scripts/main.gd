@@ -12,10 +12,18 @@ var ui: CanvasLayer
 var screen: Control
 var chosen: Array[int] = []
 var looking := 1
+var state := {}                 # the journey so far
+var traveling := false
+var day_clock := 0.0
+var hud: Control
+var bought := {}                # what's been bought on this visit to a store, so it can be put back
+
+const MONTHS := ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
 func _ready() -> void:
-	for name in ["crew", "rules", "text", "trail"]:
+	for name in ["crew", "rules", "text", "trail", "store"]:
 		data[name] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % name))
 	trail = Node2D.new()
 	trail.set_script(load("res://scripts/trail.gd"))
@@ -53,7 +61,7 @@ func _box(color := PANEL, border := GREEN) -> StyleBoxFlat:
 	return box
 
 
-func _button(text: String, pressed: Callable, size := 22) -> Button:
+func _button(text: String, pressed: Callable, size := 22, margin := 12) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.add_theme_font_size_override("font_size", size)
@@ -65,6 +73,11 @@ func _button(text: String, pressed: Callable, size := 22) -> Button:
 	button.add_theme_stylebox_override("pressed", _box(Color(0.2, 0.6, 0.32, 0.8), GREEN))
 	button.add_theme_stylebox_override("disabled", _box(Color(0, 0, 0, 0.2), DIM.darkened(0.5)))
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for look in ["normal", "hover", "pressed", "disabled"]:
+		var box: StyleBoxFlat = button.get_theme_stylebox(look)
+		box.set_content_margin_all(margin)
+		box.content_margin_left = margin + 8
+		box.content_margin_right = margin + 8
 	button.pressed.connect(pressed)
 	return button
 
@@ -230,4 +243,166 @@ func set_out() -> void:
 	for index in chosen.slice(1):           # the first hand hired drives the wagon
 		walkers.append(index)
 	trail.set_walkers(walkers)
+	state = {day = 1, miles = 0, next = 1, caps = int(data.rules.startingCaps), food = 0, water = 0, ammo = 0, stimpaks = 0, radaway = 0,
+		brahmin = 0, parts = 0, pace = int(data.rules.defaultPace), rations = int(data.rules.defaultRations), people = 5}
+	show_town(0)
+
+
+# ---- Towns and their stores -----------------------------------------------------------
+
+func date_text() -> String:
+	var month := int(data.rules.startMonth) - 1
+	var day := int(data.rules.startDay) + int(state.day) - 1
+	var year := int(data.rules.startYear)
+	while day > MONTH_DAYS[month]:
+		day -= MONTH_DAYS[month]
+		month += 1
+		if month > 11:
+			month = 0
+			year += 1
+	return "%s %d, %d" % [MONTHS[month], day, year]
+
+
+func show_town(index: int) -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	var place: Dictionary = data.trail.landmarks[index]
+	var column := _panel(place.name, "%d caps" % state.caps)
+	var last: bool = index == data.trail.landmarks.size() - 1
+	if last:
+		var words := _label("You made it to the end of the road in %d days. The rest of the journey's end is still to be built." % (int(state.day) - 1), 20)
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(words)
+		return
+	bought = {}
+	column.add_child(_button("Buy supplies", func(): show_store(index)))
+	var leaving := _button("Hit the trail" if index == 0 else "Leave town", func():
+		if int(state.brahmin) < 1:
+			show_town(index)
+			return
+		set_off())
+	column.add_child(leaving)
+	if int(state.brahmin) < 1:
+		column.add_child(_label(str(data.text.get("townNeedBrahmin", "You need at least one brahmin to pull the wagon.")), 18, DIM.lightened(0.3)))
+
+
+func show_store(index: int) -> void:
+	var place: Dictionary = data.trail.landmarks[index]
+	var percent := float(place.get("supplies", 100))
+	var column := _panel("Supplies", "%d caps" % state.caps)
+	var rows := GridContainer.new()
+	rows.columns = 5
+	rows.add_theme_constant_override("h_separation", 18)
+	rows.add_theme_constant_override("v_separation", 3)
+	column.add_child(rows)
+	for item in data.store.items:
+		var price := int(round(float(item.price) * percent / 100.0))
+		var stock: String = item.stock
+		rows.add_child(_label(item.name, 20))
+		rows.add_child(_label("%d %s" % [state[stock], item.unit], 20))
+		rows.add_child(_label("%dc" % price, 20, DIM.lightened(0.3)))
+		var less := _button("-", func():
+			state[stock] -= int(item.bundle)
+			state.caps += price
+			bought[stock] = int(bought.get(stock, 0)) - 1
+			show_store(index), 18, 2)
+		less.disabled = int(bought.get(stock, 0)) < 1                 # only what was bought this visit goes back
+		rows.add_child(less)
+		var more := _button("+", func():
+			state[stock] += int(item.bundle)
+			state.caps -= price
+			bought[stock] = int(bought.get(stock, 0)) + 1
+			show_store(index), 18, 2)
+		more.disabled = int(state.caps) < price
+		rows.add_child(more)
+	var done := _button("Done ›", func(): show_town(index), 20, 6)
+	done.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(done)
+
+
+# ---- The road -------------------------------------------------------------------------
+
+func set_off() -> void:
 	_clear()
+	traveling = true
+	trail.moving = true
+	day_clock = 0.0
+	_show_hud()
+
+
+func _hide_hud() -> void:
+	if hud:
+		hud.queue_free()
+		hud = null
+	trail.day_part = -1.0
+
+
+func _show_hud() -> void:
+	_hide_hud()
+	hud = Control.new()
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(hud)
+	var next: Dictionary = data.trail.landmarks[int(state.next)]
+	var left := PanelContainer.new()
+	left.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
+	left.position = Vector2(8, 8)
+	left.add_child(_label("%s   Day %d\n%s, %d mi" % [date_text(), state.day, next.name, int(next.mile) - int(state.miles)], 18, Color(0.92, 0.86, 0.64)))
+	hud.add_child(left)
+	var right := PanelContainer.new()
+	right.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
+	right.add_child(_label("Food %d   Water %d   Ammo %d   Caps %d" % [state.food, state.water, state.ammo, state.caps], 18, Color(0.92, 0.86, 0.64)))
+	hud.add_child(right)
+	right.position = Vector2(864 - 8 - right.get_combined_minimum_size().x, 8)
+
+
+## Where the next town is: sights along the way are passed without stopping, for now
+func _next_town() -> int:
+	var index := int(state.next)
+	while index < data.trail.landmarks.size() - 1 and not data.trail.landmarks[index].town:
+		index += 1
+	return index
+
+
+func _end_day() -> void:
+	var pace: Dictionary = data.rules.paces[int(state.pace)]
+	var speed: float = data.rules.brahminSpeedPercent[mini(int(state.brahmin), 3)]
+	var town := _next_town()
+	var miles := int(float(pace.miles) * speed / 100.0)
+	miles = mini(miles, int(data.trail.landmarks[town].mile) - int(state.miles))
+	state.miles += miles
+	state.food = maxi(int(state.food) - int(state.people) * int(data.rules.rations[int(state.rations)].food), 0)
+	state.water = maxi(int(state.water) - int(state.people) * int(pace.water), 0)
+	state.day += 1
+	while int(state.next) < town and int(data.trail.landmarks[int(state.next)].mile) <= int(state.miles):
+		state.next += 1
+	if int(state.miles) >= int(data.trail.landmarks[town].mile):
+		state.next = town + 1
+		show_arrival(town)
+	else:
+		_show_hud()
+
+
+func show_arrival(index: int) -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	var place: Dictionary = data.trail.landmarks[index]
+	var column := _panel(place.name)
+	var words := _label(str(place.get("arrival", "")), 19)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(words)
+	column.add_child(_button("Continue ›", func(): show_town(index), 20))
+
+
+func _process(delta: float) -> void:
+	if not traveling:
+		return
+	day_clock += delta
+	var length := float(data.rules.daySeconds)
+	trail.day_part = clampf(day_clock / length, 0.0, 1.0)
+	if day_clock >= length:
+		day_clock = 0.0
+		_end_day()

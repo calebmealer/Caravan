@@ -30,6 +30,8 @@ var sky_gradient := Gradient.new()
 var dusk: CanvasModulate
 var lantern: PointLight2D
 var clock := 0.0
+var moving := true                         # false while the caravan is stopped in a town
+var day_part := -1.0                       # how far through the day it is (0 dawn to 1 night), or -1 to let it run by itself
 var who: Array = [0, 1, 3, 4]              # which crew walk (their place in crew_hd.png)
 
 
@@ -114,20 +116,24 @@ func _frame(sprite: Sprite2D, index: int) -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	var pace := 1.0 if moving else 0.0
 	for index in layers.size():
-		layers[index].region_rect.position.x += LAYERS[index][1] * delta
-	front.region_rect.position.x += FRONT_SPEED * delta
+		layers[index].region_rect.position.x += LAYERS[index][1] * delta * pace
+	front.region_rect.position.x += FRONT_SPEED * delta * pace
 
 	var step := int(clock * 8.0)
+	if not moving:
+		step = 0
 	_frame(wagon, step % 4)
 	for index in animals.size():
-		_frame(animals[index], index * 8 + (step / 2 + index) % 4)
-		_frame(loads[index], index * 8 + (step / 2 + index) % 4)
+		var pose := (step / 2 + index) % 4 if moving else 5
+		_frame(animals[index], index * 8 + pose)
+		_frame(loads[index], index * 8 + pose)
 	for index in walkers.size():
-		_frame(walkers[index], who[index] * 11 + (step + index * 3) % 8)
+		_frame(walkers[index], who[index] * 11 + ((step + index * 3) % 8 if moving else 8))
 
 	# The day: 0 dawn, 0.25 noon, 0.5 dusk, 0.75 midnight
-	var day := fmod(clock / DAY_SECONDS + 0.2, 1.0)
+	var day := fmod(clock / DAY_SECONDS + 0.2, 1.0) if day_part < 0.0 else 0.04 + day_part * 0.62
 	var night := clampf((sin((day - 0.5) * TAU) + 0.25) * 1.4, 0.0, 1.0)             # 0 by day, 1 in the dark
 	var low := clampf(1.0 - absf(sin(day * TAU)) * 2.2, 0.0, 1.0) * (1.0 - night)    # the sun near the horizon
 	var tint := Color(1, 1, 1).lerp(Color(1.0, 0.72, 0.56), low).lerp(Color(0.2, 0.24, 0.46), night)
