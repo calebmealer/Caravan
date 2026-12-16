@@ -21,6 +21,7 @@ var day_clock := 0.0
 var hud: Control
 var bought := {}                # what's been bought on this visit to a store, so it can be put back
 
+const SAVE := "user://journey.json"
 const MONTHS := ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
@@ -121,6 +122,7 @@ func _figure(person: int, scale := 2.0) -> TextureRect:
 	var picture := TextureRect.new()
 	picture.texture = frame
 	picture.custom_minimum_size = Vector2(32, 64) * scale
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE           # (or it insists on the picture's full size)
 	picture.stretch_mode = TextureRect.STRETCH_SCALE
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return picture
@@ -140,8 +142,9 @@ func show_title() -> void:
 	name.add_theme_color_override("font_outline_color", Color(0, 0.12, 0.05))
 	name.add_theme_constant_override("outline_size", 10)
 	column.add_child(name)
-	var start := _button("New journey", show_hire, 26)
-	column.add_child(start)
+	if FileAccess.file_exists(SAVE):
+		column.add_child(_button("Continue journey", continue_journey, 26))
+	column.add_child(_button("New journey", func(): chosen = []; show_hire(), 26))
 	var foot := _label(str(data.text.get("titleFooter", "")), 16)
 	foot.position = Vector2(232, 372)
 	foot.size = Vector2(400, 0)
@@ -215,7 +218,7 @@ func show_hire() -> void:
 	lineup.add_theme_constant_override("separation", 2)
 	card.add_child(lineup)
 	for index in range(1, roster.size()):
-		var figure := _figure(index, 1.5)
+		var figure := _figure(index, 1.6)
 		figure.modulate = Color(1, 1, 1, 1.0 if chosen.has(index) else 0.3)
 		figure.mouse_filter = Control.MOUSE_FILTER_STOP
 		figure.gui_input.connect(func(event): if event is InputEventMouseButton and event.pressed: looking = index; show_hire())
@@ -280,6 +283,7 @@ func show_town(index: int) -> void:
 		column.add_child(words)
 		return
 	bought = {}
+	save_journey()
 	column.add_child(_button("Buy supplies", func(): show_store(index)))
 	var leaving := _button("Hit the trail" if index == 0 else "Leave town", func():
 		if int(state.brahmin) < 1:
@@ -344,8 +348,13 @@ func _show_hud() -> void:
 	_hide_hud()
 	hud = Control.new()
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.add_child(hud)
+	var stop := Button.new()                        # the whole road is a button: tap to stop
+	stop.flat = true
+	stop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stop.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	stop.pressed.connect(show_menu)
+	hud.add_child(stop)
 	var next: Dictionary = data.trail.landmarks[int(state.next)]
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
@@ -414,6 +423,7 @@ func _next() -> void:
 	if morning != "":
 		banner = morning
 	_clear()
+	save_journey()
 	traveling = true
 	trail.moving = true
 	day_clock = 0.0
@@ -514,3 +524,149 @@ func _process(delta: float) -> void:
 	if day_clock >= length:
 		day_clock = 0.0
 		_end_day()
+
+
+# ---- Keeping the journey ---------------------------------------------------------------
+
+func save_journey() -> void:
+	var file := FileAccess.open(SAVE, FileAccess.WRITE)
+	if file:
+		file.store_string(game.to_save())
+
+
+func continue_journey() -> void:
+	if not game.from_save(FileAccess.get_file_as_string(SAVE)):
+		DirAccess.remove_absolute(SAVE)
+		show_title()
+		return
+	state = game.state
+	var walkers: Array = [0]
+	for index in range(2, game.members.size()):
+		walkers.append(game.members[index].art)
+	trail.set_walkers(walkers)
+	if game.status() != "traveling":
+		show_end(game.status())
+	elif game.at_town() >= 0:
+		show_town(game.at_town())
+	else:
+		set_off()
+
+
+# ---- Stopped on the road ---------------------------------------------------------------
+
+func show_menu() -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	var column := _panel(date_text(), "Mile %d of %d" % [state.miles, game.trail_length()])
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 18)
+	column.add_child(halves)
+	var facts := GridContainer.new()
+	facts.columns = 2
+	facts.add_theme_constant_override("h_separation", 30)
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(facts)
+	var next: Dictionary = game.landmarks[int(state.next)]
+	for fact in [["Next stop", "%s, %d mi" % [next.name, game.miles_to_next()]], ["Food", "%d lb" % state.food], ["Water", "%d bottles" % state.water],
+			["Crew health", game.health_word()], ["Wagon", "%d%%" % state.wagon], ["Pace", game.rules.paces[int(state.pace)].name],
+			["Rations", game.rules.rations[int(state.rations)].name], ["Sky", game.todays_weather().capitalize() if game.todays_weather() != "" else "Clear"]]:
+		facts.add_child(_label(fact[0], 17, DIM.lightened(0.3)))
+		facts.add_child(_label(fact[1], 17))
+	var options := VBoxContainer.new()
+	options.custom_minimum_size = Vector2(330, 0)
+	options.add_theme_constant_override("separation", 3)
+	halves.add_child(options)
+	var text: Dictionary = data.text
+	for option in [[text.menuContinue, resume], [text.menuCrew, show_crew], [text.menuPaceRations, show_pace], [text.menuRest, rest_a_day]]:
+		var button := _button(option[0], option[1], 18, 5)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		options.add_child(button)
+
+
+## Back on the road, in the same day
+func resume() -> void:
+	_clear()
+	traveling = true
+	trail.moving = true
+	_show_hud()
+
+
+func rest_a_day() -> void:
+	game.start_day()
+	var day: Dictionary = game.advance_day(true)
+	banner = str(day.message)
+	pending = []
+	for death in game.take_deaths():
+		pending.append(func(): show_page(str(data.crew.deathHeading), death.text))
+	pending.append(show_menu)
+	_next()
+
+
+func show_crew() -> void:
+	var column := _panel("Crew", "Stimpaks %d   RadAway %d" % [state.stimpaks, state.radaway])
+	column.add_theme_constant_override("separation", 3)
+	for index in game.members.size():
+		var member: Dictionary = state.crew[index]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		column.add_child(row)
+		var figure := _figure(game.members[index].art, 0.6)
+		figure.modulate = Color(1, 1, 1, 1.0 if member.alive else 0.3)
+		row.add_child(figure)
+		var name := _label(game.members[index].name, 18)
+		name.custom_minimum_size = Vector2(110, 0)
+		row.add_child(name)
+		var bar := ProgressBar.new()
+		bar.max_value = float(game.rules.maxHealth)
+		bar.value = float(member.health)
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(200, 12)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = GREEN
+		bar.add_theme_stylebox_override("fill", fill)
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color(GREEN, 0.15)
+		bar.add_theme_stylebox_override("background", back)
+		row.add_child(bar)
+		var ills: Array = game.conditions(member)
+		var how := "Dead" if not member.alive else ", ".join(ills) if not ills.is_empty() else str(data.crew.healthy)
+		var words := _label(how + ("   %d rads" % member.rads if int(member.rads) > 0 else ""), 16, DIM.lightened(0.3))
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		var stim := _button("Stimpak", func(): game.use_stimpak(index); show_crew(), 15, 2)
+		stim.disabled = int(state.stimpaks) < 1 or not member.alive or int(member.health) >= int(game.rules.maxHealth)
+		row.add_child(stim)
+		var rad := _button("RadAway", func(): game.use_radaway(index); show_crew(), 15, 2)
+		rad.disabled = int(state.radaway) < 1 or not member.alive or int(member.rads) < 1
+		row.add_child(rad)
+	var back_button := _button("Back", show_menu, 18, 5)
+	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(back_button)
+
+
+func show_pace() -> void:
+	var pace: Dictionary = game.rules.paces[int(state.pace)]
+	var column := _panel(str(data.text.menuPaceRations), "%d mi/day" % int(pace.miles))
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 14)
+	column.add_child(halves)
+	for side in [["pace", game.rules.paces], ["rations", game.rules.rations]]:
+		var list := VBoxContainer.new()
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_theme_constant_override("separation", 3)
+		halves.add_child(list)
+		list.add_child(_label(str(side[0]).to_upper(), 16, DIM.lightened(0.3)))
+		for place in side[1].size():
+			var entry: Dictionary = side[1][place]
+			var picked: bool = int(state[side[0]]) == place
+			var button := _button(("> " if picked else "   ") + str(entry.name), func(): state[side[0]] = place; show_pace(), 18, 4)
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			list.add_child(button)
+			var about := _label(str(entry.description), 14, GREEN if picked else DIM.lightened(0.2))
+			about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			list.add_child(about)
+	var back_button := _button("Back", show_menu, 18, 5)
+	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(back_button)

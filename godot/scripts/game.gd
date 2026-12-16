@@ -606,3 +606,54 @@ func apply_effects(effects: Array, victim: int) -> Array:
 	elif lost > 1:
 		lines.append(str(data.text.eventDaysLost).replace("{n}", str(lost)))
 	return lines
+
+
+# ---- Looking after the crew, and keeping the journey -----------------------------------
+
+func stimpak_heal() -> int:
+	var smart := int(members[best_at(4)].special[4])
+	return maxi(int(rules.stimpakHeal) + int((smart - float(rules.specialAverage)) * float(rules.intelligenceHealBonus)), 1)
+
+
+func use_stimpak(index: int) -> void:
+	var member: Dictionary = state.crew[index]
+	if int(state.stimpaks) < 1 or not member.alive:
+		return
+	state.stimpaks = int(state.stimpaks) - 1
+	change_health(member, stimpak_heal(), "exhaustion")
+	member.injured = false
+
+
+func use_radaway(index: int) -> void:
+	var member: Dictionary = state.crew[index]
+	if int(state.radaway) < 1 or not member.alive:
+		return
+	state.radaway = int(state.radaway) - 1
+	add_rads(member, -int(rules.radawayRads))
+
+
+## Everything a saved journey needs, as text
+func to_save() -> String:
+	return JSON.stringify({version = 1, art = members.map(func(person): return person.art), state = state})
+
+
+## Picks a saved journey back up. False if it can't be read.
+func from_save(text: String) -> bool:
+	var saved: Variant = JSON.parse_string(text)
+	if not (saved is Dictionary) or not saved.has("state") or not saved.has("art"):
+		return false
+	members = []
+	for index in saved.art:
+		if int(index) >= data.crew.roster.size():
+			return false
+		var person: Dictionary = data.crew.roster[int(index)].duplicate(true)
+		person["art"] = int(index)
+		members.append(person)
+	state = saved.state
+	return state.has("crew") and state.crew.size() == members.size()
+
+
+## The town the caravan is standing in (it hasn't set out again), or -1
+func at_town() -> int:
+	var index := int(state.next) - 1
+	return index if index >= 0 and landmarks[index].town and int(landmarks[index].mile) == int(state.miles) else -1
