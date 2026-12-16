@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galaxy map</title>
+<meta name="claude:search" content="An interactive map of the Warhammer 40,000 galaxy drawn as a glowing spiral on a black starfield, with the five segmentums, the Great Rift, warp storms and famous worlds labelled. Drag to pan, scroll or pinch to zoom, search for a world and click it to read about it. Add your own homebrew worlds, regions and notes, move places, and copy your additions out as text. A fan-made star chart and campaign atlas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <h1>The Galaxy <small>an atlas of the 41st millennium</small></h1>
+  <div id="find">
+    <input id="q" type="search" placeholder="Find a world, region or tag" autocomplete="off" aria-label="Find a place">
+    <ul id="hits" hidden></ul>
+  </div>
+  <button id="addBtn" class="gold">Add a place</button>
+  <button id="dataBtn">Save &amp; share</button>
+</header>
+
+<main id="stage">
+  <canvas id="map" aria-label="Map of the galaxy. Drag to pan, scroll to zoom."></canvas>
+  <div id="hint" hidden></div>
+
+  <details id="layers" open>
+    <summary>Layers</summary>
+    <div id="layerList"></div>
+  </details>
+
+  <div id="zoom">
+    <button id="zin" aria-label="Zoom in">+</button>
+    <button id="zout" aria-label="Zoom out">−</button>
+    <button id="zfit" aria-label="Show whole galaxy">Whole galaxy</button>
+  </div>
+
+  <div id="foot">
+    <div id="scale"><i id="scaleBar"></i><span id="scaleTxt"></span></div>
+    <span id="coord">Positions are approximate, fan-placed.</span>
+  </div>
+
+  <aside id="panel" hidden></aside>
+</main>
+
+<div id="dataDlg" class="overlay" hidden>
+  <div class="sheet">
+    <h2>Save &amp; share your homebrew</h2>
+    <p>Your places, corrections and notes are kept in this browser. Copy the text below to keep it safe, move it to another device, or paste it into <code>galaxy-map/data/homebrew.js</code> so everyone sees it.</p>
+    <textarea id="dataTxt" spellcheck="false" rows="10"></textarea>
+    <div class="row">
+      <button id="copyBtn" class="gold">Copy</button>
+      <button id="loadBtn">Load pasted text</button>
+      <label class="file">Load a file<input id="fileIn" type="file" accept=".js,.json,.txt"></label>
+      <span id="dataMsg" role="status"></span>
+    </div>
+    <p class="small">Loading replaces what is in this browser with the text in the box. To undo every change made in this browser, <button id="wipeBtn" class="link">clear browser copy</button>.</p>
+    <button id="closeData" class="close" aria-label="Close">×</button>
+  </div>
+</div>
+
+<script src="data/canon.js"></script>
+<script src="data/homebrew.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
