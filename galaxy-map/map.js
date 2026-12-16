@@ -43,9 +43,15 @@ function rebuild() {
   const hb = BASE.places.filter(p => !mine.has(p.id) && !S.deleted.includes(p.id)).concat(S.places)
     .map(p => Object.assign({ kind: 'Other', side: 'Unaligned', tier: 2, notes: '', tags: '' }, p, { canon: false }));
   ALL = canon.concat(hb);
+  IDX = new Map(ALL.map(p => [p.id, p]));
+  PARENTS = new Set(ALL.filter(p => p.in).map(p => p.in));
 }
+let IDX = new Map(), PARENTS = new Set();
 rebuild();
-const byId = id => ALL.find(p => p.id === id);
+const byId = id => IDX.get(id);
+// a homebrew region opens into its places once its circle's radius is this many pixels: main places first, minor ones later
+const OPEN_PX = 100, DETAIL_PX = 220;
+const closed = (p, need = OPEN_PX) => !!p && PARENTS.has(p.id) && (p.r || 2000) * V.s < need;
 
 function segOf(x, y) {
   if (Math.hypot(x - SOL.x, y - SOL.y) < SOL_R) return 'Segmentum Solar';
@@ -367,6 +373,7 @@ function drawRift(t, shimmer) {
 
 function visible(p, L) {
   if (p.canon ? !L.canon : !L.homebrew) return false;
+  if (p.in && p !== sel && closed(byId(p.in), (p.tier || 2) >= 3 ? DETAIL_PX : OPEN_PX)) return false;
   if (AREA(p.kind)) return p.kind === 'Warp storm' ? L.rift : L.regions;
   return true;
 }
@@ -386,6 +393,13 @@ function drawAreas(L, t, shimmer) {
       const spin = shimmer ? t / 5000 : 0;
       for (let k = 0; k < 3; k++) { const a0 = k * 1.7 + spin * (k % 2 ? -1 : 1); X.beginPath(); X.arc(x, y, r * (.35 + k * .2), a0, a0 + Math.PI * 1.2); X.stroke(); }
       X.restore();
+    } else if (closed(p)) { // zoomed out: one beacon mark for the whole region
+      const z = 5.5;
+      X.fillStyle = HB_IVORY; X.strokeStyle = '#04050a'; X.lineWidth = 1.2; X.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? z * .35 : z * 1.6; X.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      X.closePath(); X.fill(); X.stroke();
+      X.strokeStyle = HB_GOLD; X.lineWidth = 1.5; X.beginPath(); X.arc(x, y, z + 5, 0, Math.PI * 2); X.stroke();
+      if (p === sel) { X.strokeStyle = '#fff'; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 12, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
     } else if (!p.wide && (p === sel || p === hover || tierShown(p.tier || 2, p))) {
       const c = p.canon ? (SIDES[p.side] || '#bbb') : HB_GOLD, on = p === sel || p === hover;
       X.strokeStyle = c + (p === sel ? 'ee' : on ? '99' : '3c');
@@ -415,7 +429,7 @@ function drawThreats() {
 function drawRoutes(L) {
   X.save(); X.strokeStyle = 'rgba(201,164,92,.7)'; X.lineWidth = 1.5; X.setLineDash([5, 5]);
   for (const [a, b, name] of BASE.routes || []) {
-    const p = byId(a), q = byId(b); if (!p || !q) continue;
+    const p = byId(a), q = byId(b); if (!p || !q || !visible(p, L) || !visible(q, L)) continue;
     const x1 = sx(p.x), y1 = sy(p.y), x2 = sx(q.x), y2 = sy(q.y);
     if (Math.hypot(x2 - x1, y2 - y1) < 24) continue;
     X.beginPath(); X.moveTo(x1, y1); X.lineTo(x2, y2); X.stroke();
@@ -496,7 +510,7 @@ function drawPoints(L) {
   const boxes = [];
   for (const [p, x, y, area, z] of labels) {
     const t1 = p.tier === 1;
-    let lx, ly = y + 5;
+    let lx, ly = y + (area && closed(p) ? 30 : 5);
     if (area) {
       X.font = `italic ${p.kind === 'Warp storm' ? 700 : 500} ${t1 ? 17 : 15}px Cinzel, serif`; X.textAlign = 'center';
       X.fillStyle = p.kind === 'Warp storm' ? '#ffc0e4' : !p.canon ? HB_LABEL : p.side === 'Imperium' ? '#cdbb92' : (SIDES[p.side] || '#ddd');
@@ -636,7 +650,7 @@ $('addBtn').onclick = () => { select(null); setMode('add'); };
 // a homebrew place that came from homebrew.js gets copied into the browser before editing
 function ownCopy(p) {
   let mine = S.places.find(q => q.id === p.id);
-  if (!mine) { mine = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img']) if (p[k] !== undefined) mine[k] = p[k]; S.places.push(mine); }
+  if (!mine) { mine = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img','in']) if (p[k] !== undefined) mine[k] = p[k]; S.places.push(mine); }
   return mine;
 }
 
@@ -725,6 +739,7 @@ function openEditor(p) {
         <label>x (ly)<input name="x" type="number" step="10" value="${p.x}"></label>
         <label>y (ly)<input name="y" type="number" step="10" value="${p.y}"></label>
       </div>
+      <label>Part of (shown inside it only when zoomed in)<select name="in"><option value="">Nothing</option>${ALL.filter(r => !r.canon && r.kind === 'Region' && r.id !== p.id).map(r => `<option value="${esc(r.id)}"${p.in === r.id ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
       <label>Tithe grade<input name="tithe" value="${esc(p.tithe || '')}" placeholder="e.g. Exactis Extremis, Solutio Tertius"></label>
       <label>Tags, separated by commas<input name="tags" value="${esc(p.tags)}" placeholder="campaign, sector, faction"></label>
       <label>Notes<textarea name="notes" rows="9" placeholder="History, people, threats, hooks…">${esc(p.notes)}</textarea></label>
@@ -741,9 +756,9 @@ function openEditor(p) {
     e.preventDefault();
     const m = ownCopy(p);
     Object.assign(m, { name: f.name.value.trim() || 'Unnamed', kind: f.kind.value, side: f.side.value, tier: +f.tier.value,
-      x: +f.x.value || 0, y: +f.y.value || 0, tags: f.tags.value.trim(), notes: f.notes.value, tithe: f.tithe.value.trim(),
+      x: +f.x.value || 0, y: +f.y.value || 0, tags: f.tags.value.trim(), notes: f.notes.value, tithe: f.tithe.value.trim(), in: f.in.value,
       img: f.img.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [src, ...c] = l.split('|'); return { src: src.trim(), caption: c.join('|').trim() }; }) });
-    if (!m.tithe) delete m.tithe; if (!m.img.length) delete m.img;
+    if (!m.tithe) delete m.tithe; if (!m.in) delete m.in; if (!m.img.length) delete m.img;
     if (AREA(m.kind)) m.r = Math.max(50, (+f.r.value || 2000) / 2); else delete m.r;
     save(); rebuild(); select(byId(p.id));
   };
@@ -803,7 +818,7 @@ function exportText() {
   rebuild();
   const moved = Object.assign({}, BASE.moved, S.moved), notes = Object.assign({}, BASE.notes, S.notes);
   for (const k in moved) if (!moved[k]) delete moved[k];
-  const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img']) if (p[k] !== undefined && p[k] !== '' && !(Array.isArray(p[k]) && !p[k].length)) o[k] = p[k]; return o; });
+  const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img','in']) if (p[k] !== undefined && p[k] !== '' && !(Array.isArray(p[k]) && !p[k].length)) o[k] = p[k]; return o; });
   return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }), null, 2) + ';\n';
 }
 $('dataBtn').onclick = () => { txt.value = exportText(); msg.textContent = ''; dlg.hidden = false; txt.focus(); txt.select(); };

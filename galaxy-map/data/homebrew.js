@@ -12,6 +12,7 @@
   plus:
     notes   your write-up; blank lines start new paragraphs
     tags    words to search by, separated by commas
+    in      (optional) id of one of your regions: the place shows only once you zoom into it
     tithe   (optional) its tithe grade, shown on the record
     img     (optional) pictures: [{"src": "data/img/file.jpg", "caption": "..."}]
 
@@ -55,7 +56,8 @@ window.HOMEBREW = {
           "src": "data/img/kresaro.jpg",
           "caption": "System I: Kresaro and the Iovaris orbital system"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-diadems-light",
@@ -72,7 +74,8 @@ window.HOMEBREW = {
           "src": "data/img/kresaro.jpg",
           "caption": "Diadem’s Light in the Iovaris orbital system"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-castellan",
@@ -93,7 +96,8 @@ window.HOMEBREW = {
           "src": "data/img/drop-troops.jpg",
           "caption": "Castellan Drop Troops: regimental markings"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-castellan-gate",
@@ -110,7 +114,8 @@ window.HOMEBREW = {
           "src": "data/img/castellan.jpg",
           "caption": "The Castellan Gate and Castellan’s Crown"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-castellans-reach",
@@ -121,7 +126,8 @@ window.HOMEBREW = {
       "side": "Contested",
       "tier": 3,
       "tags": "Castellan, gate terminus, frontier, T'au",
-      "notes": "The external terminus of the Castellan Gate. Secured at the Castellan end after the Reclamation War, but the Reach itself remains contested.\n\nFuture story: an Imperial flotilla carrying psykers meant for Castellan is intercepted by a T'au Fifth Sphere force. One escort flees to the Reach and warns the Wardens of the Path, who demand the psykers' release and win it after a limited clash.\n\nPlacement on this map is a guess: the packet does not say where the terminus lies."
+      "notes": "The external terminus of the Castellan Gate. Secured at the Castellan end after the Reclamation War, but the Reach itself remains contested.\n\nFuture story: an Imperial flotilla carrying psykers meant for Castellan is intercepted by a T'au Fifth Sphere force. One escort flees to the Reach and warns the Wardens of the Path, who demand the psykers' release and win it after a limited clash.\n\nPlacement on this map is a guess: the packet does not say where the terminus lies.",
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-auclair",
@@ -142,7 +148,8 @@ window.HOMEBREW = {
           "src": "data/img/knights.jpg",
           "caption": "Order of the Concord Eternal: Questoris heraldry of the Five Houses"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-demeter",
@@ -159,7 +166,8 @@ window.HOMEBREW = {
           "src": "data/img/demeter.jpg",
           "caption": "System IV: Demeter"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-renaia",
@@ -180,7 +188,8 @@ window.HOMEBREW = {
           "src": "data/img/astartes.jpg",
           "caption": "Adeptus Castellum heraldry: Wardens of the Path, Knights of the Falling Star, Sons of the Frost"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-pale-shroud",
@@ -198,7 +207,8 @@ window.HOMEBREW = {
           "src": "data/img/pale-shroud.jpg",
           "caption": "System VI: the Pale Shroud"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     },
     {
       "id": "hb-lords-of-rime",
@@ -215,7 +225,8 @@ window.HOMEBREW = {
           "src": "data/img/lords-of-rime.jpg",
           "caption": "Lords of Rime: Frostbound armour"
         }
-      ]
+      ],
+      "in": "hb-castellan-subsector"
     }
   ],
   "routes": [
