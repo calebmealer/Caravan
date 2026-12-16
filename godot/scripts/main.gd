@@ -5,6 +5,10 @@ extends Node
 const GREEN := Color(0.36, 1.0, 0.54)
 const DIM := Color(0.22, 0.6, 0.34)
 const PANEL := Color(0.02, 0.09, 0.05, 0.94)
+const GOLD := Color(0.92, 0.86, 0.64)
+const BRASS := Color(0.82, 0.72, 0.42)
+const TYPE := 1.28                # the terminal typeface is narrow, so it's set larger
+const HUD_ICONS := ["gear", "food", "water", "ammo", "meds", "caps", "sun", "moon", "dust", "heat", "health", "rads", "rain", "radstorm"]
 
 var data := {}
 var trail: Node2D
@@ -51,7 +55,7 @@ func _clear() -> void:
 func _label(text: String, size := 22, color := GREEN) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_font_size_override("font_size", int(size * TYPE))
 	label.add_theme_color_override("font_color", color)
 	return label
 
@@ -69,7 +73,7 @@ func _box(color := PANEL, border := GREEN) -> StyleBoxFlat:
 func _button(text: String, pressed: Callable, size := 22, margin := 12) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.add_theme_font_size_override("font_size", size)
+	button.add_theme_font_size_override("font_size", int(size * TYPE))
 	for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
 		button.add_theme_color_override(state, GREEN)
 	button.add_theme_color_override("font_disabled_color", DIM.darkened(0.4))
@@ -97,6 +101,13 @@ func _panel(heading: String, note := "") -> VBoxContainer:
 	panel.offset_right = -10
 	panel.offset_bottom = -10
 	screen.add_child(panel)
+	var lines := TextureRect.new()                     # the lines of an old screen, across everything
+	lines.texture = _scanlines()
+	lines.stretch_mode = TextureRect.STRETCH_TILE
+	lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.z_index = 5
+	screen.add_child(lines)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
 	panel.add_child(column)
@@ -112,6 +123,56 @@ func _panel(heading: String, note := "") -> VBoxContainer:
 	rule.custom_minimum_size = Vector2(0, 2)
 	column.add_child(rule)
 	return column
+
+
+var _lines: ImageTexture
+
+
+func _scanlines() -> ImageTexture:
+	if _lines == null:
+		var image := Image.create(1, 4, false, Image.FORMAT_RGBA8)
+		image.fill(Color(0, 0, 0, 0))
+		image.set_pixel(0, 3, Color(0, 0, 0, 0.22))
+		_lines = ImageTexture.create_from_image(image)
+	return _lines
+
+
+## A face from the portrait sheet (the dead are further down it)
+func _portrait(art: int, size := 56.0, dead := false) -> TextureRect:
+	var frame := AtlasTexture.new()
+	frame.atlas = load("res://assets/portraits_hd.png")
+	frame.region = Rect2(0, (art + (data.crew.roster.size() if dead else 0)) * 56, 56, 56)
+	var picture := TextureRect.new()
+	picture.texture = frame
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2(size, size)
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+## One of the small icons on the road display
+func _icon(name: String, size := 22.0) -> TextureRect:
+	var frame := AtlasTexture.new()
+	frame.atlas = load("res://assets/hud_icons.png")
+	frame.region = Rect2(0, HUD_ICONS.find(name) * 16, 16, 16)
+	var picture := TextureRect.new()
+	picture.texture = frame
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2(size, size)
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
+
+
+func _plate() -> StyleBoxFlat:
+	var box := _box(Color(0.05, 0.06, 0.05, 0.88), BRASS)
+	box.set_corner_radius_all(4)
+	box.set_content_margin_all(6)
+	return box
 
 
 ## One standing figure from the crew sheet
@@ -170,19 +231,24 @@ func show_hire() -> void:
 
 	# The hands looking for work, down the left
 	var names := VBoxContainer.new()
-	names.custom_minimum_size = Vector2(250, 0)
-	names.add_theme_constant_override("separation", 2)
+	names.custom_minimum_size = Vector2(270, 0)
+	names.add_theme_constant_override("separation", 1)
 	body.add_child(names)
 	for index in range(1, roster.size()):
 		var mark := "[x] " if chosen.has(index) else "[  ] "
-		var row := _button("%s%s   %s" % [mark, roster[index].name, roster[index].get("role", "")], func(): looking = index; show_hire(), 20)
+		var row := _button("%s%s   %s" % [mark, roster[index].name, roster[index].get("role", "")], func(): looking = index; show_hire(), 19, 3)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var plain := _box(Color(0.1, 0.3, 0.16, 0.8) if index == looking else Color(0, 0, 0, 0), GREEN if index == looking else Color(0, 0, 0, 0))
 		plain.set_content_margin_all(4)
 		row.add_theme_stylebox_override("normal", plain)
 		if not chosen.has(index):
 			row.add_theme_color_override("font_color", DIM.lightened(0.3))
-		names.add_child(row)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 4)
+		line.add_child(_portrait(index, 30))
+		line.add_child(row)
+		names.add_child(line)
 
 	# Whoever you're looking at, on the right
 	var card := VBoxContainer.new()
@@ -190,10 +256,17 @@ func show_hire() -> void:
 	card.add_theme_constant_override("separation", 4)
 	body.add_child(card)
 	var person: Dictionary = roster[looking]
-	card.add_child(_label("%s  ·  %s" % [person.name, person.get("role", "")], 26))
-	var about := _label(person.description, 18)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	card.add_child(top)
+	top.add_child(_portrait(looking, 72))
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(words)
+	words.add_child(_label("%s  -  %s" % [person.name, person.get("role", "")], 24))
+	var about := _label(person.description, 16)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card.add_child(about)
+	words.add_child(about)
 	var stats := GridContainer.new()
 	stats.columns = 2
 	stats.add_theme_constant_override("h_separation", 24)
@@ -218,7 +291,7 @@ func show_hire() -> void:
 	lineup.add_theme_constant_override("separation", 2)
 	card.add_child(lineup)
 	for index in range(1, roster.size()):
-		var figure := _figure(index, 1.6)
+		var figure := _figure(index, 1.25)
 		figure.modulate = Color(1, 1, 1, 1.0 if chosen.has(index) else 0.3)
 		figure.mouse_filter = Control.MOUSE_FILTER_STOP
 		figure.gui_input.connect(func(event): if event is InputEventMouseButton and event.pressed: looking = index; show_hire())
@@ -413,36 +486,79 @@ func _show_hud() -> void:
 	stop.pressed.connect(show_menu)
 	hud.add_child(stop)
 	var next: Dictionary = data.trail.landmarks[int(state.next)]
-	var left := PanelContainer.new()
-	left.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
-	left.position = Vector2(8, 8)
 	var sky: String = game.todays_weather()
-	left.add_child(_label("%s   Day %d%s\n%s, %d mi" % [date_text(), state.day, "   " + sky.capitalize() if sky != "" else "", next.name, int(next.mile) - int(state.miles)],
-		18, Color(0.92, 0.86, 0.64)))
+	var left := PanelContainer.new()
+	left.add_theme_stylebox_override("panel", _plate())
+	left.position = Vector2(6, 6)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var date := HBoxContainer.new()
+	date.add_theme_constant_override("separation", 8)
+	left.add_child(date)
+	date.add_child(_icon(sky if sky != "" else "sun", 28))
+	var when := VBoxContainer.new()
+	when.add_theme_constant_override("separation", -4)
+	date.add_child(when)
+	when.add_child(_label("%s   Day %d" % [date_text(), state.day], 16, GOLD))
+	when.add_child(_label("%s %d mi  -  %s pace" % [next.name, int(next.mile) - int(state.miles), game.rules.paces[int(state.pace)].name], 13, BRASS))
 	hud.add_child(left)
+
 	var right := PanelContainer.new()
-	right.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
-	right.add_child(_label("Food %d   Water %d   Ammo %d   Caps %d" % [state.food, state.water, state.ammo, state.caps], 18, Color(0.92, 0.86, 0.64)))
+	right.add_theme_stylebox_override("panel", _plate())
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stock := HBoxContainer.new()
+	stock.add_theme_constant_override("separation", 6)
+	right.add_child(stock)
+	for item in [["food", state.food], ["water", state.water], ["ammo", state.ammo], ["meds", state.stimpaks], ["caps", state.caps]]:
+		stock.add_child(_icon(item[0]))
+		var count := _label(str(int(item[1])), 16, GOLD)
+		count.custom_minimum_size = Vector2(34, 0)
+		stock.add_child(count)
 	hud.add_child(right)
-	right.position = Vector2(864 - 8 - right.get_combined_minimum_size().x, 8)
-	var foot := PanelContainer.new()
-	foot.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
-	var crew_line := "Crew %s   Wagon %d%%" % [game.health_word(), state.wagon]
+	right.position = Vector2(864 - 6 - right.get_combined_minimum_size().x, 6)
+
+	# A card for each of the crew along the bottom: face, name, health, and what ails them
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 4)
+	cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for index in game.members.size():
 		var member: Dictionary = state.crew[index]
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _plate())
+		card.custom_minimum_size = Vector2(166, 0)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var inside := HBoxContainer.new()
+		inside.add_theme_constant_override("separation", 6)
+		card.add_child(inside)
+		inside.add_child(_portrait(game.members[index].art, 40, not member.alive))
+		var words := VBoxContainer.new()
+		words.add_theme_constant_override("separation", -2)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inside.add_child(words)
+		words.add_child(_label(game.members[index].name, 13, GOLD))
+		var health := ColorRect.new()
+		health.color = Color(0.12, 0.14, 0.1)
+		health.custom_minimum_size = Vector2(100, 6)
+		var level := ColorRect.new()
+		var part := float(member.health) / float(game.rules.maxHealth)
+		level.color = Color(0.36, 0.86, 0.4) if part > 0.5 else Color(0.92, 0.76, 0.3) if part > 0.25 else Color(0.9, 0.36, 0.3)
+		level.size = Vector2(100.0 * part, 6)
+		health.add_child(level)
+		words.add_child(health)
 		var ills: Array = game.conditions(member)
-		if not member.alive:
-			crew_line += "   %s: dead" % game.members[index].name
-		elif not ills.is_empty():
-			crew_line += "   %s: %s" % [game.members[index].name, ", ".join(ills)]
-	foot.add_child(_label(crew_line, 16, Color(0.92, 0.86, 0.64)))
-	foot.position = Vector2(8, 400 - 8 - foot.get_combined_minimum_size().y)
-	hud.add_child(foot)
+		words.add_child(_label("Dead" if not member.alive else ills[0] if not ills.is_empty() else "OK", 11, BRASS if ills.is_empty() and member.alive else Color(0.96, 0.6, 0.4)))
+		cards.add_child(card)
+	hud.add_child(cards)
+	cards.position = Vector2(432 - cards.get_combined_minimum_size().x / 2.0, 400 - 6 - cards.get_combined_minimum_size().y)
+	var hint := _label("Tap to stop", 11, Color(GOLD, 0.7))
+	hint.position = Vector2(864 - 86, 400 - 24 - cards.get_combined_minimum_size().y)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(hint)
 	if banner != "":
 		var news := PanelContainer.new()
-		news.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.9), Color(0.96, 0.8, 0.4)))
-		news.add_child(_label(banner, 18, Color(0.98, 0.9, 0.66)))
-		news.position = Vector2(432 - news.get_combined_minimum_size().x / 2.0, 70)
+		news.add_theme_stylebox_override("panel", _plate())
+		news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		news.add_child(_label(banner, 16, Color(0.98, 0.9, 0.66)))
+		news.position = Vector2(432 - news.get_combined_minimum_size().x / 2.0, 64)
 		hud.add_child(news)
 
 
@@ -676,9 +792,7 @@ func show_crew() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		column.add_child(row)
-		var figure := _figure(game.members[index].art, 0.6)
-		figure.modulate = Color(1, 1, 1, 1.0 if member.alive else 0.3)
-		row.add_child(figure)
+		row.add_child(_portrait(game.members[index].art, 34, not member.alive))
 		var name := _label(game.members[index].name, 18)
 		name.custom_minimum_size = Vector2(110, 0)
 		row.add_child(name)
