@@ -12,7 +12,10 @@ var ui: CanvasLayer
 var screen: Control
 var chosen: Array[int] = []
 var looking := 1
-var state := {}                 # the journey so far
+var game: Game                  # the rules, and the journey so far (game.state)
+var state := {}
+var pending: Array[Callable] = []    # screens still to show before the caravan moves on
+var banner := ""               # the day's news, shown on the road
 var traveling := false
 var day_clock := 0.0
 var hud: Control
@@ -23,8 +26,9 @@ const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
 func _ready() -> void:
-	for name in ["crew", "rules", "text", "trail", "store"]:
+	for name in ["crew", "rules", "text", "trail", "store", "events"]:
 		data[name] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % name))
+	game = Game.new(data)
 	trail = Node2D.new()
 	trail.set_script(load("res://scripts/trail.gd"))
 	add_child(trail)
@@ -243,8 +247,8 @@ func set_out() -> void:
 	for index in chosen.slice(1):           # the first hand hired drives the wagon
 		walkers.append(index)
 	trail.set_walkers(walkers)
-	state = {day = 1, miles = 0, next = 1, caps = int(data.rules.startingCaps), food = 0, water = 0, ammo = 0, stimpaks = 0, radaway = 0,
-		brahmin = 0, parts = 0, pace = int(data.rules.defaultPace), rations = int(data.rules.defaultRations), people = 5}
+	game.new_journey(chosen)
+	state = game.state
 	show_town(0)
 
 
@@ -324,11 +328,9 @@ func show_store(index: int) -> void:
 # ---- The road -------------------------------------------------------------------------
 
 func set_off() -> void:
-	_clear()
-	traveling = true
-	trail.moving = true
-	day_clock = 0.0
-	_show_hud()
+	banner = ""
+	pending = []
+	_next()
 
 
 func _hide_hud() -> void:
@@ -348,40 +350,146 @@ func _show_hud() -> void:
 	var left := PanelContainer.new()
 	left.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
 	left.position = Vector2(8, 8)
-	left.add_child(_label("%s   Day %d\n%s, %d mi" % [date_text(), state.day, next.name, int(next.mile) - int(state.miles)], 18, Color(0.92, 0.86, 0.64)))
+	var sky: String = game.todays_weather()
+	left.add_child(_label("%s   Day %d%s\n%s, %d mi" % [date_text(), state.day, "   " + sky.capitalize() if sky != "" else "", next.name, int(next.mile) - int(state.miles)],
+		18, Color(0.92, 0.86, 0.64)))
 	hud.add_child(left)
 	var right := PanelContainer.new()
 	right.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
 	right.add_child(_label("Food %d   Water %d   Ammo %d   Caps %d" % [state.food, state.water, state.ammo, state.caps], 18, Color(0.92, 0.86, 0.64)))
 	hud.add_child(right)
 	right.position = Vector2(864 - 8 - right.get_combined_minimum_size().x, 8)
+	var foot := PanelContainer.new()
+	foot.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.82), Color(0.82, 0.72, 0.42)))
+	var crew_line := "Crew %s   Wagon %d%%" % [game.health_word(), state.wagon]
+	for index in game.members.size():
+		var member: Dictionary = state.crew[index]
+		var ills: Array = game.conditions(member)
+		if not member.alive:
+			crew_line += "   %s: dead" % game.members[index].name
+		elif not ills.is_empty():
+			crew_line += "   %s: %s" % [game.members[index].name, ", ".join(ills)]
+	foot.add_child(_label(crew_line, 16, Color(0.92, 0.86, 0.64)))
+	foot.position = Vector2(8, 400 - 8 - foot.get_combined_minimum_size().y)
+	hud.add_child(foot)
+	if banner != "":
+		var news := PanelContainer.new()
+		news.add_theme_stylebox_override("panel", _box(Color(0.03, 0.05, 0.04, 0.9), Color(0.96, 0.8, 0.4)))
+		news.add_child(_label(banner, 18, Color(0.98, 0.9, 0.66)))
+		news.position = Vector2(432 - news.get_combined_minimum_size().x / 2.0, 70)
+		hud.add_child(news)
 
 
-## Where the next town is: sights along the way are passed without stopping, for now
-func _next_town() -> int:
-	var index := int(state.next)
-	while index < data.trail.landmarks.size() - 1 and not data.trail.landmarks[index].town:
-		index += 1
-	return index
-
-
+## A day is done: work out what happened, then show whatever needs showing, in order
 func _end_day() -> void:
-	var pace: Dictionary = data.rules.paces[int(state.pace)]
-	var speed: float = data.rules.brahminSpeedPercent[mini(int(state.brahmin), 3)]
-	var town := _next_town()
-	var miles := int(float(pace.miles) * speed / 100.0)
-	miles = mini(miles, int(data.trail.landmarks[town].mile) - int(state.miles))
-	state.miles += miles
-	state.food = maxi(int(state.food) - int(state.people) * int(data.rules.rations[int(state.rations)].food), 0)
-	state.water = maxi(int(state.water) - int(state.people) * int(pace.water), 0)
-	state.day += 1
-	while int(state.next) < town and int(data.trail.landmarks[int(state.next)].mile) <= int(state.miles):
-		state.next += 1
-	if int(state.miles) >= int(data.trail.landmarks[town].mile):
-		state.next = town + 1
-		show_arrival(town)
-	else:
-		_show_hud()
+	var day: Dictionary = game.advance_day()
+	banner = str(day.message)
+	pending = []
+	for death in game.take_deaths():
+		pending.append(func(): show_page(str(data.crew.deathHeading), death.text))
+	if day.event >= 0:
+		pending.append(func(): show_event(day.event))
+	if day.result == "arrived":
+		pending.append(func(): show_town(game.landmarks.size() - 1))
+	elif day.result != "traveling":
+		pending.append(func(): show_end(day.result))
+	elif day.landmark >= 0:
+		pending.append(func(): show_arrival(day.landmark))
+	_next()
+
+
+## Shows the next thing waiting, or gets the caravan moving again
+func _next() -> void:
+	if not pending.is_empty():
+		traveling = false
+		trail.moving = false
+		_hide_hud()
+		var show: Callable = pending.pop_front()
+		show.call()
+		return
+	if game.status() != "traveling":
+		show_end(game.status())
+		return
+	var morning := game.start_day()
+	if morning != "":
+		banner = morning
+	_clear()
+	traveling = true
+	trail.moving = true
+	day_clock = 0.0
+	_show_hud()
+
+
+## A page of words with a Continue button, and the lines of what changed under it
+func show_page(heading: String, words: String, lines: Array = []) -> void:
+	var column := _panel(heading)
+	var body := _label(words, 19)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	if not lines.is_empty():
+		column.add_child(_label("   ".join(lines), 18, Color(0.98, 0.9, 0.5)))
+	var on := _button("Continue ›", _next, 20, 6)
+	on.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(on)
+
+
+## Something happens on the road: the scene, and what you can do about it
+func show_event(index: int) -> void:
+	var begun: Dictionary = game.begin_event(index)
+	if not begun.has_choices:
+		_show_outcome(index, 0, begun)
+		return
+	var column := _panel(begun.title)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 18)
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(halves)
+	var scene := _label(begun.scene, 18)
+	scene.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scene.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	halves.add_child(scene)
+	var options := VBoxContainer.new()
+	options.custom_minimum_size = Vector2(330, 0)
+	options.add_theme_constant_override("separation", 4)
+	halves.add_child(options)
+	options.add_child(_label(str(data.text.eventPrompt), 18, Color(0.98, 0.8, 0.4)))
+	for place in begun.options.size():
+		var option: Dictionary = begun.options[place]
+		var button := _button(option.label, func(): _show_outcome(index, place, begun), 18, 5)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = not option.allowed
+		options.add_child(button)
+		if option.note != "":
+			options.add_child(_label("    " + option.note, 14, DIM))
+
+
+func _show_outcome(index: int, picked: int, begun: Dictionary) -> void:
+	var outcome: Dictionary = game.choose(index, picked, begun)
+	for death in game.take_deaths():
+		pending.push_front(func(): show_page(str(data.crew.deathHeading), death.text))
+	if outcome.fight != "":
+		outcome.lines.append("(a fight would start here: not built yet)")
+	show_page(begun.title, outcome.body, outcome.lines)
+
+
+## The journey is over before the end of the road
+func show_end(how: String) -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	var words: Variant = data.text.get("stranded" if how != "died" else "died", "The journey ends here.")
+	if words is Dictionary:
+		words = words.get(how, words.values()[0])
+	if words is Array:
+		words = "\n\n".join(words)
+	var column := _panel("The journey ends")
+	var body := _label(str(words), 19)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	column.add_child(_button("Back to the title", func(): chosen = []; show_title(), 20, 6))
 
 
 func show_arrival(index: int) -> void:
@@ -394,7 +502,7 @@ func show_arrival(index: int) -> void:
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(words)
-	column.add_child(_button("Continue ›", func(): show_town(index), 20))
+	column.add_child(_button("Continue ›", func(): show_town(index), 20, 6))
 
 
 func _process(delta: float) -> void:
