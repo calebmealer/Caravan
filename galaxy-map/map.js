@@ -12,7 +12,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INK = '#ebe0c6', BRASS = '#c9a45c', HB_IVORY = '#e8e0cf', HB_GOLD = '#b69a59', HB_LABEL = '#e6c67e', CRIMSON = '#c8453a';
 
 const KINDS = ['Throne world','Hive world','Forge world','Knight world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
-const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
+const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Leagues of Votann':'#c27c45', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
 const LAYERS = [['galaxy','Starfield'],['astro','Astronomican & the Nihilus dark'],['segs','Segmentums'],['rift','Great Rift & storms'],['shimmer','Warp shimmer'],['regions','Regions'],['canon','Canon worlds'],['unsure','Uncertain places (estimates)'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
 
