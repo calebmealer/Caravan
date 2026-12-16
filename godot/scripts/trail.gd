@@ -16,6 +16,8 @@ const ANIMALS := [Vector2(222, 120), Vector2(204, 124), Vector2(240, 124)]
 const CREW_X := [120, 300, 102, 84]        # walkers; the driver rides
 const CREW_Y := 136
 const DAY_SECONDS := 40.0                  # a whole day and night, for now
+const NEAR_LIGHT := 2                      # things lamps and fires can light
+const FAR_LIGHT := 1                       # things too far off for that
 
 var layers: Array[Sprite2D] = []
 var front: Sprite2D
@@ -28,6 +30,7 @@ var sky_gradient := Gradient.new()
 var dusk: CanvasModulate
 var lantern: PointLight2D
 var clock := 0.0
+var who: Array = [0, 1, 3, 4]              # which crew walk (their place in crew_hd.png)
 
 
 func _ready() -> void:
@@ -43,7 +46,10 @@ func _ready() -> void:
 	add_child(sky)
 
 	for entry in LAYERS:
-		layers.append(_strip(entry[0]))
+		var strip := _strip(entry[0])
+		# Only the road and what's on it are near enough for the lantern to reach
+		strip.light_mask = NEAR_LIGHT if entry[2] == 0.0 else FAR_LIGHT
+		layers.append(strip)
 	wagon = _sprite("wagon_hd", Vector2(144, 80), WAGON)
 	for index in ANIMALS.size():
 		animals.append(_sprite("brahmin_hd", Vector2(80, 64), ANIMALS[index]))
@@ -51,6 +57,7 @@ func _ready() -> void:
 	for index in CREW_X.size():
 		walkers.append(_sprite("crew_hd", Vector2(32, 64), Vector2(CREW_X[index] - 8, CREW_Y)))
 	front = _strip("bg_front")
+	front.light_mask = NEAR_LIGHT
 
 	# Night falls by tinting everything; lights then cut through the tint
 	dusk = CanvasModulate.new()
@@ -69,6 +76,7 @@ func _ready() -> void:
 	lantern.color = Color(1.0, 0.72, 0.38)
 	lantern.texture_scale = 1.6
 	lantern.position = (WAGON + Vector2(63, 10)) * SCALE
+	lantern.range_item_cull_mask = NEAR_LIGHT
 	add_child(lantern)
 
 
@@ -94,6 +102,7 @@ func _sprite(picture: String, frame: Vector2, at: Vector2) -> Sprite2D:
 	sprite.region_rect = Rect2(Vector2.ZERO, frame)
 	sprite.position = at * SCALE
 	sprite.set_meta("frame", frame)
+	sprite.light_mask = NEAR_LIGHT
 	add_child(sprite)
 	return sprite
 
@@ -114,7 +123,6 @@ func _process(delta: float) -> void:
 	for index in animals.size():
 		_frame(animals[index], index * 8 + (step / 2 + index) % 4)
 		_frame(loads[index], index * 8 + (step / 2 + index) % 4)
-	var who := [0, 1, 3, 4]
 	for index in walkers.size():
 		_frame(walkers[index], who[index] * 11 + (step + index * 3) % 8)
 
@@ -129,3 +137,14 @@ func _process(delta: float) -> void:
 	# (the sky is its own light: it isn't dimmed with the land)
 	sky.modulate = Color(1.0 / maxf(tint.r, 0.05), 1.0 / maxf(tint.g, 0.05), 1.0 / maxf(tint.b, 0.05))
 	lantern.energy = night * 1.5 * (0.92 + 0.08 * sin(clock * 11.0))
+	# Far-off land fades toward the color of the sky behind it
+	var air: Color = sky_gradient.get_color(1)
+	for index in layers.size():
+		var depth: float = LAYERS[index][2]
+		var hazed := Color(1, 1, 1).lerp(Color(air.r / maxf(tint.r, 0.05), air.g / maxf(tint.g, 0.05), air.b / maxf(tint.b, 0.05)), depth * 0.55)
+		layers[index].modulate = hazed
+
+
+## Who walks beside the wagon: you, then the hands that aren't driving
+func set_walkers(crew: Array) -> void:
+	who = crew
