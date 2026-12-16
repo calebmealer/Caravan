@@ -1,8 +1,5 @@
 # Fallout Caravan Trail
 
-> This repository also holds a separate project, an interactive Warhammer 40,000 galaxy map,
-> in [`galaxy-map/`](galaxy-map/README.md).
-
 An Oregon Trail-style caravan game set in the Fallout wasteland. Personal fan project, not
 for distribution. Setting: 2281, just before the events of Fallout: New Vegas.
 
