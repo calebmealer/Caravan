@@ -272,6 +272,7 @@ function drawRift() {
   const R = RIFT, w = FR.warp;
   if (warpImg) {
     X.save(); X.globalCompositeOperation = 'lighter'; X.imageSmoothingEnabled = true;
+    X.globalAlpha = Math.max(0.25, Math.min(0.8, 1 - (V.s / fitS - 1.5) / 6));
     X.drawImage(warpImg, sx(w.x0), sy(w.y0), w.w * V.s, w.h * V.s);
     X.restore();
   }
@@ -305,11 +306,13 @@ function drawAreas(L) {
       X.strokeStyle = 'rgba(255,150,220,.35)'; X.lineWidth = 1.5;
       for (let k = 0; k < 3; k++) { X.beginPath(); X.arc(x, y, r * (.35 + k * .2), k * 1.7, k * 1.7 + Math.PI * 1.2); X.stroke(); }
       X.restore();
-    } else if (!p.wide) {
-      const c = SIDES[p.side] || '#bbb';
-      X.fillStyle = c + '14'; X.strokeStyle = c + (p === sel ? 'ee' : '88');
-      X.lineWidth = p === sel ? 2 : 1.2; X.setLineDash(p.canon ? [6, 5] : [2, 4]);
-      X.beginPath(); X.arc(x, y, r, 0, Math.PI * 2); X.fill(); X.stroke(); X.setLineDash([]);
+    } else if (!p.wide && (p === sel || p === hover || tierShown(p.tier || 2, p))) {
+      const c = SIDES[p.side] || '#bbb', on = p === sel || p === hover;
+      X.strokeStyle = c + (p === sel ? 'ee' : on ? '99' : '3c');
+      X.lineWidth = p === sel ? 2 : 1; X.setLineDash(p.canon ? [5, 6] : [2, 4]);
+      X.beginPath(); X.arc(x, y, r, 0, Math.PI * 2);
+      if (on) { X.fillStyle = c + '12'; X.fill(); }
+      X.stroke(); X.setLineDash([]);
     }
   }
 }
@@ -357,7 +360,7 @@ function glyph(p, x, y, z) {
   if (!p.canon) { X.strokeStyle = '#7fd8e6'; X.lineWidth = 1.5; X.beginPath(); X.arc(x, y, z + 3.5, 0, Math.PI * 2); X.stroke(); }
 }
 
-function tierShown(t, p) { if (p && (!p.canon || AREA(p.kind))) t--; const z = V.s / fitS; return t <= 1 || (t === 2 && z > 2.2) || (t >= 3 && z > 6); }
+function tierShown(t, p) { if (p && (!p.canon || p.kind === 'Warp storm')) t--; const z = V.s / fitS; return t <= 1 || (t === 2 && z > 2.2) || (t >= 3 && z > 6); }
 
 function drawPoints(L) {
   const labels = [];
@@ -370,6 +373,7 @@ function drawPoints(L) {
     }
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     const show = tierShown(p.tier || 2, p) || p === sel || p === hover;
+    if (!show && !tierShown((p.tier || 2) - 1, p)) continue;
     const z = (p.tier === 1 ? 5 : p.tier === 2 ? 4 : 3.2) * (show ? 1 : .7);
     glyph(p, x, y, z);
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
@@ -390,8 +394,9 @@ function drawPoints(L) {
       X.textAlign = 'left'; X.fillStyle = p.canon ? '#f2e9d2' : '#a6ecf5';
       lx = x + z + 6;
     }
-    const w = X.measureText(p.name).width, b = [area ? lx - w / 2 : lx, ly - 14, w, 18];
-    if (boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
+    const w = X.measureText(p.name).width, b = [(area ? lx - w / 2 : lx) - 4, ly - 15, w + 8, 20];
+    const major = t1 && !area; b[4] = major;
+    if (boxes.some(o => (!major || o[4]) && b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
     boxes.push(b); outline(p.name, lx, ly);
   }
   X.textAlign = 'center';
