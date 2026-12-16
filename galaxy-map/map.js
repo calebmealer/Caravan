@@ -10,7 +10,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KINDS = ['Throne world','Hive world','Forge world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
 const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
-const LAYERS = [['galaxy','Starfield'],['segs','Segmentums'],['rift','Great Rift & storms'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['grid','Distance rings']];
+const LAYERS = [['galaxy','Starfield'],['segs','Segmentums'],['rift','Great Rift & storms'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('en-US').replace('-', '−');
@@ -181,6 +181,7 @@ function render() {
   if (L.segs) drawSegs();
   if (L.rift) drawRift();
   drawAreas(L);
+  if (L.threats) drawThreats();
   drawPoints(L);
   if (mode && mouse) drawGhost();
   updateScale();
@@ -302,6 +303,19 @@ function drawAreas(L) {
   }
 }
 
+function drawThreats() {
+  for (const t of window.THREATS || []) {
+    const pts = t.path.map(([x, y]) => [sx(x), sy(y)]);
+    X.save(); X.strokeStyle = 'rgba(214,120,150,.75)'; X.fillStyle = 'rgba(214,120,150,.85)';
+    X.lineWidth = 2; X.setLineDash([10, 7]); X.lineCap = 'round';
+    X.beginPath(); pts.forEach(([x, y], i) => i ? X.lineTo(x, y) : X.moveTo(x, y)); X.stroke(); X.setLineDash([]);
+    const [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1], a = Math.atan2(by - ay, bx - ax);
+    X.beginPath(); X.moveTo(bx, by); X.lineTo(bx - 13 * Math.cos(a - .45), by - 13 * Math.sin(a - .45)); X.lineTo(bx - 13 * Math.cos(a + .45), by - 13 * Math.sin(a + .45)); X.closePath(); X.fill();
+    if (S.layers.labels) LOW.unshift([t.name, pts[0][0], pts[0][1] - 8, 'italic 600 14px "Alegreya Sans", sans-serif', 'rgba(240,160,190,.95)']);
+    X.restore();
+  }
+}
+
 function glyph(p, x, y, z) {
   const c = SIDES[p.side] || '#bbb', k = p.kind;
   X.fillStyle = c; X.strokeStyle = '#04050a'; X.lineWidth = 1.5;
@@ -312,7 +326,8 @@ function glyph(p, x, y, z) {
   else if (k === 'Daemon world') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? z * .55 : z * 1.4; X.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } X.closePath(); }
   else if (k === 'Fleet') { X.moveTo(x + z * 1.4, y); X.lineTo(x - z, y - z); X.lineTo(x - z * .4, y); X.lineTo(x - z, y + z); X.closePath(); }
   else X.arc(x, y, z, 0, Math.PI * 2);
-  X.fill(); X.stroke();
+  if (p.status) { X.fillStyle = '#04050a'; X.fill(); X.strokeStyle = c; X.stroke(); X.beginPath(); X.moveTo(x - z, y - z); X.lineTo(x + z, y + z); X.moveTo(x + z, y - z); X.lineTo(x - z, y + z); X.stroke(); }
+  else { X.fill(); X.stroke(); }
   if (k === 'Throne world') { X.strokeStyle = c; X.lineWidth = 1.2; X.beginPath(); X.arc(x, y, z + 4, 0, Math.PI * 2); X.stroke(); }
   if (!p.canon) { X.strokeStyle = '#7fd8e6'; X.lineWidth = 1.5; X.beginPath(); X.arc(x, y, z + 3.5, 0, Math.PI * 2); X.stroke(); }
 }
@@ -490,6 +505,7 @@ function select(p) {
   if (!sel) { panel.hidden = true; return; }
   showPlace(sel);
 }
+function srcName(u) { try { const h = new URL(u).hostname; return h.includes('lexicanum') ? 'Lexicanum' : h.includes('fandom') ? 'Fandom wiki' : h.includes('warhammer') ? 'Warhammer Community' : h.replace(/^www\./, ''); } catch (e) { return 'source'; } }
 function showPlace(p) {
   const c = SIDES[p.side] || '#bbb';
   const where = [segOf(p.x, p.y), halfOf(p.x, p.y)].filter(Boolean).join(' · ');
@@ -500,7 +516,8 @@ function showPlace(p) {
     ${p.canon ? '' : '<div class="hb">Homebrew</div>'}
     <h2>${esc(p.name)}</h2>
     <p class="meta"><span class="chip" style="background:${c}"></span>${esc(p.kind)} · ${esc(p.side)}<br>${esc(where)}<br>${p.id === 'terra' ? 'Seat of the Imperium' : fmt(dist) + ' light-years from Terra'}${p.r ? ' · about ' + fmt(p.r * 2) + ' ly across' : ''}${p.wasMoved ? ' · <i>your position</i>' : ''}</p>
-    ${p.canon ? `<p class="note">${esc(p.note)}</p>` : (p.notes ? `<p class="note">${esc(p.notes)}</p>` : '<p class="note small">No notes yet. Press Edit to write some.</p>')}
+    ${p.status ? `<p class="meta"><b>${esc(p.status)}</b></p>` : ''}
+    ${p.canon ? `<p class="note">${esc(p.note)}</p>${p.sector ? `<p class="small">Sector: ${esc(p.sector)}</p>` : ''}${p.where ? `<p class="small">Placement: ${esc(p.where)}</p>` : ''}${p.src ? `<p class="small">Sources: ${[].concat(p.src).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(', ')}</p>` : ''}` : (p.notes ? `<p class="note">${esc(p.notes)}</p>` : '<p class="note small">No notes yet. Press Edit to write some.</p>')}
     ${tags.length ? '<div>' + tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') + '</div>' : ''}
     ${p.canon ? `<h3>Your notes</h3><textarea id="myNote" rows="6" placeholder="What this world is in your campaign">${esc(p.mine)}</textarea><div class="small" id="noteSaved">Saved as you type.</div>` : ''}
     <div class="row">
@@ -576,7 +593,7 @@ const q = $('q'), hits = $('hits'); let hitList = [], hitOn = 0;
 function runSearch() {
   const t = q.value.trim().toLowerCase();
   if (!t) { hits.hidden = true; return; }
-  hitList = ALL.filter(p => [p.name, p.tags, p.kind, p.side].join(' ').toLowerCase().includes(t))
+  hitList = ALL.filter(p => [p.name, p.tags, p.kind, p.side, p.sector, p.status].join(' ').toLowerCase().includes(t))
     .concat(ALL.filter(p => !p.name.toLowerCase().includes(t) && String(p.notes || p.mine || '').toLowerCase().includes(t)))
     .filter((p, i, a) => a.indexOf(p) === i).slice(0, 10);
   hitOn = 0;
