@@ -9,11 +9,12 @@ const SOL = { x: FR.solar.x, y: FR.solar.y }, SOL_R = FR.solar.r;
 const SEGS = Object.entries(FR.segments).map(([k, pts]) => ({ name: 'Segmentum ' + k[0].toUpperCase() + k.slice(1), pts }));
 const RIFT = FR.rift;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INK = '#ebe0c6', BRASS = '#c9a45c', HB_IVORY = '#e8e0cf', HB_GOLD = '#b69a59', HB_LABEL = '#e6c67e', CRIMSON = '#c8453a';
 
 const KINDS = ['Throne world','Hive world','Forge world','Knight world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
 const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
-const LAYERS = [['galaxy','Starfield'],['segs','Segmentums'],['rift','Great Rift & storms'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
+const LAYERS = [['galaxy','Starfield'],['astro','Astronomican & the Nihilus dark'],['segs','Segmentums'],['rift','Great Rift & storms'],['shimmer','Warp shimmer'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('en-US').replace('-', '−');
@@ -24,7 +25,7 @@ function loadState() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   S = Object.assign({ places: [], deleted: [], moved: {}, notes: {}, layers: {} }, s);
-  for (const [k] of LAYERS) if (S.layers[k] === undefined) S.layers[k] = k !== 'grid';
+  for (const [k] of LAYERS) if (S.layers[k] === undefined) S.layers[k] = k !== 'grid' && !(k === 'shimmer' && (REDUCED || matchMedia('(pointer: coarse)').matches));
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 loadState();
@@ -171,27 +172,98 @@ let mouse = null;
 function render() {
   queued = false;
   X.setTransform(DPR, 0, 0, DPR, 0, 0);
-  X.fillStyle = '#04050a'; X.fillRect(0, 0, W, H);
+  X.fillStyle = '#050811'; X.fillRect(0, 0, W, H);
+  const bg = X.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.75);
+  bg.addColorStop(0, 'rgba(24,36,66,.55)'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+  X.fillStyle = bg; X.fillRect(0, 0, W, H);
   LOW.length = 0;
-  const L = S.layers;
+  const L = S.layers, now = performance.now(), shimmer = L.shimmer && L.rift && !REDUCED;
 
   if (L.galaxy) {
     const gx = sx(-GSPAN / 2), gy = sy(-GSPAN / 2), gs = GSPAN * V.s;
     X.imageSmoothingEnabled = true;
-    X.globalAlpha = Math.max(0.12, Math.min(1, 1 - (V.s / fitS - 4) / 14));
+    X.globalAlpha = Math.max(0.12, Math.min(1, 1 - (V.s / fitS - 4) / 14)) * (S.campaign ? 0.6 : 1);
     X.drawImage(gal, gx, gy, gs, gs);
     X.globalAlpha = 1;
     drawStars();
   }
+  if (L.astro) drawAstro();
+  drawChart();
   if (L.grid) drawGrid();
   if (L.segs) drawSegs();
-  if (L.rift) drawRift();
-  drawAreas(L);
-  if (L.threats) drawThreats();
+  if (L.rift) drawRift(now, shimmer);
+  drawAreas(L, now, shimmer);
+  if (L.threats) { if (S.campaign) X.globalAlpha = 0.3; drawThreats(); X.globalAlpha = 1; }
   if (L.homebrew) drawRoutes(L);
   drawPoints(L);
   if (mode && mouse) drawGhost();
+  drawCompass();
   updateScale();
+  clearTimeout(shTimer);
+  if (shimmer && !document.hidden) shTimer = setTimeout(draw, 70);
+}
+let shTimer = 0;
+
+// the Astronomican's light from Terra, and the dark beyond the Rift
+function drawAstro() {
+  const cx = sx(SOL.x), cy = sy(SOL.y), R = 50000 * V.s;
+  X.save(); X.globalCompositeOperation = 'lighter';
+  const g = X.createRadialGradient(cx, cy, 0, cx, cy, R);
+  g.addColorStop(0, 'rgba(255,228,165,.22)'); g.addColorStop(.12, 'rgba(255,214,140,.10)');
+  g.addColorStop(.55, 'rgba(220,180,120,.04)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  X.fillStyle = g; X.fillRect(0, 0, W, H); X.restore();
+  // Imperium Nihilus: north of the Rift, cut off from the light
+  const R0 = RIFT[0], R1 = RIFT[RIFT.length - 1], F = RIM * 2;
+  X.beginPath(); X.moveTo(sx(-F), sy(R0[1]));
+  for (const [x, y] of RIFT) X.lineTo(sx(x), sy(y));
+  X.lineTo(sx(F), sy(R1[1])); X.lineTo(sx(F), sy(-F)); X.lineTo(sx(-F), sy(-F)); X.closePath();
+  X.fillStyle = 'rgba(3,6,18,.45)'; X.fill();
+  if (S.layers.labels && V.s / fitS < 3) LOW.push(['The Astronomican', cx, cy + 34, 'italic 13px Alegreya, serif', 'rgba(255,224,160,.55)']);
+}
+
+// chart graticule: rings and bearings around the galactic core
+function drawChart() {
+  const cx = sx(0), cy = sy(0), z = V.s / fitS;
+  X.save(); X.strokeStyle = 'rgba(201,164,92,.09)'; X.lineWidth = 1;
+  for (let d = 10000; d <= 60000; d += 10000) { X.beginPath(); X.arc(cx, cy, d * V.s, 0, Math.PI * 2); X.stroke(); }
+  X.beginPath();
+  for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; X.moveTo(cx + Math.sin(r) * 10000 * V.s, cy - Math.cos(r) * 10000 * V.s); X.lineTo(cx + Math.sin(r) * 60000 * V.s, cy - Math.cos(r) * 60000 * V.s); }
+  X.stroke();
+  // bearing ticks on the outer ring
+  X.strokeStyle = 'rgba(201,164,92,.35)'; X.beginPath();
+  for (let a = 0; a < 360; a += 5) {
+    const r = a * Math.PI / 180, o = 60000 * V.s, i = o - (a % 30 ? 5 : 11);
+    X.moveTo(cx + Math.sin(r) * i, cy - Math.cos(r) * i); X.lineTo(cx + Math.sin(r) * o, cy - Math.cos(r) * o);
+  }
+  X.stroke();
+  if (z < 2.5) {
+    X.fillStyle = 'rgba(201,164,92,.6)'; X.font = '11px Alegreya, serif'; X.textAlign = 'center';
+    for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180, o = 60000 * V.s + 12; X.fillText(a + '°', cx + Math.sin(r) * o, cy - Math.cos(r) * o + 4); }
+  }
+  X.restore();
+}
+
+// compass rose, in screen space
+function drawCompass() {
+  if (W < 720 || H < 640) return;
+  const x = 64, y = H - 118, r = 26;
+  X.save(); X.translate(x, y);
+  X.strokeStyle = 'rgba(201,164,92,.55)'; X.lineWidth = 1;
+  X.beginPath(); X.arc(0, 0, r + 6, 0, Math.PI * 2); X.stroke();
+  X.beginPath(); X.arc(0, 0, r + 9, 0, Math.PI * 2); X.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, l = i % 2 ? r * 0.55 : r, w = i % 2 ? 3 : 5;
+    X.beginPath(); X.moveTo(Math.sin(a) * l, -Math.cos(a) * l);
+    X.lineTo(Math.sin(a + Math.PI / 2) * w, -Math.cos(a + Math.PI / 2) * w); X.lineTo(0, 0); X.closePath();
+    X.fillStyle = i === 0 ? '#e6c67e' : 'rgba(201,164,92,.75)'; X.fill();
+    X.beginPath(); X.moveTo(Math.sin(a) * l, -Math.cos(a) * l);
+    X.lineTo(Math.sin(a - Math.PI / 2) * w, -Math.cos(a - Math.PI / 2) * w); X.lineTo(0, 0); X.closePath();
+    X.fillStyle = 'rgba(60,48,28,.95)'; X.fill();
+  }
+  X.fillStyle = '#e6c67e'; X.font = '600 11px Cinzel, serif'; X.textAlign = 'center';
+  X.fillText('N', 0, -r - 14);
+  X.font = 'italic 11px Alegreya, serif'; X.fillStyle = 'rgba(201,164,92,.8)'; X.fillText('galactic north', 0, r + 24);
+  X.restore();
 }
 
 function drawStars() {
@@ -236,7 +308,7 @@ function drawGrid() {
 }
 
 function drawSegs() {
-  X.strokeStyle = 'rgba(226,187,98,.45)'; X.lineWidth = 1.2; X.setLineDash([8, 6]);
+  X.strokeStyle = 'rgba(201,164,92,.42)'; X.lineWidth = 1.2; X.setLineDash([8, 6]);
   X.beginPath(); X.arc(sx(SOL.x), sy(SOL.y), SOL_R * V.s, 0, Math.PI * 2); X.stroke();
   for (const g of SEGS) {
     X.beginPath(); g.pts.forEach(([x, y], i) => i ? X.lineTo(sx(x), sy(y)) : X.moveTo(sx(x), sy(y))); X.closePath();
@@ -246,8 +318,8 @@ function drawSegs() {
   if (!S.layers.labels) return;
   const big = Math.max(13, Math.min(30, V.s / fitS * 15));
   const lab = [['Segmentum Obscurus', -28000, -27000], ['Segmentum Ultima', 18000, 14500], ['Segmentum Tempestus', -22000, 28500], ['Segmentum Pacificus', -46000, -1500], ['Segmentum Solar', SOL.x, SOL.y + SOL_R * 0.6]];
-  for (const [t, x, y] of lab) LOW.push([t, sx(x), sy(y), `700 ${big}px Cinzel, serif`, 'rgba(226,187,98,.55)']);
-  LOW.push(['Galactic core', sx(0), sy(2600), `italic ${big * 0.62}px "Alegreya Sans", sans-serif`, 'rgba(255,240,210,.55)']);
+  for (const [t, x, y] of lab) LOW.push([t, sx(x), sy(y), `700 ${big}px Cinzel, serif`, 'rgba(201,164,92,.6)']);
+  LOW.push(['Galactic core', sx(0), sy(2600), `italic ${big * 0.62}px Alegreya, serif`, 'rgba(255,240,210,.55)']);
 }
 const SEGFILL = { 'Segmentum Obscurus': 'rgba(200,60,60,.06)', 'Segmentum Pacificus': 'rgba(60,170,90,.06)', 'Segmentum Tempestus': 'rgba(70,90,220,.07)', 'Segmentum Ultima': 'rgba(200,200,210,.035)' };
 
@@ -268,12 +340,18 @@ let warpImg = null;
   im.src = FR.warp.src;
 })();
 
-function drawRift() {
+function drawRift(t, shimmer) {
   const R = RIFT, w = FR.warp;
   if (warpImg) {
     X.save(); X.globalCompositeOperation = 'lighter'; X.imageSmoothingEnabled = true;
-    X.globalAlpha = Math.max(0.25, Math.min(0.8, 1 - (V.s / fitS - 1.5) / 6));
+    const base = Math.max(0.25, Math.min(0.8, 1 - (V.s / fitS - 1.5) / 6));
+    X.globalAlpha = base * (shimmer ? 0.86 + 0.14 * Math.sin(t / 1300) : 1);
     X.drawImage(warpImg, sx(w.x0), sy(w.y0), w.w * V.s, w.h * V.s);
+    if (shimmer) {
+      const dx = Math.sin(t / 2300) * 350, dy = Math.cos(t / 2900) * 260;
+      X.globalAlpha = base * (0.22 + 0.12 * Math.sin(t / 1700 + 1));
+      X.drawImage(warpImg, sx(w.x0 + dx), sy(w.y0 + dy), w.w * V.s, w.h * V.s);
+    }
     X.restore();
   }
   if (S.layers.labels) {
@@ -282,7 +360,7 @@ function drawRift() {
     X.save(); const [ax, ay] = R[11], [bx, by] = R[13];
     X.translate(sx((ax + bx) / 2), sy((ay + by) / 2)); X.rotate(Math.atan2(by - ay, bx - ax));
     X.fillText('The Great Rift', 0, -big * 0.9); X.restore();
-    const f = `italic ${Math.max(13, big * 0.7)}px "Alegreya Sans", sans-serif`;
+    const f = `italic ${Math.max(13, big * 0.7)}px Alegreya, serif`;
     LOW.push(['Imperium Nihilus', sx(9000), sy(-20000), f, 'rgba(255,200,230,.6)'], ['Imperium Sanctus', sx(-6000), sy(20000), f, 'rgba(255,200,230,.6)']);
   }
 }
@@ -293,9 +371,10 @@ function visible(p, L) {
   return true;
 }
 
-function drawAreas(L) {
+function drawAreas(L, t, shimmer) {
   for (const p of ALL) {
     if (!AREA(p.kind) || !visible(p, L)) continue;
+    X.globalAlpha = S.campaign && p.canon ? 0.3 : 1;
     const x = sx(p.x), y = sy(p.y), r = (p.r || 2000) * V.s;
     if (x + r < 0 || y + r < 0 || x - r > W || y - r > H) continue;
     if (p.kind === 'Warp storm') {
@@ -304,10 +383,11 @@ function drawAreas(L) {
       g.addColorStop(0, 'rgba(255,120,200,.55)'); g.addColorStop(.45, 'rgba(190,40,140,.30)'); g.addColorStop(1, 'rgba(90,10,80,0)');
       X.fillStyle = g; X.beginPath(); X.arc(x, y, r, 0, Math.PI * 2); X.fill();
       X.strokeStyle = 'rgba(255,150,220,.35)'; X.lineWidth = 1.5;
-      for (let k = 0; k < 3; k++) { X.beginPath(); X.arc(x, y, r * (.35 + k * .2), k * 1.7, k * 1.7 + Math.PI * 1.2); X.stroke(); }
+      const spin = shimmer ? t / 5000 : 0;
+      for (let k = 0; k < 3; k++) { const a0 = k * 1.7 + spin * (k % 2 ? -1 : 1); X.beginPath(); X.arc(x, y, r * (.35 + k * .2), a0, a0 + Math.PI * 1.2); X.stroke(); }
       X.restore();
     } else if (!p.wide && (p === sel || p === hover || tierShown(p.tier || 2, p))) {
-      const c = SIDES[p.side] || '#bbb', on = p === sel || p === hover;
+      const c = p.canon ? (SIDES[p.side] || '#bbb') : HB_GOLD, on = p === sel || p === hover;
       X.strokeStyle = c + (p === sel ? 'ee' : on ? '99' : '3c');
       X.lineWidth = p === sel ? 2 : 1; X.setLineDash(p.canon ? [5, 6] : [2, 4]);
       X.beginPath(); X.arc(x, y, r, 0, Math.PI * 2);
@@ -315,6 +395,7 @@ function drawAreas(L) {
       X.stroke(); X.setLineDash([]);
     }
   }
+  X.globalAlpha = 1;
 }
 
 function drawThreats() {
@@ -332,54 +413,85 @@ function drawThreats() {
 }
 
 function drawRoutes(L) {
-  X.save(); X.strokeStyle = 'rgba(127,216,230,.55)'; X.lineWidth = 1.5; X.setLineDash([5, 5]);
+  X.save(); X.strokeStyle = 'rgba(201,164,92,.7)'; X.lineWidth = 1.5; X.setLineDash([5, 5]);
   for (const [a, b, name] of BASE.routes || []) {
     const p = byId(a), q = byId(b); if (!p || !q) continue;
     const x1 = sx(p.x), y1 = sy(p.y), x2 = sx(q.x), y2 = sy(q.y);
     if (Math.hypot(x2 - x1, y2 - y1) < 24) continue;
     X.beginPath(); X.moveTo(x1, y1); X.lineTo(x2, y2); X.stroke();
-    if (L.labels && name && Math.hypot(x2 - x1, y2 - y1) > 140) LOW.push([name, (x1 + x2) / 2, (y1 + y2) / 2 - 6, 'italic 12px "Alegreya Sans", sans-serif', 'rgba(166,236,245,.8)']);
+    if (L.labels && name && Math.hypot(x2 - x1, y2 - y1) > 140) LOW.push([name, (x1 + x2) / 2, (y1 + y2) / 2 - 6, 'italic 13px Alegreya, serif', 'rgba(230,198,126,.85)']);
   }
   X.restore();
 }
 
-function glyph(p, x, y, z) {
-  const c = SIDES[p.side] || '#bbb', k = p.kind;
-  X.fillStyle = c; X.strokeStyle = '#04050a'; X.lineWidth = 1.5;
-  X.beginPath();
-  if (k === 'Forge world' || k === 'Station') X.rect(x - z, y - z, z * 2, z * 2);
-  else if (k === 'Knight world') { X.moveTo(x - z * 1.1, y - z); X.lineTo(x + z * 1.1, y - z); X.lineTo(x + z * 1.1, y + z * .1); X.quadraticCurveTo(x + z, y + z, x, y + z * 1.4); X.quadraticCurveTo(x - z, y + z, x - z * 1.1, y + z * .1); X.closePath(); }
-  else if (k === 'Fortress world') { X.moveTo(x, y - z * 1.25); X.lineTo(x + z * 1.15, y + z * .9); X.lineTo(x - z * 1.15, y + z * .9); X.closePath(); }
-  else if (k === 'Xenos world' || k === 'Craftworld') { X.moveTo(x, y - z * 1.3); X.lineTo(x + z * 1.1, y); X.lineTo(x, y + z * 1.3); X.lineTo(x - z * 1.1, y); X.closePath(); }
-  else if (k === 'Daemon world') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? z * .55 : z * 1.4; X.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } X.closePath(); }
-  else if (k === 'Fleet') { X.moveTo(x + z * 1.4, y); X.lineTo(x - z, y - z); X.lineTo(x - z * .4, y); X.lineTo(x - z, y + z); X.closePath(); }
-  else X.arc(x, y, z, 0, Math.PI * 2);
-  if (p.status) { X.fillStyle = '#04050a'; X.fill(); X.strokeStyle = c; X.stroke(); X.beginPath(); X.moveTo(x - z, y - z); X.lineTo(x + z, y + z); X.moveTo(x + z, y - z); X.lineTo(x - z, y + z); X.stroke(); }
-  else { X.fill(); X.stroke(); }
-  if (k === 'Throne world') { X.strokeStyle = c; X.lineWidth = 1.2; X.beginPath(); X.arc(x, y, z + 4, 0, Math.PI * 2); X.stroke(); }
-  if (!p.canon) { X.strokeStyle = '#7fd8e6'; X.lineWidth = 1.5; X.beginPath(); X.arc(x, y, z + 3.5, 0, Math.PI * 2); X.stroke(); }
+function glyph(p, x, y, z, g = X) {
+  const c = SIDES[p.side] || '#bbb', k = p.kind, T = Math.PI * 2;
+  const shape = () => {
+    g.beginPath();
+    if (k === 'Forge world') { for (let i = 0; i < 16; i++) { const a = i * T / 16, rr = i % 2 ? z * 0.95 : z * 1.3; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+    else if (k === 'Station') g.rect(x - z * .9, y - z * .9, z * 1.8, z * 1.8);
+    else if (k === 'Other') { g.rect(x - z * .75, y - z * .75, z * 1.5, z * 1.5); }
+    else if (k === 'Fortress world') { g.moveTo(x, y - z * 1.3); g.lineTo(x + z * 1.2, y + z * .9); g.lineTo(x - z * 1.2, y + z * .9); g.closePath(); }
+    else if (k === 'Knight world') { g.moveTo(x - z * 1.1, y - z); g.lineTo(x + z * 1.1, y - z); g.lineTo(x + z * 1.1, y + z * .1); g.quadraticCurveTo(x + z, y + z, x, y + z * 1.4); g.quadraticCurveTo(x - z, y + z, x - z * 1.1, y + z * .1); g.closePath(); }
+    else if (k === 'Shrine world') { const a = z * .45, b = z * 1.3; g.moveTo(x - a, y - b); g.lineTo(x + a, y - b); g.lineTo(x + a, y - a); g.lineTo(x + b, y - a); g.lineTo(x + b, y + a); g.lineTo(x + a, y + a); g.lineTo(x + a, y + b); g.lineTo(x - a, y + b); g.lineTo(x - a, y + a); g.lineTo(x - b, y + a); g.lineTo(x - b, y - a); g.lineTo(x - a, y - a); g.closePath(); }
+    else if (k === 'Death world') { for (let i = 0; i < 12; i++) { const a = i * T / 12, rr = i % 2 ? z * .7 : z * 1.4; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+    else if (k === 'Daemon world') { for (let i = 0; i < 16; i++) { const a = i * T / 16, rr = i % 2 ? z * .5 : z * 1.45; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+    else if (k === 'Xenos world') { g.moveTo(x, y - z * 1.3); g.lineTo(x + z * 1.1, y); g.lineTo(x, y + z * 1.3); g.lineTo(x - z * 1.1, y); g.closePath(); }
+    else if (k === 'Craftworld') { g.moveTo(x, y - z * 1.6); g.lineTo(x + z * .7, y); g.lineTo(x, y + z * 1.6); g.lineTo(x - z * .7, y); g.closePath(); }
+    else if (k === 'Fleet') { g.moveTo(x + z * 1.4, y); g.lineTo(x - z, y - z); g.lineTo(x - z * .4, y); g.lineTo(x - z, y + z); g.closePath(); }
+    else g.arc(x, y, k === 'Civilised world' ? z * .85 : z, 0, T);
+  };
+  g.lineWidth = 1.5; g.strokeStyle = '#04050a';
+  shape();
+  const hollow = p.status || k === 'Dead world' || k === 'Feral world';
+  if (hollow) { g.fillStyle = '#04050a'; g.fill(); g.strokeStyle = c; g.lineWidth = k === 'Feral world' ? 2 : 1.5; g.stroke(); }
+  else {
+    g.fillStyle = p.side === 'Contested' ? BRASS : c; g.fill();
+    if (p.side === 'Contested') { g.save(); g.beginPath(); g.rect(x, y - z * 2, z * 2, z * 4); g.clip(); shape(); g.fillStyle = CRIMSON; g.fill(); g.restore(); shape(); }
+    g.stroke();
+  }
+  if (p.status || k === 'Dead world') { g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - z * .7, y - z * .7); g.lineTo(x + z * .7, y + z * .7); g.moveTo(x + z * .7, y - z * .7); g.lineTo(x - z * .7, y + z * .7); g.stroke(); }
+  if (k === 'Hive world') { g.fillStyle = '#04050a'; g.beginPath(); g.arc(x, y, z * .38, 0, T); g.fill(); }
+  if (k === 'Forge world') { g.fillStyle = '#04050a'; g.beginPath(); g.arc(x, y, z * .4, 0, T); g.fill(); }
+  if (k === 'Agri world') { g.strokeStyle = '#04050a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - z * .8, y - z * .25); g.lineTo(x + z * .8, y - z * .25); g.moveTo(x - z * .8, y + z * .3); g.lineTo(x + z * .8, y + z * .3); g.stroke(); }
+  if (k === 'Throne world') {
+    g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, z + 4, 0, T); g.stroke();
+    g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * T / 4; g.moveTo(x + Math.cos(a) * (z + 6), y + Math.sin(a) * (z + 6)); g.lineTo(x + Math.cos(a) * (z + 11), y + Math.sin(a) * (z + 11)); } g.stroke();
+  } else if (p.tier === 1 && g === X) { // cog ring for the great worlds
+    g.strokeStyle = 'rgba(201,164,92,.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, z + 4, 0, T); g.stroke();
+    g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * T / 12; g.moveTo(x + Math.cos(a) * (z + 4), y + Math.sin(a) * (z + 4)); g.lineTo(x + Math.cos(a) * (z + 6.5), y + Math.sin(a) * (z + 6.5)); } g.stroke();
+  }
+  if (!p.canon) { // homebrew: Castellan ivory and antique gold
+    g.strokeStyle = HB_IVORY; g.lineWidth = 1; g.beginPath(); g.arc(x, y, z + 3, 0, T); g.stroke();
+    g.strokeStyle = HB_GOLD; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, z + 5, 0, T); g.stroke();
+  }
 }
 
 function tierShown(t, p) { if (p && (!p.canon || p.kind === 'Warp storm')) t--; const z = V.s / fitS; return t <= 1 || (t === 2 && z > 2.2) || (t >= 3 && z > 6); }
 
 function drawPoints(L) {
-  const labels = [];
-  for (const p of ALL) {
+  const labels = [], dots = [];
+  const order = ALL.slice().sort((a, b) => (b === sel) - (a === sel) || (a.tier || 2) - (b.tier || 2));
+  for (const p of order) {
     if (!visible(p, L)) continue;
     const x = sx(p.x), y = sy(p.y);
     if (AREA(p.kind)) {
-      if (L.labels && tierShown(p.tier || 2, p)) labels.push([p, x, y, true]);
+      if (L.labels && tierShown(p.tier || 2, p) && !(S.campaign && p.canon && p !== sel)) labels.push([p, x, y, true]);
       continue;
     }
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     const show = tierShown(p.tier || 2, p) || p === sel || p === hover;
     if (!show && !tierShown((p.tier || 2) - 1, p)) continue;
-    const z = (p.tier === 1 ? 5 : p.tier === 2 ? 4 : 3.2) * (show ? 1 : .7);
+    if (p !== sel && dots.some(([a, b]) => Math.abs(a - x) < 7 && Math.abs(b - y) < 7)) continue; // too close to a bigger marker at this zoom
+    dots.push([x, y]);
+    const z = (p.tier === 1 ? 5 : p.tier === 2 ? 4 : 3.2) * (show ? 1 : .7), dim = S.campaign && p.canon;
+    if (dim) X.globalAlpha = 0.3;
     glyph(p, x, y, z);
+    X.globalAlpha = 1;
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
-    if (L.labels && show) labels.push([p, x, y, false, z]);
+    if (L.labels && show && !(dim && p.tier !== 1 && p !== sel)) labels.push([p, x, y, false, z]);
   }
-  const pri = l => (l[0] === sel ? -1 : 0) + (l[0].tier || 2) + (l[3] ? (l[0].kind === 'Warp storm' ? -.3 : .5) : 0);
+  const pri = l => (l[0] === sel ? -2 : 0) + (l[0].tier === 1 && !l[3] ? -1 : 0) + (l[0].tier || 2) + (l[3] ? (l[0].kind === 'Warp storm' ? -.3 : .5) : 0);
   labels.sort((a, b) => pri(a) - pri(b));
   const boxes = [];
   for (const [p, x, y, area, z] of labels) {
@@ -387,12 +499,12 @@ function drawPoints(L) {
     let lx, ly = y + 5;
     if (area) {
       X.font = `italic ${p.kind === 'Warp storm' ? 700 : 500} ${t1 ? 17 : 15}px Cinzel, serif`; X.textAlign = 'center';
-      X.fillStyle = p.kind === 'Warp storm' ? '#ffc0e4' : (SIDES[p.side] || '#ddd');
+      X.fillStyle = p.kind === 'Warp storm' ? '#ffc0e4' : !p.canon ? HB_LABEL : p.side === 'Imperium' ? '#cdbb92' : (SIDES[p.side] || '#ddd');
       lx = x;
     } else {
-      X.font = `${t1 ? 700 : 500} ${t1 ? 16 : 14}px ${t1 ? 'Cinzel, serif' : '"Alegreya Sans", sans-serif'}`;
-      X.textAlign = 'left'; X.fillStyle = p.canon ? '#f2e9d2' : '#a6ecf5';
-      lx = x + z + 6;
+      X.font = `${t1 || !p.canon ? 700 : 500} ${t1 ? 16 : 15}px ${t1 ? 'Cinzel, serif' : 'Alegreya, serif'}`;
+      X.textAlign = 'left'; X.fillStyle = p.canon ? INK : HB_LABEL;
+      lx = x + z + (p.canon ? (t1 ? 10 : 6) : 9);
     }
     const w = X.measureText(p.name).width, b = [(area ? lx - w / 2 : lx) - 4, ly - 15, w + 8, 20];
     const major = t1 && !area; b[4] = major;
@@ -409,7 +521,7 @@ function drawPoints(L) {
 function outline(t, x, y) { const f = X.fillStyle; X.lineWidth = 4; X.strokeStyle = 'rgba(4,5,10,.85)'; X.lineJoin = 'round'; X.strokeText(t, x, y); X.fillStyle = f; X.fillText(t, x, y); }
 
 function drawGhost() {
-  X.strokeStyle = '#7fd8e6'; X.lineWidth = 1.5; X.setLineDash([3, 3]);
+  X.strokeStyle = HB_LABEL; X.lineWidth = 1.5; X.setLineDash([3, 3]);
   X.beginPath(); X.arc(mouse[0], mouse[1], 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]);
 }
 
@@ -524,7 +636,7 @@ $('addBtn').onclick = () => { select(null); setMode('add'); };
 // a homebrew place that came from homebrew.js gets copied into the browser before editing
 function ownCopy(p) {
   let mine = S.places.find(q => q.id === p.id);
-  if (!mine) { mine = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes']) if (p[k] !== undefined) mine[k] = p[k]; S.places.push(mine); }
+  if (!mine) { mine = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img']) if (p[k] !== undefined) mine[k] = p[k]; S.places.push(mine); }
   return mine;
 }
 
@@ -536,18 +648,33 @@ function select(p) {
   showPlace(sel);
 }
 function srcName(u) { try { const h = new URL(u).hostname; return h.includes('lexicanum') ? 'Lexicanum' : h.includes('fandom') ? 'Fandom wiki' : h.includes('warhammer') ? 'Warhammer Community' : h.replace(/^www\./, ''); } catch (e) { return 'source'; } }
+function icon(p) { // small marker picture for the record and legend
+  const c = document.createElement('canvas'), d = 2; c.width = c.height = 22 * d;
+  const g = c.getContext('2d'); g.scale(d, d); glyph(Object.assign({}, p, { tier: 2 }), 11, 11, 5, g);
+  return c.toDataURL();
+}
 function showPlace(p) {
-  const c = SIDES[p.side] || '#bbb';
   const where = [segOf(p.x, p.y), halfOf(p.x, p.y)].filter(Boolean).join(' · ');
   const dist = Math.hypot(p.x - SOL.x, p.y - SOL.y);
   const tags = String(p.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+  const imgs = [].concat(p.img || []).filter(i => i && i.src && /^(https?:|data\/)/.test(i.src));
+  const rows = [
+    ['Classification', `<img class="ico" alt="" src="${icon(p)}">${esc(p.kind)}`],
+    ['Allegiance', esc(p.side)],
+    ['Location', esc(where)],
+    p.sector ? ['Sector', esc(p.sector)] : null,
+    ['From Terra', p.id === 'terra' ? 'Seat of the Imperium' : fmt(dist) + ' light-years' + (p.wasMoved ? ' <i>(your position)</i>' : '')],
+    p.r ? ['Extent', 'about ' + fmt(p.r * 2) + ' ly across'] : null,
+    p.status ? ['Status', `<b>${esc(p.status)}</b>`] : null,
+    AREA(p.kind) ? null : ['Tithe grade', p.tithe ? esc(p.tithe) : '<i class="dim">Unrecorded</i>'],
+  ].filter(Boolean);
   panel.innerHTML = `
     <button class="close" id="pClose" aria-label="Close">×</button>
-    ${p.canon ? '' : '<div class="hb">Homebrew</div>'}
+    <div class="rec">${p.canon ? 'Administratum record' : 'From your archive · homebrew'}</div>
     <h2>${esc(p.name)}</h2>
-    <p class="meta"><span class="chip" style="background:${c}"></span>${esc(p.kind)} · ${esc(p.side)}<br>${esc(where)}<br>${p.id === 'terra' ? 'Seat of the Imperium' : fmt(dist) + ' light-years from Terra'}${p.r ? ' · about ' + fmt(p.r * 2) + ' ly across' : ''}${p.wasMoved ? ' · <i>your position</i>' : ''}</p>
-    ${p.status ? `<p class="meta"><b>${esc(p.status)}</b></p>` : ''}
-    ${p.canon ? `<p class="note">${esc(p.note)}</p>${p.sector ? `<p class="small">Sector: ${esc(p.sector)}</p>` : ''}${p.where ? `<p class="small">Placement: ${esc(p.where)}</p>` : ''}${p.src ? `<p class="small">Sources: ${[].concat(p.src).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(', ')}</p>` : ''}` : (p.notes ? `<p class="note">${esc(p.notes)}</p>` : '<p class="note small">No notes yet. Press Edit to write some.</p>')}
+    <dl class="ledger">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${imgs.map(i => `<figure><a href="${esc(i.src)}" target="_blank" rel="noopener"><img src="${esc(i.src)}" alt="${esc(i.caption || p.name)}" loading="lazy"></a>${i.caption ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}
+    ${p.canon ? `<p class="note">${esc(p.note)}</p>${p.where ? `<p class="small">Placement: ${esc(p.where)}</p>` : ''}${p.src ? `<p class="small">Sources: ${[].concat(p.src).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(', ')}</p>` : ''}` : (p.notes ? `<p class="note">${esc(p.notes)}</p>` : '<p class="note small">No notes yet. Press Edit to write some.</p>')}
     ${tags.length ? '<div>' + tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') + '</div>' : ''}
     ${p.canon ? `<h3>Your notes</h3><textarea id="myNote" rows="6" placeholder="What this world is in your campaign">${esc(p.mine)}</textarea><div class="small" id="noteSaved">Saved as you type.</div>` : ''}
     <div class="row">
@@ -598,8 +725,10 @@ function openEditor(p) {
         <label>x (ly)<input name="x" type="number" step="10" value="${p.x}"></label>
         <label>y (ly)<input name="y" type="number" step="10" value="${p.y}"></label>
       </div>
+      <label>Tithe grade<input name="tithe" value="${esc(p.tithe || '')}" placeholder="e.g. Exactis Extremis, Solutio Tertius"></label>
       <label>Tags, separated by commas<input name="tags" value="${esc(p.tags)}" placeholder="campaign, sector, faction"></label>
       <label>Notes<textarea name="notes" rows="9" placeholder="History, people, threats, hooks…">${esc(p.notes)}</textarea></label>
+      <label>Pictures, one per line: link | caption<textarea name="img" rows="3" placeholder="https://… | Coat of arms">${esc([].concat(p.img || []).map(i => i.src + (i.caption ? ' | ' + i.caption : '')).join('\n'))}</textarea></label>
       <div class="row"><button class="gold" type="submit">Save</button><button type="button" id="edCancel">Cancel</button></div>
     </form>`;
   panel.hidden = false; panel.scrollTop = 0;
@@ -612,7 +741,9 @@ function openEditor(p) {
     e.preventDefault();
     const m = ownCopy(p);
     Object.assign(m, { name: f.name.value.trim() || 'Unnamed', kind: f.kind.value, side: f.side.value, tier: +f.tier.value,
-      x: +f.x.value || 0, y: +f.y.value || 0, tags: f.tags.value.trim(), notes: f.notes.value });
+      x: +f.x.value || 0, y: +f.y.value || 0, tags: f.tags.value.trim(), notes: f.notes.value, tithe: f.tithe.value.trim(),
+      img: f.img.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [src, ...c] = l.split('|'); return { src: src.trim(), caption: c.join('|').trim() }; }) });
+    if (!m.tithe) delete m.tithe; if (!m.img.length) delete m.img;
     if (AREA(m.kind)) m.r = Math.max(50, (+f.r.value || 2000) / 2); else delete m.r;
     save(); rebuild(); select(byId(p.id));
   };
@@ -651,6 +782,20 @@ q.onblur = () => setTimeout(() => hits.hidden = true, 150);
 $('layerList').innerHTML = LAYERS.map(([k, t]) => `<label><input type="checkbox" data-k="${k}"${S.layers[k] ? ' checked' : ''}>${t}</label>`).join('');
 $('layerList').onchange = e => { S.layers[e.target.dataset.k] = e.target.checked; save(); draw(); };
 if (innerWidth < 720) $('layers').open = false;
+{
+  const kinds = KINDS.filter(k => !AREA(k));
+  const row = (img, t) => `<li><img alt="" src="${img}">${t}</li>`;
+  const line = (css, t) => `<li><i class="ln" style="${css}"></i>${t}</li>`;
+  $('legendList').innerHTML = '<ul>' + kinds.map(k => row(icon({ kind: k, side: 'Imperium', canon: true }), k)).join('') + '</ul>'
+    + '<h4>Who holds it</h4><ul>' + Object.keys(SIDES).map(sd => row(icon({ kind: 'Hive world', side: sd, canon: true }), sd)).join('') + '</ul>'
+    + '<h4>Marks</h4><ul>' + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: true, status: 'Lost' }), 'Destroyed or lost')
+    + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: false }), 'Your homebrew')
+    + line('border-top:2px dashed #c9a45c', 'Your routes') + line('border-top:2px dashed #d678a0', 'Hive fleet path') + '</ul>';
+}
+const campBtn = $('campBtn');
+const syncCamp = () => { campBtn.setAttribute('aria-pressed', S.campaign ? 'true' : 'false'); campBtn.classList.toggle('on', !!S.campaign); };
+campBtn.onclick = () => { S.campaign = !S.campaign; save(); syncCamp(); draw(); };
+syncCamp();
 
 // ---------- save & share ----------
 const dlg = $('dataDlg'), txt = $('dataTxt'), msg = $('dataMsg');
@@ -658,7 +803,7 @@ function exportText() {
   rebuild();
   const moved = Object.assign({}, BASE.moved, S.moved), notes = Object.assign({}, BASE.notes, S.notes);
   for (const k in moved) if (!moved[k]) delete moved[k];
-  const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes']) if (p[k] !== undefined && p[k] !== '') o[k] = p[k]; return o; });
+  const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img']) if (p[k] !== undefined && p[k] !== '' && !(Array.isArray(p[k]) && !p[k].length)) o[k] = p[k]; return o; });
   return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }), null, 2) + ';\n';
 }
 $('dataBtn').onclick = () => { txt.value = exportText(); msg.textContent = ''; dlg.hidden = false; txt.focus(); txt.select(); };
