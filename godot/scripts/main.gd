@@ -27,7 +27,7 @@ const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 
 
 func _ready() -> void:
-	for name in ["crew", "rules", "text", "trail", "store", "events"]:
+	for name in ["crew", "rules", "text", "trail", "store", "events", "market", "fights", "hunting", "map_route"]:
 		data[name] = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % name))
 	game = Game.new(data)
 	trail = Node2D.new()
@@ -276,23 +276,78 @@ func show_town(index: int) -> void:
 	_hide_hud()
 	var place: Dictionary = data.trail.landmarks[index]
 	var column := _panel(place.name, "%d caps" % state.caps)
-	var last: bool = index == data.trail.landmarks.size() - 1
-	if last:
-		var words := _label("You made it to the end of the road in %d days. The rest of the journey's end is still to be built." % (int(state.day) - 1), 20)
-		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		column.add_child(words)
+	if index == data.trail.landmarks.size() - 1:
+		show_ending()
 		return
 	bought = {}
 	save_journey()
-	column.add_child(_button("Buy supplies", func(): show_store(index)))
-	var leaving := _button("Hit the trail" if index == 0 else "Leave town", func():
+	column.add_theme_constant_override("separation", 3)
+	var text: Dictionary = data.text
+	var options := [[text.townSupplies, func(): show_store(index)], [text.townTrade, func(): show_trade(index)]]
+	if index > 0:
+		options.append(["%s  (%d%%)" % [text.townRepair, state.wagon], func(): show_notice(place.name, game.repair(), func(): show_town(index))])
+		options.append(["%s  (%d caps)" % [text.townDoctor, game.doctor_cost()], func(): show_notice(place.name, game.doctor(), func(): show_town(index))])
+	options.append([text.townMap, func(): show_map(func(): show_town(index))])
+	options.append([text.townStart if index == 0 else text.townLeave, func():
 		if int(state.brahmin) < 1:
-			show_town(index)
-			return
-		set_off())
-	column.add_child(leaving)
-	if int(state.brahmin) < 1:
-		column.add_child(_label(str(data.text.get("townNeedBrahmin", "You need at least one brahmin to pull the wagon.")), 18, DIM.lightened(0.3)))
+			show_notice(place.name, str(text.townNeedBrahmin), func(): show_town(index))
+		else:
+			set_off()])
+	for option in options:
+		var button := _button(option[0], option[1], 19, 5)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		column.add_child(button)
+
+
+## A few words and a button to go back
+func show_notice(heading: String, words: String, back: Callable) -> void:
+	var column := _panel(heading, "%d caps" % state.caps)
+	var body := _label(words, 20)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(body)
+	var on := _button("Continue ›", back, 20, 6)
+	on.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(on)
+
+
+func show_trade(index: int, warning := "") -> void:
+	var place: Dictionary = data.trail.landmarks[index]
+	var column := _panel(str(data.text.tradeHeading), "%d caps   cargo %d/%d" % [state.caps, game.cargo_used(), game.cargo_room()])
+	var rows := GridContainer.new()
+	rows.columns = 6
+	rows.add_theme_constant_override("h_separation", 18)
+	rows.add_theme_constant_override("v_separation", 3)
+	column.add_child(rows)
+	for head in ["", "Have", "Buy", "Sell", "", ""]:
+		rows.add_child(_label(head, 15, DIM.lightened(0.3)))
+	for good in data.market.goods.size():
+		var price := float(place.goods[good]) if good < place.goods.size() else 0.0
+		rows.add_child(_label(data.market.goods[good].name, 19))
+		rows.add_child(_label(str(int(state.goods[good])), 19))
+		rows.add_child(_label(str(game.buy_price(price)) if price > 0 else "-", 19, DIM.lightened(0.3)))
+		rows.add_child(_label(str(game.sell_price(price)) if price > 0 else "-", 19, DIM.lightened(0.3)))
+		var sell := _button("Sell", func():
+			state.goods[good] = int(state.goods[good]) - 1
+			state.caps = int(state.caps) + game.sell_price(price)
+			show_trade(index), 16, 2)
+		sell.disabled = price <= 0 or int(state.goods[good]) < 1
+		rows.add_child(sell)
+		var buy := _button("Buy", func():
+			if game.cargo_used() >= game.cargo_room():
+				show_trade(index, str(data.text.tradeFull))
+			elif int(state.caps) < game.buy_price(price):
+				show_trade(index, str(data.text.townCantAfford))
+			else:
+				state.goods[good] = int(state.goods[good]) + 1
+				state.caps = int(state.caps) - game.buy_price(price)
+				show_trade(index), 16, 2)
+		buy.disabled = price <= 0
+		rows.add_child(buy)
+	column.add_child(_label(warning, 16, Color(0.98, 0.8, 0.4)))
+	var done := _button("Done ›", func(): show_town(index), 20, 6)
+	done.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(done)
 
 
 func show_store(index: int) -> void:
@@ -308,7 +363,9 @@ func show_store(index: int) -> void:
 		var price := int(round(float(item.price) * percent / 100.0))
 		var stock: String = item.stock
 		rows.add_child(_label(item.name, 20))
-		rows.add_child(_label("%d %s" % [state[stock], item.unit], 20))
+		var have := _label("%d %s" % [state[stock], item.unit], 20)
+		have.custom_minimum_size = Vector2(96, 0)              # (so the buttons don't shift as the number grows)
+		rows.add_child(have)
 		rows.add_child(_label("%dc" % price, 20, DIM.lightened(0.3)))
 		var less := _button("-", func():
 			state[stock] -= int(item.bundle)
@@ -479,8 +536,8 @@ func _show_outcome(index: int, picked: int, begun: Dictionary) -> void:
 	var outcome: Dictionary = game.choose(index, picked, begun)
 	for death in game.take_deaths():
 		pending.push_front(func(): show_page(str(data.crew.deathHeading), death.text))
-	if outcome.fight != "":
-		outcome.lines.append("(a fight would start here: not built yet)")
+	if outcome.fight != "" and data.fights.groups.has(outcome.fight):
+		pending.push_front(func(): start_fight(outcome.fight))
 	show_page(begun.title, outcome.body, outcome.lines)
 
 
@@ -489,13 +546,10 @@ func show_end(how: String) -> void:
 	traveling = false
 	trail.moving = false
 	_hide_hud()
-	var words: Variant = data.text.get("stranded" if how != "died" else "died", "The journey ends here.")
-	if words is Dictionary:
-		words = words.get(how, words.values()[0])
-	if words is Array:
-		words = "\n\n".join(words)
-	var column := _panel("The journey ends")
-	var body := _label(str(words), 19)
+	var words: Dictionary = data.text.get("died" if how == "died" else "stranded", {})
+	DirAccess.remove_absolute(SAVE)
+	var column := _panel(str(words.get("heading", "The journey ends")))
+	var body := _label(str(words.get("body", "The journey ends here.")), 19)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
@@ -512,7 +566,7 @@ func show_arrival(index: int) -> void:
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(words)
-	column.add_child(_button("Continue ›", func(): show_town(index), 20, 6))
+	column.add_child(_button("Continue ›", func(): show_town(index) if place.town else show_sight(index), 20, 6))
 
 
 func _process(delta: float) -> void:
@@ -578,7 +632,18 @@ func show_menu() -> void:
 	options.add_theme_constant_override("separation", 3)
 	halves.add_child(options)
 	var text: Dictionary = data.text
-	for option in [[text.menuContinue, resume], [text.menuCrew, show_crew], [text.menuPaceRations, show_pace], [text.menuRest, rest_a_day]]:
+	var choices := [[text.menuContinue, resume]]
+	var sight := game.sight_ahead()
+	if game.at_sight() >= 0:
+		choices.append([str(text.menuExplore).replace("{name}", game.landmarks[game.at_sight()].name), func(): show_sight(game.at_sight())])
+	elif sight >= 0:
+		var stopping: bool = int(state.get("stop_at", -1)) == sight
+		choices.append([("Don't stop at %s" if stopping else "Stop at %s") % game.landmarks[sight].name, func():
+			state.stop_at = -1 if stopping else sight
+			show_menu()])
+	choices += [[text.menuCrew, show_crew], [text.menuPaceRations, show_pace], [data.hunting.menuLabel, start_hunt], [text.menuRest, rest_a_day],
+		[text.menuMap, func(): show_map(show_menu)]]
+	for option in choices:
 		var button := _button(option[0], option[1], 18, 5)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		options.add_child(button)
@@ -670,3 +735,178 @@ func show_pace() -> void:
 	var back_button := _button("Back", show_menu, 18, 5)
 	back_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	column.add_child(back_button)
+
+
+# ---- Sights ----------------------------------------------------------------------------
+
+func show_sight(index: int) -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	save_journey()
+	var place: Dictionary = data.trail.landmarks[index]
+	var name: String = place.name
+	var column := _panel(name)
+	var look := _button(str(data.text.menuExplore).replace("{name}", name), func():
+		state.explored[name] = true
+		pending = [func(): show_event(game.pick_event(name, "explore")), func(): show_sight(index)]
+		_next(), 19, 5)
+	look.disabled = state.explored.has(name) or game.pick_event(name, "explore") < 0
+	column.add_child(look)
+	var camp := _button(str(data.text.menuRestAt).replace("{name}", name), func():
+		state.camped[name] = true
+		var event := game.pick_event(name, "camp")
+		game.start_day()
+		game.advance_day(true)
+		pending = []
+		for death in game.take_deaths():
+			pending.append(func(): show_page(str(data.crew.deathHeading), death.text))
+		if event >= 0:
+			pending.append(func(): show_event(event))
+		pending.append(func(): show_sight(index))
+		_next(), 19, 5)
+	camp.disabled = state.camped.has(name)
+	column.add_child(camp)
+	column.add_child(_button(str(data.text.townLeave), set_off, 19, 5))
+
+
+# ---- The map ---------------------------------------------------------------------------
+
+func show_map(back: Callable) -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	var column := _panel("The road", "Mile %d of %d" % [state.miles, game.trail_length()])
+	var amber := Color(0.98, 0.76, 0.36)
+	var chart := Control.new()
+	chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chart.custom_minimum_size = Vector2(0, 240)
+	column.add_child(chart)
+	var road: Array = data.map_route.map.road
+	var wide := float(data.map_route.map.width)
+	var tall := float(data.map_route.map.height)
+	var fit := func(point: Array) -> Vector2: return Vector2(float(point[0]) / wide * 800.0 + 10.0, float(point[1]) / tall * 230.0 + 4.0)
+	var line := Line2D.new()
+	line.width = 3.0
+	line.default_color = Color(amber, 0.55)
+	for point in road:
+		line.add_point(fit.call(point))
+	chart.add_child(line)
+	# Each stop sits along the road by its mileage, and so does the caravan
+	var length := float(game.trail_length())
+	for index in game.landmarks.size():
+		var place: Dictionary = game.landmarks[index]
+		var at: Vector2 = fit.call(road[int(float(place.mile) / length * (road.size() - 1))])
+		var dot := ColorRect.new()
+		dot.color = amber if place.town else Color(amber, 0.6)
+		dot.size = Vector2(9, 9) if place.town else Vector2(6, 6)
+		dot.position = at - dot.size / 2.0
+		chart.add_child(dot)
+		var name := _label(place.name, 13, amber if int(place.mile) <= int(state.miles) else Color(amber, 0.6))
+		name.position = at + Vector2(-20, 8 if index % 2 == 0 else -24)
+		chart.add_child(name)
+	var here: Vector2 = fit.call(road[int(float(state.miles) / length * (road.size() - 1))])
+	var marker := ColorRect.new()
+	marker.color = GREEN
+	marker.size = Vector2(11, 11)
+	marker.position = here - marker.size / 2.0
+	marker.rotation = PI / 4.0
+	marker.pivot_offset = marker.size / 2.0
+	chart.add_child(marker)
+	var close := _button("Back", back, 18, 5)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(close)
+
+
+# ---- Fights and hunting ----------------------------------------------------------------
+
+func start_fight(name: String) -> void:
+	_clear()
+	_hide_hud()
+	trail.moving = false
+	traveling = false                    # (the day waits while this plays out)
+	var fight := Shoot.new()
+	ui.add_child(fight)
+	fight.start_fight(game, name)
+	fight.done.connect(func(result: Dictionary):
+		var group: Dictionary = data.fights.groups[name]
+		var how: Dictionary = group.won if result.won else group.lost
+		var words: String = str(data.fights.ranText) if result.ran else str(how.text)
+		var lines: Array = game.apply_named(how.effects)
+		for death in game.take_deaths():
+			pending.push_front(func(): show_page(str(data.crew.deathHeading), death.text))
+		show_page(str(data.fights.wonHeading if result.won else data.fights.lostHeading), words, lines))
+
+
+func start_hunt() -> void:
+	if int(state.ammo) < 1:
+		show_notice(str(data.hunting.heading), str(data.hunting.noAmmo), show_menu)
+		return
+	_clear()
+	_hide_hud()
+	trail.moving = false
+	traveling = false                    # (the day waits while this plays out)
+	var hunt := Shoot.new()
+	ui.add_child(hunt)
+	hunt.start_hunt(game)
+	hunt.done.connect(func(result: Dictionary):
+		var kept := mini(int(result.meat), int(data.hunting.carryLimit))
+		state.food = int(state.food) + kept
+		var words: String = str(data.hunting.nothing)
+		if kept > 0:
+			var list := []
+			for animal in result.bagged:
+				list.append("%d %s" % [result.bagged[animal], animal])
+			words = str(data.hunting.bagged).replace("{list}", ", ".join(list)) + "\n\n" + str(data.hunting.broughtBack).replace("{n}", str(kept))
+		# A hunt takes the rest of the day
+		game.start_day()
+		game.advance_day(true)
+		pending = []
+		for death in game.take_deaths():
+			pending.append(func(): show_page(str(data.crew.deathHeading), death.text))
+		pending.append(show_menu)
+		show_page(str(data.hunting.heading), words, ["Food +%d" % kept] if kept > 0 else []))
+
+
+# ---- The end of the road ---------------------------------------------------------------
+
+func show_ending() -> void:
+	traveling = false
+	trail.moving = false
+	_hide_hud()
+	DirAccess.remove_absolute(SAVE)
+	pending = []
+	for page in game.epilogues():
+		pending.append(func(): show_page(str(page.heading), str(page.text)))
+	pending.append(show_score)
+	var last: Dictionary = game.landmarks[-1]
+	show_page(str(last.name), str(last.get("arrival", "")))
+
+
+func show_score() -> void:
+	var column := _panel(str(data.text.scoreHeading), "%d days" % (int(state.day) - 1))
+	var rows := GridContainer.new()
+	rows.columns = 2
+	rows.add_theme_constant_override("h_separation", 60)
+	column.add_child(rows)
+	var tally: Array = game.score()
+	for index in tally.size():
+		var final: bool = index == tally.size() - 1
+		rows.add_child(_label(str(tally[index][0]), 22 if final else 17, GREEN if final else DIM.lightened(0.3)))
+		rows.add_child(_label(str(tally[index][1]), 22 if final else 17))
+	var again := _button("Back to the title", func(): chosen = []; show_title(), 18, 5)
+	again.size_flags_horizontal = Control.SIZE_SHRINK_END
+	column.add_child(again)
+
+
+## For testing from a keyboard: F8 starts a fight, F9 jumps to the end of the road
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed) or state.is_empty():
+		return
+	if event.keycode == KEY_F8:
+		pending = []
+		start_fight("raiders")
+	elif event.keycode == KEY_F9:
+		state.miles = game.trail_length()
+		state.next = game.landmarks.size() - 1
+		show_ending()

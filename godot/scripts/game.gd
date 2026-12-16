@@ -54,6 +54,7 @@ func new_journey(hired: Array) -> void:
 		caps = int(rules.startingCaps), food = 0, water = 0, ammo = 0, stimpaks = 0, radaway = 0, brahmin = 0, parts = 0, wagon = 100,
 		pace = int(rules.defaultPace), rations = int(rules.defaultRations), wild = false,
 		memories = {}, seen = {}, gap = {}, story_day = -99, weather = "", weather_day = 0, yesterday = "",
+		goods = data.market.goods.map(func(_good): return 0), stop_at = -1, explored = {}, camped = {},
 	}
 
 
@@ -359,14 +360,17 @@ func advance_day(resting := false) -> Dictionary:
 			result.stop = true
 
 	if not resting and status() == "traveling":
-		var miles := mini(daily_miles(), int(landmarks[next_town()].mile) - int(state.miles))
+		var stop_at := int(state.get("stop_at", -1))
+		var stopping := is_sight(stop_at) and stop_at >= int(state.next) and int(landmarks[stop_at].mile) > int(state.miles)
+		var miles := mini(daily_miles(), int(landmarks[stop_at if stopping else next_town()].mile) - int(state.miles))
 		state.miles = int(state.miles) + miles
-		while is_sight(int(state.next)) and int(landmarks[int(state.next)].mile) <= int(state.miles):
+		while is_sight(int(state.next)) and int(landmarks[int(state.next)].mile) <= int(state.miles) and not (stopping and int(state.next) == stop_at):
 			result.passed.append(int(state.next))
 			state.next = int(state.next) + 1
 		if miles_to_next() == 0:
 			result.landmark = int(state.next)
 			result.stop = true
+			state.stop_at = -1
 			if int(state.next) == landmarks.size() - 1:
 				result.result = "arrived"
 			else:
@@ -657,3 +661,136 @@ func from_save(text: String) -> bool:
 func at_town() -> int:
 	var index := int(state.next) - 1
 	return index if index >= 0 and landmarks[index].town and int(landmarks[index].mile) == int(state.miles) else -1
+
+
+# ---- Sights, trade, and town services --------------------------------------------------
+
+## The sight the caravan is stopped at, or -1 on the open road
+func at_sight() -> int:
+	var index := int(state.next) - 1
+	return index if is_sight(index) and int(landmarks[index].mile) == int(state.miles) else -1
+
+
+## The next sight before the next town, or -1
+func sight_ahead() -> int:
+	var index := int(state.next)
+	return index if is_sight(index) else -1
+
+
+func cargo_used() -> int:
+	var total := 0
+	for crates in state.goods:
+		total += int(crates)
+	return total
+
+
+func cargo_room() -> int:
+	return int(state.brahmin) * int(rules.cargoPerBrahmin)
+
+
+## What you pay for something priced at `price`: a silver tongue gets a discount
+func buy_price(price: float) -> int:
+	var charm := float(members[0].special[3])
+	return maxi(int(floor((price * (100.0 - (charm - float(rules.specialAverage)) * float(rules.charismaDiscount)) + 50.0) / 100.0)), 1)
+
+
+func sell_price(price: float) -> int:
+	var charm := float(members[0].special[3])
+	var value := int(floor((price * (float(rules.sellPercent) + (charm - float(rules.specialAverage)) * float(rules.charismaDiscount)) + 50.0) / 100.0))
+	return maxi(mini(value, buy_price(price) - 1), 1)
+
+
+## Mends the wagon as far as the caps go. Returns what to tell the player.
+func repair() -> String:
+	var points := 100 - int(state.wagon)
+	if points <= 0:
+		return data.text.townRepairNone
+	points = mini(points, int(state.caps) / int(rules.repairCost))
+	state.wagon = int(state.wagon) + points
+	state.caps = int(state.caps) - points * int(rules.repairCost)
+	return data.text.townRepairPartial if int(state.wagon) < 100 else data.text.townRepairDone
+
+
+func doctor_cost() -> int:
+	return living() * int(rules.doctorCost)
+
+
+func doctor() -> String:
+	var needed: bool = state.crew.any(func(member): return member.alive and (int(member.health) < int(rules.maxHealth) or member.sick or member.injured))
+	if not needed:
+		return data.text.townDoctorNone
+	if int(state.caps) < doctor_cost():
+		return data.text.townCantAfford
+	state.caps = int(state.caps) - doctor_cost()
+	for member in state.crew:
+		if member.alive:
+			change_health(member, int(rules.doctorHeal), "exhaustion")
+			member.sick = false
+			member.injured = false
+	return data.text.townDoctorDone
+
+
+# ---- Fights, hunting, and the end of the road -------------------------------------------
+
+## What a fight or its loss does to the caravan, as lines to show
+func apply_named(effects: Dictionary) -> Array:
+	var list := []
+	for stat in effects:
+		list.append({stat = stat, value = effects[stat]})
+	return apply_effects(list, pick_victim())
+
+
+## What became of each hand, and of the people met along the way: pages of { heading, text }
+func epilogues() -> Array:
+	var pages := []
+	for index in range(1, members.size()):
+		var person: Dictionary = members[index]
+		var alive: bool = state.crew[index].alive
+		var words: String = str(person.get("epilogue" if alive else "epilogueDead", ""))
+		if words == "":
+			continue
+		for extra in person.get("epilogueIf", []):
+			var together := true
+			if extra.has("with"):
+				together = _has_person(extra["with"])
+			var ruled_out: bool = extra.has("without") and state.memories.has(extra.without)
+			var fits: bool = (not alive) if extra.get("dead", false) else alive
+			if state.memories.has(extra.memory) and fits and together and not ruled_out:
+				words += "\n\n" + str(extra.text)
+		pages.append({heading = person.name, text = named(words, person.name)})
+	var behind := []
+	for line in data.crew.afterword:
+		if state.memories.has(line.memory) and not (line.has("without") and state.memories.has(line.without)):
+			behind.append(line.text)
+	if not behind.is_empty():
+		pages.append({heading = data.crew.afterwordHeading, text = "\n\n".join(behind)})
+	return pages
+
+
+## The final tally: rows of [what, caps], the last one the total
+func score() -> Array:
+	var survivors := 0
+	var health := 0
+	for member in state.crew:
+		if member.alive:
+			survivors += int(rules.scorePerSurvivor)
+			health += int(member.health) * int(rules.scorePerHealth)
+	var cargo := 0
+	var prices: Array = landmarks[-1].get("goods", [])
+	for index in state.goods.size():
+		if index < prices.size() and float(prices[index]) > 0:
+			cargo += int(state.goods[index]) * sell_price(float(prices[index]))
+	var rows := [["Caps", int(state.caps)], ["Cargo sold at the end of the road", cargo]]
+	for find in data.market.get("curios", []):
+		if state.memories.has(find.memory):
+			rows.append([find.name, int(find.caps)])
+	rows.append(["Crew alive", survivors])
+	rows.append(["Crew health", health])
+	rows.append(["Brahmin", int(state.brahmin) * int(rules.scorePerBrahmin)])
+	rows.append(["Supplies left", int(state.parts) * int(rules.scorePerSparePart) + int(state.stimpaks) * int(rules.scorePerStimpak)])
+	rows.append(["Speed bonus", maxi(int(rules.scoreTargetDays) - (int(state.day) - 1), 0) * int(rules.scorePerDaySaved)])
+	var total := 0
+	for row in rows:
+		total += row[1]
+	rows.append(["Total", total])
+	return rows
