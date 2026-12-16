@@ -750,7 +750,13 @@ function select(p) {
   if (!sel) { panel.hidden = true; return; }
   showPlace(sel);
 }
-function srcName(u) { try { const h = new URL(u).hostname; return h.includes('lexicanum') ? 'Lexicanum' : h.includes('fandom') ? 'Fandom wiki' : h.includes('warhammer') ? 'Warhammer Community' : h.replace(/^www\./, ''); } catch (e) { return 'source'; } }
+function srcName(u) {
+  try {
+    const url = new URL(u), h = url.hostname, m = url.pathname.match(/\/wiki\/([^?#]+)/);
+    const page = m ? ' · ' + decodeURIComponent(m[1]).replace(/_/g, ' ') : '';
+    return h.includes('lexicanum') ? 'Lexicanum' + page : h.includes('fandom') ? 'Fandom wiki' + page : h.includes('warhammer') ? 'Warhammer Community' : h.replace(/^www\./, '');
+  } catch (e) { return 'source'; }
+}
 function icon(p) { // small marker picture for the record and legend
   const c = document.createElement('canvas'), d = 2; c.width = c.height = 22 * d;
   const g = c.getContext('2d'); g.scale(d, d); glyph(Object.assign({}, p, { rk: 2 }), 11, 11, 5, g);
