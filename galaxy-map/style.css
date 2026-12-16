@@ -41,6 +41,7 @@ h1 small{display:block;font:italic 400 14px Alegreya,serif;color:var(--dim);lett
 #legend li img{width:22px;height:22px}
 #legend h4{font:600 12px Cinzel,serif;color:var(--gold);margin:10px 0 4px}
 #legend .ln{display:inline-block;width:22px}
+#legend .unsure{display:inline-block;width:16px;height:16px;margin:0 3px;border-radius:50%;border:1.5px dotted #c9a45c;background:radial-gradient(#e2bb6299 35%,transparent 40%)}
 #layers summary,#legend summary{font:700 14px Cinzel,serif;cursor:pointer;padding:4px 0;color:var(--gold2)}
 #layers label{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:15px;cursor:pointer}
 #layers input{width:18px;height:18px;accent-color:var(--gold)}

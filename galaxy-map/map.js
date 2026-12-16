@@ -14,7 +14,7 @@ const INK = '#ebe0c6', BRASS = '#c9a45c', HB_IVORY = '#e8e0cf', HB_GOLD = '#b69a
 const KINDS = ['Throne world','Hive world','Forge world','Knight world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
 const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
-const LAYERS = [['galaxy','Starfield'],['astro','Astronomican & the Nihilus dark'],['segs','Segmentums'],['rift','Great Rift & storms'],['shimmer','Warp shimmer'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
+const LAYERS = [['galaxy','Starfield'],['astro','Astronomican & the Nihilus dark'],['segs','Segmentums'],['rift','Great Rift & storms'],['shimmer','Warp shimmer'],['regions','Regions'],['canon','Canon worlds'],['unsure','Uncertain places (estimates)'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Math.round(n).toLocaleString('en-US').replace('-', '−');
@@ -377,6 +377,7 @@ function drawRift(t, shimmer) {
 
 function visible(p, L) {
   if (p.canon ? !L.canon : !L.homebrew) return false;
+  if (p.uncertain && !L.unsure) return false;
   if (p.in && p !== sel && closed(byId(p.in), OPEN_AT[p.rk])) return false;
   if (AREA(p.kind)) return p.kind === 'Warp storm' ? L.rift : L.regions;
   return true;
@@ -504,9 +505,10 @@ function drawPoints(L) {
     if (p !== sel && dots.some(([a, b]) => Math.abs(a - x) < 7 && Math.abs(b - y) < 7)) continue; // too close to a bigger marker at this zoom
     dots.push([x, y]);
     const z = [0, 5, 4.5, 4, 3.6, 3.2][p.rk] * (show ? 1 : .7), dim = S.campaign && p.canon;
-    if (dim) X.globalAlpha = 0.3;
+    X.globalAlpha = (dim ? 0.3 : 1) * (p.uncertain ? 0.6 : 1);
     glyph(p, x, y, z);
     X.globalAlpha = 1;
+    if (p.uncertain) { X.strokeStyle = 'rgba(201,164,92,.75)'; X.lineWidth = 1; X.setLineDash([1.5, 2.5]); X.beginPath(); X.arc(x, y, z + 4, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
     if (L.labels && show && !(dim && p.rk !== 1 && p !== sel)) labels.push([p, x, y, false, z]);
   }
@@ -522,7 +524,8 @@ function drawPoints(L) {
       lx = x;
     } else {
       X.font = `${t1 || !p.canon ? 700 : 500} ${t1 ? 16 : 15}px ${t1 ? 'Cinzel, serif' : 'Alegreya, serif'}`;
-      X.textAlign = 'left'; X.fillStyle = p.canon ? INK : HB_LABEL;
+      if (p.uncertain) X.font = `italic 500 15px Alegreya, serif`;
+      X.textAlign = 'left'; X.fillStyle = !p.canon ? HB_LABEL : p.uncertain ? '#b9b09b' : INK;
       lx = x + z + (p.canon ? (t1 ? 10 : 6) : 9);
     }
     const w = X.measureText(p.name).width, major = t1 && !area;
@@ -667,6 +670,12 @@ function ownCopy(p) {
 
 // ---------- side panel ----------
 const panel = $('panel');
+function zoomFor(p) { // close enough to see it, and to open the region it sits in
+  let z = Math.max(V.s, p.r ? Math.min(W, H) / (p.r * 3.2) : fitS * 9);
+  const par = p.in && byId(p.in);
+  if (par && par.r) z = Math.max(z, (OPEN_AT[p.rk] + 20) / par.r);
+  return z;
+}
 function select(p) {
   sel = p || null; draw();
   if (!sel) { panel.hidden = true; return; }
@@ -691,6 +700,7 @@ function showPlace(p) {
     ['From Terra', p.id === 'terra' ? 'Seat of the Imperium' : fmt(dist) + ' light-years' + (p.wasMoved ? ' <i>(your position)</i>' : '')],
     p.r ? ['Extent', 'about ' + fmt(p.r * 2) + ' ly across'] : null,
     p.status ? ['Status', `<b>${esc(p.status)}</b>`] : null,
+    p.uncertain ? ['Certainty', '<span><i>Estimate</i>: the name or the spot may be wrong</span>'] : null,
     AREA(p.kind) ? null : ['Tithe grade', p.tithe ? esc(p.tithe) : '<i class="dim">Unrecorded</i>'],
   ].filter(Boolean);
   panel.innerHTML = `
@@ -719,7 +729,7 @@ function showPlace(p) {
     else ownCopy(p).tier = r;
     save(); rebuild(); sel = byId(p.id); showPlace(sel); draw();
   };
-  $('pZoom').onclick = () => flyTo(p.x, p.y, Math.max(V.s, p.r ? Math.min(W, H) / (p.r * 3.2) : fitS * 9));
+  $('pZoom').onclick = () => flyTo(p.x, p.y, zoomFor(p));
   if (p.canon) {
     $('myNote').oninput = e => { S.notes[p.id] = e.target.value; if (!e.target.value) delete S.notes[p.id]; save(); p.mine = e.target.value; };
     if ($('pReset')) $('pReset').onclick = () => { S.moved[p.id] = null; save(); rebuild(); select(byId(p.id)); };
@@ -797,7 +807,7 @@ function runSearch() {
 function go(p) {
   if (!p) return;
   q.value = ''; hits.hidden = true; q.blur();
-  select(p); flyTo(p.x, p.y, Math.max(V.s, p.r ? Math.min(W, H) / (p.r * 3.2) : fitS * 9));
+  select(p); flyTo(p.x, p.y, zoomFor(p));
 }
 q.oninput = runSearch;
 q.onkeydown = e => {
@@ -823,6 +833,7 @@ if (innerWidth < 720) $('layers').open = false;
     + '<h4>Who holds it</h4><ul>' + Object.keys(SIDES).map(sd => row(icon({ kind: 'Hive world', side: sd, canon: true }), sd)).join('') + '</ul>'
     + '<h4>Marks</h4><ul>' + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: true, status: 'Lost' }), 'Destroyed or lost')
     + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: false }), 'Your homebrew')
+    + `<li><i class="unsure"></i>Uncertain (estimate)</li>`
     + line('border-top:2px dashed #c9a45c', 'Your routes') + line('border-top:2px dashed #d678a0', 'Hive fleet path') + '</ul>';
 }
 const campBtn = $('campBtn');
