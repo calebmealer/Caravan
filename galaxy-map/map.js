@@ -3,8 +3,11 @@
 const $ = id => document.getElementById(id);
 const C = $('map'), X = C.getContext('2d');
 const KEY = 'galaxy-map.v1';
-const RIM = 50000;                       // galaxy radius in light-years
-const SOL = { x: -16000, y: 6000 }, SOL_R = 9000;
+const FR = window.FRAME;
+const RIM = 54000;                       // galaxy radius in light-years
+const SOL = { x: FR.solar.x, y: FR.solar.y }, SOL_R = FR.solar.r;
+const SEGS = Object.entries(FR.segments).map(([k, pts]) => ({ name: 'Segmentum ' + k[0].toUpperCase() + k.slice(1), pts }));
+const RIFT = FR.rift;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const KINDS = ['Throne world','Hive world','Forge world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
@@ -44,17 +47,20 @@ rebuild();
 const byId = id => ALL.find(p => p.id === id);
 
 function segOf(x, y) {
-  if (Math.hypot(x, y) > RIM * 1.04) return 'Beyond the galactic rim';
-  const dx = x - SOL.x, dy = y - SOL.y;
-  if (Math.hypot(dx, dy) < SOL_R) return 'Segmentum Solar';
-  const a = Math.atan2(dy, dx) * 180 / Math.PI;
-  if (a >= -50 && a < 60) return 'Segmentum Ultima';
-  if (a >= 60 && a < 140) return 'Segmentum Tempestus';
-  if (a >= -140 && a < -50) return 'Segmentum Obscurus';
-  return 'Segmentum Pacificus';
+  if (Math.hypot(x - SOL.x, y - SOL.y) < SOL_R) return 'Segmentum Solar';
+  for (const g of SEGS) if (inPoly(x, y, g.pts)) return g.name;
+  return Math.hypot(x, y) > RIM * 0.8 ? 'Beyond the segmentums, near the rim' : 'Between the segmentums';
+}
+function inPoly(x, y, P) {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [xi, yi] = P[i], [xj, yj] = P[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
 }
 function riftY(x) { // y of the rift at x, or null outside it
-  const R = window.RIFT;
+  const R = RIFT;
   for (let i = 1; i < R.length; i++) {
     const [x0, y0] = R[i - 1], [x1, y1] = R[i];
     if (x >= x0 && x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
@@ -229,49 +235,53 @@ function drawGrid() {
 }
 
 function drawSegs() {
-  X.save();
-  X.beginPath(); X.arc(sx(0), sy(0), RIM * 1.02 * V.s, 0, Math.PI * 2); X.clip();
-  X.strokeStyle = 'rgba(226,187,98,.38)'; X.lineWidth = 1.2; X.setLineDash([8, 6]);
+  X.strokeStyle = 'rgba(226,187,98,.45)'; X.lineWidth = 1.2; X.setLineDash([8, 6]);
   X.beginPath(); X.arc(sx(SOL.x), sy(SOL.y), SOL_R * V.s, 0, Math.PI * 2); X.stroke();
-  for (const deg of [-50, 60, 140, -140]) {
-    const a = deg * Math.PI / 180;
-    X.beginPath();
-    X.moveTo(sx(SOL.x + Math.cos(a) * SOL_R), sy(SOL.y + Math.sin(a) * SOL_R));
-    X.lineTo(sx(SOL.x + Math.cos(a) * 90000), sy(SOL.y + Math.sin(a) * 90000));
-    X.stroke();
+  for (const g of SEGS) {
+    X.beginPath(); g.pts.forEach(([x, y], i) => i ? X.lineTo(sx(x), sy(y)) : X.moveTo(sx(x), sy(y))); X.closePath();
+    X.fillStyle = SEGFILL[g.name] || 'transparent'; X.fill(); X.stroke();
   }
-  X.restore(); X.setLineDash([]);
+  X.setLineDash([]);
   if (!S.layers.labels) return;
   const big = Math.max(13, Math.min(30, V.s / fitS * 15));
-  const lab = [['Segmentum Obscurus', -112, 37000], ['Segmentum Ultima', 5, 34000], ['Segmentum Tempestus', 100, 24000], ['Segmentum Pacificus', 180, 22000]];
-  for (const [t, deg, d] of lab) { const a = deg * Math.PI / 180; LOW.push([t, sx(SOL.x + Math.cos(a) * d), sy(SOL.y + Math.sin(a) * d), `700 ${big}px Cinzel, serif`, 'rgba(226,187,98,.5)']); }
-  LOW.push(['Segmentum Solar', sx(SOL.x), sy(SOL.y + SOL_R * 0.55), `700 ${big}px Cinzel, serif`, 'rgba(226,187,98,.5)']);
+  const lab = [['Segmentum Obscurus', -28000, -27000], ['Segmentum Ultima', 18000, 14500], ['Segmentum Tempestus', -22000, 28500], ['Segmentum Pacificus', -46000, -1500], ['Segmentum Solar', SOL.x, SOL.y + SOL_R * 0.6]];
+  for (const [t, x, y] of lab) LOW.push([t, sx(x), sy(y), `700 ${big}px Cinzel, serif`, 'rgba(226,187,98,.55)']);
   LOW.push(['Galactic core', sx(0), sy(2600), `italic ${big * 0.62}px "Alegreya Sans", sans-serif`, 'rgba(255,240,210,.55)']);
 }
+const SEGFILL = { 'Segmentum Obscurus': 'rgba(200,60,60,.06)', 'Segmentum Pacificus': 'rgba(60,170,90,.06)', 'Segmentum Tempestus': 'rgba(70,90,220,.07)', 'Segmentum Ultima': 'rgba(200,200,210,.035)' };
+
+// the Great Rift and other storms, from a greyscale picture tinted once
+let warpImg = null;
+(function loadWarp() {
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    try {
+      const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) { const v = a[i]; a[i] = 190; a[i + 1] = 40; a[i + 2] = 130; a[i + 3] = v * 0.62; }
+      g.putImageData(d, 0, 0);
+    } catch (e) {}
+    warpImg = c; draw();
+  };
+  im.src = FR.warp.src;
+})();
 
 function drawRift() {
-  const R = window.RIFT;
-  X.save();
-  X.globalCompositeOperation = 'lighter'; X.lineCap = X.lineJoin = 'round';
-  const rr = rng(77);
-  for (const [w, c] of [[2600, 'rgba(150,30,110,.10)'], [1500, 'rgba(200,50,140,.16)'], [700, 'rgba(240,90,180,.22)'], [220, 'rgba(255,180,230,.45)']]) {
-    X.strokeStyle = c; X.lineWidth = Math.max(1, w * V.s);
-    X.beginPath();
-    R.forEach(([x, y], i) => {
-      const jx = (rr() - .5) * w * .3, jy = (rr() - .5) * w * .3;
-      i ? X.lineTo(sx(x + jx), sy(y + jy)) : X.moveTo(sx(x), sy(y));
-    });
-    X.stroke();
+  const R = RIFT, w = FR.warp;
+  if (warpImg) {
+    X.save(); X.globalCompositeOperation = 'lighter'; X.imageSmoothingEnabled = true;
+    X.drawImage(warpImg, sx(w.x0), sy(w.y0), w.w * V.s, w.h * V.s);
+    X.restore();
   }
-  X.restore();
   if (S.layers.labels) {
     const big = Math.max(12, Math.min(24, V.s / fitS * 12));
     X.font = `italic 700 ${big}px Cinzel, serif`; X.textAlign = 'center'; X.fillStyle = 'rgba(255,170,220,.9)';
-    X.save(); const [ax, ay] = R[4], [bx, by] = R[5];
+    X.save(); const [ax, ay] = R[11], [bx, by] = R[13];
     X.translate(sx((ax + bx) / 2), sy((ay + by) / 2)); X.rotate(Math.atan2(by - ay, bx - ax));
     X.fillText('The Great Rift', 0, -big * 0.9); X.restore();
     const f = `italic ${Math.max(13, big * 0.7)}px "Alegreya Sans", sans-serif`;
-    LOW.push(['Imperium Nihilus', sx(8000), sy(-17000), f, 'rgba(255,200,230,.6)'], ['Imperium Sanctus', sx(6000), sy(12000), f, 'rgba(255,200,230,.6)']);
+    LOW.push(['Imperium Nihilus', sx(9000), sy(-20000), f, 'rgba(255,200,230,.6)'], ['Imperium Sanctus', sx(-6000), sy(20000), f, 'rgba(255,200,230,.6)']);
   }
 }
 
@@ -294,7 +304,7 @@ function drawAreas(L) {
       X.strokeStyle = 'rgba(255,150,220,.35)'; X.lineWidth = 1.5;
       for (let k = 0; k < 3; k++) { X.beginPath(); X.arc(x, y, r * (.35 + k * .2), k * 1.7, k * 1.7 + Math.PI * 1.2); X.stroke(); }
       X.restore();
-    } else {
+    } else if (!p.wide) {
       const c = SIDES[p.side] || '#bbb';
       X.fillStyle = c + '14'; X.strokeStyle = c + (p === sel ? 'ee' : '88');
       X.lineWidth = p === sel ? 2 : 1.2; X.setLineDash(p.canon ? [6, 5] : [2, 4]);
@@ -304,6 +314,7 @@ function drawAreas(L) {
 }
 
 function drawThreats() {
+  const named = new Set();
   for (const t of window.THREATS || []) {
     const pts = t.path.map(([x, y]) => [sx(x), sy(y)]);
     X.save(); X.strokeStyle = 'rgba(214,120,150,.75)'; X.fillStyle = 'rgba(214,120,150,.85)';
@@ -311,7 +322,7 @@ function drawThreats() {
     X.beginPath(); pts.forEach(([x, y], i) => i ? X.lineTo(x, y) : X.moveTo(x, y)); X.stroke(); X.setLineDash([]);
     const [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1], a = Math.atan2(by - ay, bx - ax);
     X.beginPath(); X.moveTo(bx, by); X.lineTo(bx - 13 * Math.cos(a - .45), by - 13 * Math.sin(a - .45)); X.lineTo(bx - 13 * Math.cos(a + .45), by - 13 * Math.sin(a + .45)); X.closePath(); X.fill();
-    if (S.layers.labels) LOW.unshift([t.name, pts[0][0], pts[0][1] - 8, 'italic 600 14px "Alegreya Sans", sans-serif', 'rgba(240,160,190,.95)']);
+    if (S.layers.labels && !named.has(t.name) && named.add(t.name)) LOW.unshift([t.name, pts[0][0], pts[0][1] - 8, 'italic 600 14px "Alegreya Sans", sans-serif', 'rgba(240,160,190,.95)']);
     X.restore();
   }
 }
@@ -350,7 +361,7 @@ function drawPoints(L) {
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
     if (L.labels && show) labels.push([p, x, y, false, z]);
   }
-  const pri = l => (l[0] === sel ? -1 : 0) + (l[0].tier || 2) + (l[3] ? .5 : 0);
+  const pri = l => (l[0] === sel ? -1 : 0) + (l[0].tier || 2) + (l[3] ? (l[0].kind === 'Warp storm' ? -.3 : .5) : 0);
   labels.sort((a, b) => pri(a) - pri(b));
   const boxes = [];
   for (const [p, x, y, area, z] of labels) {
