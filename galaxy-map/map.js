@@ -10,7 +10,7 @@ const SEGS = Object.entries(FR.segments).map(([k, pts]) => ({ name: 'Segmentum '
 const RIFT = FR.rift;
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const KINDS = ['Throne world','Hive world','Forge world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
+const KINDS = ['Throne world','Hive world','Forge world','Knight world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
 const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
 const LAYERS = [['galaxy','Starfield'],['segs','Segmentums'],['rift','Great Rift & storms'],['regions','Regions'],['canon','Canon worlds'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
@@ -29,7 +29,7 @@ function loadState() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 loadState();
 
-const BASE = Object.assign({ places: [], moved: {}, notes: {} }, window.HOMEBREW || {});
+const BASE = Object.assign({ places: [], routes: [], moved: {}, notes: {} }, window.HOMEBREW || {});
 let ALL = [];
 function rebuild() {
   const mine = new Map(S.places.map(p => [p.id, p]));
@@ -188,6 +188,7 @@ function render() {
   if (L.rift) drawRift();
   drawAreas(L);
   if (L.threats) drawThreats();
+  if (L.homebrew) drawRoutes(L);
   drawPoints(L);
   if (mode && mouse) drawGhost();
   updateScale();
@@ -327,11 +328,24 @@ function drawThreats() {
   }
 }
 
+function drawRoutes(L) {
+  X.save(); X.strokeStyle = 'rgba(127,216,230,.55)'; X.lineWidth = 1.5; X.setLineDash([5, 5]);
+  for (const [a, b, name] of BASE.routes || []) {
+    const p = byId(a), q = byId(b); if (!p || !q) continue;
+    const x1 = sx(p.x), y1 = sy(p.y), x2 = sx(q.x), y2 = sy(q.y);
+    if (Math.hypot(x2 - x1, y2 - y1) < 24) continue;
+    X.beginPath(); X.moveTo(x1, y1); X.lineTo(x2, y2); X.stroke();
+    if (L.labels && name && Math.hypot(x2 - x1, y2 - y1) > 140) LOW.push([name, (x1 + x2) / 2, (y1 + y2) / 2 - 6, 'italic 12px "Alegreya Sans", sans-serif', 'rgba(166,236,245,.8)']);
+  }
+  X.restore();
+}
+
 function glyph(p, x, y, z) {
   const c = SIDES[p.side] || '#bbb', k = p.kind;
   X.fillStyle = c; X.strokeStyle = '#04050a'; X.lineWidth = 1.5;
   X.beginPath();
   if (k === 'Forge world' || k === 'Station') X.rect(x - z, y - z, z * 2, z * 2);
+  else if (k === 'Knight world') { X.moveTo(x - z * 1.1, y - z); X.lineTo(x + z * 1.1, y - z); X.lineTo(x + z * 1.1, y + z * .1); X.quadraticCurveTo(x + z, y + z, x, y + z * 1.4); X.quadraticCurveTo(x - z, y + z, x - z * 1.1, y + z * .1); X.closePath(); }
   else if (k === 'Fortress world') { X.moveTo(x, y - z * 1.25); X.lineTo(x + z * 1.15, y + z * .9); X.lineTo(x - z * 1.15, y + z * .9); X.closePath(); }
   else if (k === 'Xenos world' || k === 'Craftworld') { X.moveTo(x, y - z * 1.3); X.lineTo(x + z * 1.1, y); X.lineTo(x, y + z * 1.3); X.lineTo(x - z * 1.1, y); X.closePath(); }
   else if (k === 'Daemon world') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? z * .55 : z * 1.4; X.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } X.closePath(); }
@@ -640,7 +654,7 @@ function exportText() {
   const moved = Object.assign({}, BASE.moved, S.moved), notes = Object.assign({}, BASE.notes, S.notes);
   for (const k in moved) if (!moved[k]) delete moved[k];
   const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes']) if (p[k] !== undefined && p[k] !== '') o[k] = p[k]; return o; });
-  return 'window.HOMEBREW = ' + JSON.stringify({ places, moved, notes }, null, 2) + ';\n';
+  return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }), null, 2) + ';\n';
 }
 $('dataBtn').onclick = () => { txt.value = exportText(); msg.textContent = ''; dlg.hidden = false; txt.focus(); txt.select(); };
 $('closeData').onclick = () => dlg.hidden = true;
