@@ -8,14 +8,15 @@
   "Save & share" on the map, copy the text, and paste it over everything below this
   comment. Anything here shows up for everyone who opens the map.
 
-  Each place has the same fields as in canon.js (id, name, x, y, kind, side, tier, r),
-  plus:
+  Each place has the same fields as in canon.js (id, name, x, y, kind, side, tier, r), except
+  that tier is its prominence from 1 to 5 (1 = always shown, 5 = only up close), plus:
     notes   your write-up; blank lines start new paragraphs
     tags    words to search by, separated by commas
     in      (optional) id of one of your regions: the place shows only once you zoom into it
     tithe   (optional) its tithe grade, shown on the record
     img     (optional) pictures: [{"src": "data/img/file.jpg", "caption": "..."}]
 
+  prominence  your prominence (1-5) for canon places, by id: {"cadia": 2}
   routes   optional lines between your places: [fromId, toId, label]
 
   Below: the Castellan Subsector, from the Castellan Subsector Illustrated Lore Packet
@@ -48,7 +49,7 @@ window.HOMEBREW = {
       "y": -8550,
       "kind": "Fortress world",
       "side": "Imperium",
-      "tier": 2,
+      "tier": 1,
       "tags": "Castellan, capital, Navigator, Navy, shipyards, Iovaris, Diadem's Light",
       "notes": "System I. Administrative capital of the Castellan Subsector and a Fortress World. A fortified enclave of an ancient Navigator House; final assembly yards for the Navy.\n\nIovaris, a gas giant, has inhabited moons II to VII; Iovaris II is the regional Naval headquarters. Diadem's Light orbits Iovaris. Portaire is the commercial world, Roselle a civilised world, and there is an inhabited asteroid belt.\n\nHub of the subsector's routes: to Castellan, Auclair and Renaia.\n\nDuring the Reclamation War, Kresaro endured siege and blockade after the Lords of Rime took the Gate.",
       "img": [
@@ -66,7 +67,7 @@ window.HOMEBREW = {
       "y": -8390,
       "kind": "Station",
       "side": "Imperium",
-      "tier": 3,
+      "tier": 4,
       "tags": "Castellan, Astra Telepathica, beacon, Wardens of the Path, Iovaris",
       "notes": "A fortified orbital station around Iovaris (not a moon). Dark Age machinery, psychic choirs and natural warp phenomena give a local navigational beacon and stronger astropathic links. Highly effective inside Castellan, conditionally useful across the sector, intermittently detectable farther away. It does not replace Navigators or the Astronomican.\n\nIt needs trained operators and permanent psychic sacrifice. Since the Rift cut off external deliveries, a regional collection programme keeps it running; local training cannot replicate Soul Binding.\n\nRun by the Astra Telepathica; the Wardens of the Path keep a rotating garrison (one tenth of the Chapter); the Navy guards the system. It went dark when the Rift opened and was restored during the Reclamation War.",
       "img": [
@@ -84,7 +85,7 @@ window.HOMEBREW = {
       "y": -8350,
       "kind": "Fortress world",
       "side": "Imperium",
-      "tier": 2,
+      "tier": 1,
       "tags": "Castellan, Drop Troops, entrance, Gate, Knights of the Falling Star",
       "notes": "System II. The entrance system: border fortress and birthplace of the Castellan Drop Troops. Castellan is the principal Fortress World, a deeply religious military society and the regiments' homeland.\n\nOther sites: Castellan's Redoubt (garrison world), Castellan Secundus (transit moon), Castellan's Rest (shrine world and pilgrimage site; its saint is still to be decided), Castellan's Crown (a heavily modified Ramilies-class star fort from the Great Crusade, guarding the Gate) and the Castellan Gate itself.\n\nTraffic is screened, quarantined and resettled here. The Knights of the Falling Star support rapid response.\n\nCastellan Drop Troops: six principal regiments of 5,000 (1st and 2nd ancient, 3rd and 4th reconstituted, 5th and 6th raised since the Rift). Grav-chute and Valkyrie insertion; matte ivory carapace with china-style floral artwork, olive fatigues, antique gold; each battalion carries a flower (rose, dahlia, forget-me-not, tulip, chrysanthemum, sweet pea). Left shoulder: the gold Flowering Bastion over the regiment number.",
       "img": [
@@ -124,7 +125,7 @@ window.HOMEBREW = {
       "y": -8900,
       "kind": "Station",
       "side": "Contested",
-      "tier": 3,
+      "tier": 4,
       "tags": "Castellan, gate terminus, frontier, T'au",
       "notes": "The external terminus of the Castellan Gate. Secured at the Castellan end after the Reclamation War, but the Reach itself remains contested.\n\nFuture story: an Imperial flotilla carrying psykers meant for Castellan is intercepted by a T'au Fifth Sphere force. One escort flees to the Reach and warns the Wardens of the Path, who demand the psykers' release and win it after a limited clash.\n\nPlacement on this map is a guess: the packet does not say where the terminus lies.",
       "in": "hb-castellan-subsector"
@@ -158,7 +159,7 @@ window.HOMEBREW = {
       "y": -7800,
       "kind": "Agri world",
       "side": "Imperium",
-      "tier": 2,
+      "tier": 3,
       "tags": "Castellan, agriculture, breadbasket",
       "notes": "System IV. The agricultural heartland behind Auclair's defensive bottleneck. Persephone (main crop world), Despoena (fertile agri-world), Arion (intensive cultivation), Demeter and Plutus (pastoral worlds), Glaucus (oceanic agri-world) and Iacchus (Glaucus's industrial support moon).\n\nLivestock includes Terran-descended, domesticated native and gene-adapted species. Largely spared direct attack in the Reclamation War, but hit by shortages and military requisitions. The Knight Houses hold its protection as a sacred duty.",
       "img": [
@@ -198,7 +199,7 @@ window.HOMEBREW = {
       "y": -9800,
       "kind": "Warp storm",
       "side": "Chaos",
-      "tier": 2,
+      "tier": 3,
       "tags": "Castellan, lost system, Sepulcher, Lords of Rime, warp storm",
       "notes": "System VI, formerly Sepulcher. A localised warp storm swallowed it during the Reclamation War. Its three former inhabited bodies, Sepulcher (frontier colony), Cairn (mining world) and Cist (Cairn's support moon), are all lost to Imperial control. Observers on Renoir report contradictory states: destroyed, corrupted, or strangely intact.\n\nThe Lords of Rime shelter their fleet inside it and build temporary camps when parts of realspace open. Earlier names Peregrine, Roost and System IX are superseded.",
       "r": 280,
@@ -217,7 +218,7 @@ window.HOMEBREW = {
       "y": -9650,
       "kind": "Fleet",
       "side": "Chaos",
-      "tier": 3,
+      "tier": 5,
       "tags": "Castellan, Death Guard, Nurgle, traitor, Daemon Prince",
       "notes": "A largely autonomous Death Guard warband, descended from the Heresy-era detachment sent to destroy the loyalist Death Guard and seize Castellan's Gate. Their commander, now a Daemon Prince of Nurgle (working description: the Entombed Warlord, six-legged and insectoid, with an executioner's greatsword), knows the Sons of the Frost's hidden origin and wants to corrupt their Mortarion-line brothers and make Renaia a frozen Plague World.\n\nTheir corruption is a cold of necrosis, frostbite and preserved decay. Frost-white armour, glacial-slate shoulder and cloth; three cracked rings as the warband device. The Daemon Prince was banished at the end of the Reclamation War and has not returned.",
       "img": [

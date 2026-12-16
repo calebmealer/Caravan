@@ -60,6 +60,12 @@ h1 small{display:block;font:italic 400 14px Alegreya,serif;color:var(--dim);lett
 #panel dd{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #panel .ico{width:22px;height:22px}
 #panel .dim{color:var(--dim)}
+#panel .prom{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 14px}
+#panel .prom>span{font:600 12px Cinzel,serif;color:var(--gold)}
+#panel .prom div{display:flex;gap:4px}
+#panel .prom button{min-height:34px;width:34px;padding:0;font-size:14px}
+#panel .prom button[aria-pressed=true]{background:linear-gradient(#dcbc72,#a8843f);color:#17110a;border-color:#e6c67e}
+#panel .prom small{color:var(--dim);font-size:14px;width:100%}
 #panel figure{margin:0 0 14px}
 #panel figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:2px;background:#fff}
 #panel figcaption{font:italic 14px Alegreya,serif;color:var(--dim);margin-top:4px}

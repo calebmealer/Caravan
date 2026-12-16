@@ -24,13 +24,13 @@ let S;
 function loadState() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-  S = Object.assign({ places: [], deleted: [], moved: {}, notes: {}, layers: {} }, s);
+  S = Object.assign({ places: [], deleted: [], moved: {}, notes: {}, prom: {}, layers: {} }, s);
   for (const [k] of LAYERS) if (S.layers[k] === undefined) S.layers[k] = k !== 'grid' && !(k === 'shimmer' && (REDUCED || matchMedia('(pointer: coarse)').matches));
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 loadState();
 
-const BASE = Object.assign({ places: [], routes: [], moved: {}, notes: {} }, window.HOMEBREW || {});
+const BASE = Object.assign({ places: [], routes: [], moved: {}, notes: {}, prominence: {} }, window.HOMEBREW || {});
 let ALL = [];
 function rebuild() {
   const mine = new Map(S.places.map(p => [p.id, p]));
@@ -43,15 +43,19 @@ function rebuild() {
   const hb = BASE.places.filter(p => !mine.has(p.id) && !S.deleted.includes(p.id)).concat(S.places)
     .map(p => Object.assign({ kind: 'Other', side: 'Unaligned', tier: 2, notes: '', tags: '' }, p, { canon: false }));
   ALL = canon.concat(hb);
+  const prom = Object.assign({}, BASE.prominence, S.prom);
+  for (const p of ALL) p.rk = Math.max(1, Math.min(5, Math.round(p.canon ? (prom[p.id] || (p.tier || 2) * 2 - 1) : (p.tier || 2))));
   IDX = new Map(ALL.map(p => [p.id, p]));
   PARENTS = new Set(ALL.filter(p => p.in).map(p => p.in));
 }
 let IDX = new Map(), PARENTS = new Set();
 rebuild();
 const byId = id => IDX.get(id);
-// a homebrew region opens into its places once its circle's radius is this many pixels: main places first, minor ones later
-const OPEN_PX = 100, DETAIL_PX = 220;
-const closed = (p, need = OPEN_PX) => !!p && PARENTS.has(p.id) && (p.r || 2000) * V.s < need;
+// Prominence 1-5: how soon a place shows as you zoom in (1 = always, 5 = only up close)
+const PROM = ['', 'Always shown', 'Very early', 'Early', 'Later', 'Only up close'];
+const ZOOM_AT = [0, 0, 0.8, 2.2, 4, 6];        // zoom (times the whole-galaxy view) where each level appears
+const OPEN_AT = [0, 70, 70, 110, 170, 240];    // inside a homebrew region: how big the region must be on screen (radius, px)
+const closed = (p, need = OPEN_AT[1]) => !!p && PARENTS.has(p.id) && (p.r || 2000) * V.s < need;
 
 function segOf(x, y) {
   if (Math.hypot(x - SOL.x, y - SOL.y) < SOL_R) return 'Segmentum Solar';
@@ -373,7 +377,7 @@ function drawRift(t, shimmer) {
 
 function visible(p, L) {
   if (p.canon ? !L.canon : !L.homebrew) return false;
-  if (p.in && p !== sel && closed(byId(p.in), (p.tier || 2) >= 3 ? DETAIL_PX : OPEN_PX)) return false;
+  if (p.in && p !== sel && closed(byId(p.in), OPEN_AT[p.rk])) return false;
   if (AREA(p.kind)) return p.kind === 'Warp storm' ? L.rift : L.regions;
   return true;
 }
@@ -400,7 +404,7 @@ function drawAreas(L, t, shimmer) {
       X.closePath(); X.fill(); X.stroke();
       X.strokeStyle = HB_GOLD; X.lineWidth = 1.5; X.beginPath(); X.arc(x, y, z + 5, 0, Math.PI * 2); X.stroke();
       if (p === sel) { X.strokeStyle = '#fff'; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 12, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
-    } else if (!p.wide && (p === sel || p === hover || tierShown(p.tier || 2, p))) {
+    } else if (!p.wide && (p === sel || p === hover || shownAt(p.rk))) {
       const c = p.canon ? (SIDES[p.side] || '#bbb') : HB_GOLD, on = p === sel || p === hover;
       X.strokeStyle = c + (p === sel ? 'ee' : on ? '99' : '3c');
       X.lineWidth = p === sel ? 2 : 1; X.setLineDash(p.canon ? [5, 6] : [2, 4]);
@@ -471,7 +475,7 @@ function glyph(p, x, y, z, g = X) {
   if (k === 'Throne world') {
     g.strokeStyle = c; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, z + 4, 0, T); g.stroke();
     g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * T / 4; g.moveTo(x + Math.cos(a) * (z + 6), y + Math.sin(a) * (z + 6)); g.lineTo(x + Math.cos(a) * (z + 11), y + Math.sin(a) * (z + 11)); } g.stroke();
-  } else if (p.tier === 1 && g === X) { // cog ring for the great worlds
+  } else if (p.canon && p.rk === 1 && g === X) { // cog ring for the great worlds
     g.strokeStyle = 'rgba(201,164,92,.85)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, z + 4, 0, T); g.stroke();
     g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * T / 12; g.moveTo(x + Math.cos(a) * (z + 4), y + Math.sin(a) * (z + 4)); g.lineTo(x + Math.cos(a) * (z + 6.5), y + Math.sin(a) * (z + 6.5)); } g.stroke();
   }
@@ -481,35 +485,36 @@ function glyph(p, x, y, z, g = X) {
   }
 }
 
-function tierShown(t, p) { if (p && (!p.canon || p.kind === 'Warp storm')) t--; const z = V.s / fitS; return t <= 1 || (t === 2 && z > 2.2) || (t >= 3 && z > 6); }
+function shownAt(r) { return r <= 1 || V.s / fitS > ZOOM_AT[Math.min(5, r)]; }
+const labelAt = p => shownAt(p.kind === 'Warp storm' ? p.rk - 2 : p.rk);
 
 function drawPoints(L) {
   const labels = [], dots = [];
-  const order = ALL.slice().sort((a, b) => (b === sel) - (a === sel) || (a.tier || 2) - (b.tier || 2));
+  const order = ALL.slice().sort((a, b) => (b === sel) - (a === sel) || a.rk - b.rk);
   for (const p of order) {
     if (!visible(p, L)) continue;
     const x = sx(p.x), y = sy(p.y);
     if (AREA(p.kind)) {
-      if (L.labels && tierShown(p.tier || 2, p) && !(S.campaign && p.canon && p !== sel)) labels.push([p, x, y, true]);
+      if (L.labels && labelAt(p) && !(S.campaign && p.canon && p !== sel)) labels.push([p, x, y, true]);
       continue;
     }
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
-    const show = tierShown(p.tier || 2, p) || p === sel || p === hover;
-    if (!show && !tierShown((p.tier || 2) - 1, p)) continue;
+    const show = labelAt(p) || p === sel || p === hover;
+    if (!show && !shownAt(p.rk - 2)) continue;
     if (p !== sel && dots.some(([a, b]) => Math.abs(a - x) < 7 && Math.abs(b - y) < 7)) continue; // too close to a bigger marker at this zoom
     dots.push([x, y]);
-    const z = (p.tier === 1 ? 5 : p.tier === 2 ? 4 : 3.2) * (show ? 1 : .7), dim = S.campaign && p.canon;
+    const z = [0, 5, 4.5, 4, 3.6, 3.2][p.rk] * (show ? 1 : .7), dim = S.campaign && p.canon;
     if (dim) X.globalAlpha = 0.3;
     glyph(p, x, y, z);
     X.globalAlpha = 1;
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
-    if (L.labels && show && !(dim && p.tier !== 1 && p !== sel)) labels.push([p, x, y, false, z]);
+    if (L.labels && show && !(dim && p.rk !== 1 && p !== sel)) labels.push([p, x, y, false, z]);
   }
-  const pri = l => (l[0] === sel ? -2 : 0) + (l[0].tier === 1 && !l[3] ? -1 : 0) + (l[0].tier || 2) + (l[3] ? (l[0].kind === 'Warp storm' ? -.3 : .5) : 0);
+  const pri = l => (l[0] === sel ? -3 : 0) + (l[0].rk === 1 && !l[3] ? -1 : 0) + l[0].rk / 2 + (l[3] ? (l[0].kind === 'Warp storm' ? -.6 : .6) : 0);
   labels.sort((a, b) => pri(a) - pri(b));
   const boxes = [];
   for (const [p, x, y, area, z] of labels) {
-    const t1 = p.tier === 1;
+    const t1 = p.rk === 1;
     let lx, ly = y + (area && closed(p) ? 30 : 5);
     if (area) {
       X.font = `italic ${p.kind === 'Warp storm' ? 700 : 500} ${t1 ? 17 : 15}px Cinzel, serif`; X.textAlign = 'center';
@@ -520,9 +525,15 @@ function drawPoints(L) {
       X.textAlign = 'left'; X.fillStyle = p.canon ? INK : HB_LABEL;
       lx = x + z + (p.canon ? (t1 ? 10 : 6) : 9);
     }
-    const w = X.measureText(p.name).width, b = [(area ? lx - w / 2 : lx) - 4, ly - 15, w + 8, 20];
-    const major = t1 && !area; b[4] = major;
-    if (boxes.some(o => (!major || o[4]) && b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
+    const w = X.measureText(p.name).width, major = t1 && !area;
+    const hits = b => boxes.some(o => (!major || o[4]) && b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3]);
+    let b = [(area ? lx - w / 2 : lx) - 4, ly - 15, w + 8, 20, major];
+    if (hits(b)) {
+      if (area) continue;
+      lx = x - (lx - x); b = [lx - w - 4, ly - 15, w + 8, 20, major]; // try the left side
+      if (hits(b)) continue;
+      X.textAlign = 'right';
+    }
     boxes.push(b); outline(p.name, lx, ly);
   }
   X.textAlign = 'center';
@@ -664,7 +675,7 @@ function select(p) {
 function srcName(u) { try { const h = new URL(u).hostname; return h.includes('lexicanum') ? 'Lexicanum' : h.includes('fandom') ? 'Fandom wiki' : h.includes('warhammer') ? 'Warhammer Community' : h.replace(/^www\./, ''); } catch (e) { return 'source'; } }
 function icon(p) { // small marker picture for the record and legend
   const c = document.createElement('canvas'), d = 2; c.width = c.height = 22 * d;
-  const g = c.getContext('2d'); g.scale(d, d); glyph(Object.assign({}, p, { tier: 2 }), 11, 11, 5, g);
+  const g = c.getContext('2d'); g.scale(d, d); glyph(Object.assign({}, p, { rk: 2 }), 11, 11, 5, g);
   return c.toDataURL();
 }
 function showPlace(p) {
@@ -687,6 +698,7 @@ function showPlace(p) {
     <div class="rec">${p.canon ? 'Administratum record' : 'From your archive · homebrew'}</div>
     <h2>${esc(p.name)}</h2>
     <dl class="ledger">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <div class="prom"><span>Prominence</span><div role="group" aria-label="Prominence: how soon it shows as you zoom in">${PROM.slice(1).map((t, i) => `<button data-r="${i + 1}" title="${t}" aria-pressed="${p.rk === i + 1}">${i + 1}</button>`).join('')}</div><small>${PROM[p.rk]}${p.canon && (S.prom[p.id] || BASE.prominence[p.id]) ? ' · your setting' : ''}</small></div>
     ${imgs.map(i => `<figure><a href="${esc(i.src)}" target="_blank" rel="noopener"><img src="${esc(i.src)}" alt="${esc(i.caption || p.name)}" loading="lazy"></a>${i.caption ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}
     ${p.canon ? `<p class="note">${esc(p.note)}</p>${p.where ? `<p class="small">Placement: ${esc(p.where)}</p>` : ''}${p.src ? `<p class="small">Sources: ${[].concat(p.src).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(srcName(u))}</a>`).join(', ')}</p>` : ''}` : (p.notes ? `<p class="note">${esc(p.notes)}</p>` : '<p class="note small">No notes yet. Press Edit to write some.</p>')}
     ${tags.length ? '<div>' + tags.map(t => `<span class="tag">${esc(t)}</span>`).join('') + '</div>' : ''}
@@ -701,6 +713,12 @@ function showPlace(p) {
   panel.hidden = false; panel.scrollTop = 0;
   $('pClose').onclick = () => select(null);
   $('pMove').onclick = () => setMode({ move: p.id });
+  panel.querySelector('.prom').onclick = e => {
+    const r = +(e.target.closest('button[data-r]') || {}).dataset?.r; if (!r) return;
+    if (p.canon) { if (r === (p.tier || 2) * 2 - 1 && !BASE.prominence[p.id]) delete S.prom[p.id]; else S.prom[p.id] = r; }
+    else ownCopy(p).tier = r;
+    save(); rebuild(); sel = byId(p.id); showPlace(sel); draw();
+  };
   $('pZoom').onclick = () => flyTo(p.x, p.y, Math.max(V.s, p.r ? Math.min(W, H) / (p.r * 3.2) : fitS * 9));
   if (p.canon) {
     $('myNote').oninput = e => { S.notes[p.id] = e.target.value; if (!e.target.value) delete S.notes[p.id]; save(); p.mine = e.target.value; };
@@ -732,7 +750,7 @@ function openEditor(p) {
         <label>Held by<select name="side">${opt(Object.keys(SIDES), p.side)}</select></label>
       </div>
       <div class="two">
-        <label>Label shown<select name="tier"><option value="1"${p.tier == 1 ? ' selected' : ''}>Always</option><option value="2"${p.tier == 2 ? ' selected' : ''}>Zoomed in a little</option><option value="3"${p.tier == 3 ? ' selected' : ''}>Only up close</option></select></label>
+        <label>Prominence<select name="tier">${PROM.slice(1).map((t, i) => `<option value="${i + 1}"${p.rk === i + 1 ? ' selected' : ''}>${i + 1} · ${t}</option>`).join('')}</select></label>
         <label id="rWrap">Size across (ly)<input name="r" type="number" min="100" step="100" value="${(p.r || 1000) * 2}"></label>
       </div>
       <div class="two">
@@ -819,7 +837,8 @@ function exportText() {
   const moved = Object.assign({}, BASE.moved, S.moved), notes = Object.assign({}, BASE.notes, S.notes);
   for (const k in moved) if (!moved[k]) delete moved[k];
   const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img','in']) if (p[k] !== undefined && p[k] !== '' && !(Array.isArray(p[k]) && !p[k].length)) o[k] = p[k]; return o; });
-  return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }), null, 2) + ';\n';
+  const prominence = Object.assign({}, BASE.prominence, S.prom);
+  return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }, Object.keys(prominence).length ? { prominence } : {}), null, 2) + ';\n';
 }
 $('dataBtn').onclick = () => { txt.value = exportText(); msg.textContent = ''; dlg.hidden = false; txt.focus(); txt.select(); };
 $('closeData').onclick = () => dlg.hidden = true;
@@ -832,7 +851,7 @@ function loadText(t) {
   try {
     const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     if (!Array.isArray(j.places)) throw 0;
-    S.places = j.places; S.moved = j.moved || {}; S.notes = j.notes || {};
+    S.places = j.places; S.moved = j.moved || {}; S.notes = j.notes || {}; S.prom = j.prominence || {};
     S.deleted = BASE.places.map(p => p.id).filter(id => !j.places.some(p => p.id === id));
     save(); rebuild(); select(null);
     msg.textContent = `Loaded ${j.places.length} place${j.places.length === 1 ? '' : 's'}.`;
