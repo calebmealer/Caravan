@@ -228,6 +228,42 @@ window.HOMEBREW = {
         }
       ],
       "in": "hb-castellan-subsector"
+    },
+    {
+      "id": "hb-castellans-rest",
+      "name": "Castellan's Rest",
+      "x": 19830,
+      "y": -8480,
+      "kind": "Shrine world",
+      "side": "Imperium",
+      "tier": 4,
+      "in": "hb-castellan-subsector",
+      "tags": "Castellan, shrine, pilgrimage, relics, saint",
+      "notes": "A Shrine World in the Castellan system and the subsector's pilgrimage destination. It commemorates sacred history and keeps relics.\n\nThe saint it honours, and their life, are still to be decided.",
+      "img": [
+        {
+          "src": "data/img/castellan.jpg",
+          "caption": "System II: Castellan, with Castellan's Rest"
+        }
+      ]
+    },
+    {
+      "id": "hb-concord-keep",
+      "name": "Concord Keep",
+      "x": 21140,
+      "y": -8210,
+      "kind": "Other",
+      "side": "Imperium",
+      "tier": 4,
+      "in": "hb-castellan-subsector",
+      "tags": "Castellan, Auclair, Knights, Concord Eternal, oath",
+      "notes": "The keep on Auclair where the Five Houses swore the original oath of the Concord Eternal, in their Age of Strife civil war against the regional warlord.\n\nEvery full Knight of the Order still swears membership here after the Ritual of Becoming, before representatives of all five Houses, in a shared religious celebration. Motto: \"Our Oath Endures\".",
+      "img": [
+        {
+          "src": "data/img/knights.jpg",
+          "caption": "Order of the Concord Eternal: Questoris heraldry of the Five Houses"
+        }
+      ]
     }
   ],
   "routes": [
