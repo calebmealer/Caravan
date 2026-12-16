@@ -12,7 +12,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const INK = '#ebe0c6', BRASS = '#c9a45c', HB_IVORY = '#e8e0cf', HB_GOLD = '#b69a59', HB_LABEL = '#e6c67e', CRIMSON = '#c8453a';
 
 const KINDS = ['Throne world','Hive world','Forge world','Knight world','Fortress world','Death world','Feral world','Agri world','Shrine world','Civilised world','Xenos world','Daemon world','Dead world','Craftworld','Station','Fleet','Warp storm','Region','Other'];
-const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#c9789a', 'Leagues of Votann':'#c27c45', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
+const SIDES = { 'Imperium':'#e2bb62', 'Adeptus Mechanicus':'#e0583f', 'Chaos':'#d54fa6', 'Aeldari':'#5fd0c6', 'Drukhari':'#9a85e6', 'Orks':'#8fcf4e', 'Necrons':'#55e38c', "T'au":'#62a8f0', 'Tyranids':'#b06cff', 'Leagues of Votann':'#c27c45', 'Unaligned':'#bdb8ac', 'Contested':'#ee9440' };
 const AREA = k => k === 'Region' || k === 'Warp storm';
 const LAYERS = [['galaxy','Starfield'],['astro','Astronomican & the Nihilus dark'],['segs','Segmentums'],['rift','Great Rift & storms'],['shimmer','Warp shimmer'],['regions','Regions'],['canon','Canon worlds'],['unsure','Uncertain places (estimates)'],['homebrew','My homebrew'],['labels','Labels'],['threats','Hive fleet paths'],['grid','Distance rings']];
 
@@ -25,12 +25,20 @@ function loadState() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   S = Object.assign({ places: [], deleted: [], moved: {}, notes: {}, prom: {}, layers: {} }, s);
+  if (S.promScale !== 10) { toTen(S.places, S.prom); S.promScale = 10; }
   for (const [k] of LAYERS) if (S.layers[k] === undefined) S.layers[k] = k !== 'grid' && !(k === 'shimmer' && (REDUCED || matchMedia('(pointer: coarse)').matches));
+}
+// prominence used to run 1-5; it now runs 1-10. Old saves and files are moved across: 1-5 -> 1,3,5,7,9.
+function toTen(places, prom) {
+  for (const p of places || []) if (p.tier) p.tier = Math.min(10, p.tier * 2 - 1);
+  for (const k in prom || {}) prom[k] = Math.min(10, prom[k] * 2 - 1);
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 loadState();
 
 const BASE = Object.assign({ places: [], routes: [], moved: {}, notes: {}, prominence: {} }, window.HOMEBREW || {});
+if (BASE.promScale !== 10) toTen(BASE.places, BASE.prominence);
+const canonRank = p => [1, 1, 5, 9][p.tier || 2] || 9;   // canon tier 1-3 -> prominence 1, 5, 9
 let ALL = [];
 function rebuild() {
   const mine = new Map(S.places.map(p => [p.id, p]));
@@ -41,20 +49,21 @@ function rebuild() {
     return Object.assign({}, c, { canon: true, mine: notes[c.id] || '', x: m ? m.x : c.x, y: m ? m.y : c.y, wasMoved: !!m });
   });
   const hb = BASE.places.filter(p => !mine.has(p.id) && !S.deleted.includes(p.id)).concat(S.places)
-    .map(p => Object.assign({ kind: 'Other', side: 'Unaligned', tier: 2, notes: '', tags: '' }, p, { canon: false }));
+    .map(p => Object.assign({ kind: 'Other', side: 'Unaligned', tier: 3, notes: '', tags: '' }, p, { canon: false }));
   ALL = canon.concat(hb);
   const prom = Object.assign({}, BASE.prominence, S.prom);
-  for (const p of ALL) p.rk = Math.max(1, Math.min(5, Math.round(p.canon ? (prom[p.id] || (p.tier || 2) * 2 - 1) : (p.tier || 2))));
+  for (const p of ALL) p.rk = Math.max(1, Math.min(10, Math.round(p.canon ? (prom[p.id] || canonRank(p)) : (p.tier || 3))));
   IDX = new Map(ALL.map(p => [p.id, p]));
   PARENTS = new Set(ALL.filter(p => p.in).map(p => p.in));
 }
 let IDX = new Map(), PARENTS = new Set();
 rebuild();
 const byId = id => IDX.get(id);
-// Prominence 1-5: how soon a place shows as you zoom in (1 = always, 5 = only up close)
-const PROM = ['', 'Always shown', 'Very early', 'Early', 'Later', 'Only up close'];
-const ZOOM_AT = [0, 0, 0.8, 2.2, 4, 6];        // zoom (times the whole-galaxy view) where each level appears
-const OPEN_AT = [0, 70, 70, 110, 170, 240];    // inside a homebrew region: how big the region must be on screen (radius, px)
+// Prominence 1-10: how soon a place shows as you zoom in (1 = always, 10 = only very close)
+const PROM = ['', 'Always shown', 'Almost always', 'Very early', 'Early', 'Fairly early', 'Midway', 'Later', 'Late', 'Only up close', 'Only very close'];
+const ZOOM_AT = [0, 0, 0.4, 0.8, 1.4, 2.2, 3.1, 4, 5, 6, 8];              // zoom (times the whole-galaxy view) where each level appears
+const OPEN_AT = [0, 70, 70, 70, 90, 110, 140, 170, 205, 240, 280];        // inside a homebrew region: how big the region must be on screen (radius, px)
+const DOT = [0, 5, 4.8, 4.5, 4.25, 4, 3.8, 3.6, 3.4, 3.2, 3];             // marker size by prominence
 const closed = (p, need = OPEN_AT[1]) => !!p && PARENTS.has(p.id) && (p.r || 2000) * V.s < need;
 
 function segOf(x, y) {
@@ -201,6 +210,7 @@ function render() {
   drawChart();
   if (L.grid) drawGrid();
   if (L.segs) drawSegs();
+  if (hiSeg) drawHiSeg();
   if (L.rift) drawRift(now, shimmer);
   drawAreas(L, now, shimmer);
   if (L.threats) { if (S.campaign) X.globalAlpha = 0.3; drawThreats(); X.globalAlpha = 1; }
@@ -317,6 +327,24 @@ function drawGrid() {
   X.setLineDash([]);
 }
 
+// the segmentum an unplaced world belongs to, lit while its record is open
+let hiSeg = null;
+function segShape(name) {
+  X.beginPath();
+  if (name === 'Segmentum Solar') { X.arc(sx(SOL.x), sy(SOL.y), SOL_R * V.s, 0, Math.PI * 2); return true; }
+  const g = SEGS.find(g => g.name === name); if (!g) return false;
+  g.pts.forEach(([x, y], i) => i ? X.lineTo(sx(x), sy(y)) : X.moveTo(sx(x), sy(y))); X.closePath(); return true;
+}
+function segCentre(name) {
+  if (name === 'Segmentum Solar') return [SOL.x, SOL.y];
+  const g = SEGS.find(g => g.name === name); if (!g) return null;
+  return [g.pts.reduce((a, p) => a + p[0], 0) / g.pts.length, g.pts.reduce((a, p) => a + p[1], 0) / g.pts.length];
+}
+function drawHiSeg() {
+  if (!segShape(hiSeg)) return;
+  X.save(); X.fillStyle = 'rgba(230,198,126,.10)'; X.fill();
+  X.strokeStyle = 'rgba(240,210,140,.95)'; X.lineWidth = 2.5; X.setLineDash([]); X.shadowColor = '#e6c67e'; X.shadowBlur = 12; X.stroke(); X.restore();
+}
 function drawSegs() {
   X.strokeStyle = 'rgba(201,164,92,.42)'; X.lineWidth = 1.2; X.setLineDash([8, 6]);
   X.beginPath(); X.arc(sx(SOL.x), sy(SOL.y), SOL_R * V.s, 0, Math.PI * 2); X.stroke();
@@ -417,16 +445,53 @@ function drawAreas(L, t, shimmer) {
   X.globalAlpha = 1;
 }
 
+// hive fleets: living tendrils in bio-violet, with thorny ribs, a scything talon at the head and spore clusters at the root
+const HIVE = '#b06cff', HIVE_GLOW = 'rgba(150,70,255,', HIVE_FONT = '15px Metamorphous, "Alegreya Sans", serif';
+function smooth(pts, step = 6) { // Catmull-Rom through the points, sampled every few pixels
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
 function drawThreats() {
   const named = new Set();
   for (const t of window.THREATS || []) {
-    const pts = t.path.map(([x, y]) => [sx(x), sy(y)]);
-    X.save(); X.strokeStyle = 'rgba(214,120,150,.75)'; X.fillStyle = 'rgba(214,120,150,.85)';
-    X.lineWidth = 2; X.setLineDash([10, 7]); X.lineCap = 'round';
-    X.beginPath(); pts.forEach(([x, y], i) => i ? X.lineTo(x, y) : X.moveTo(x, y)); X.stroke(); X.setLineDash([]);
-    const [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1], a = Math.atan2(by - ay, bx - ax);
-    X.beginPath(); X.moveTo(bx, by); X.lineTo(bx - 13 * Math.cos(a - .45), by - 13 * Math.sin(a - .45)); X.lineTo(bx - 13 * Math.cos(a + .45), by - 13 * Math.sin(a + .45)); X.closePath(); X.fill();
-    if (S.layers.labels && !named.has(t.name) && named.add(t.name)) LOW.unshift([t.name, pts[0][0], pts[0][1] - 8, 'italic 600 14px "Alegreya Sans", sans-serif', 'rgba(240,160,190,.95)']);
+    const P = smooth(t.path.map(([x, y]) => [sx(x), sy(y)]));
+    const len = [0]; for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const L = len[len.length - 1]; if (L < 8) continue;
+    X.save(); X.lineCap = 'round'; X.lineJoin = 'round';
+    // glow
+    X.strokeStyle = HIVE_GLOW + '.13)'; X.lineWidth = 14; X.beginPath(); P.forEach(([x, y], i) => i ? X.lineTo(x, y) : X.moveTo(x, y)); X.stroke();
+    // tapering body: thick at the root, thin towards the head
+    X.strokeStyle = HIVE;
+    for (let i = 1; i < P.length; i++) { X.lineWidth = 5.5 - 3.5 * (len[i] / L); X.beginPath(); X.moveTo(P[i - 1][0], P[i - 1][1]); X.lineTo(P[i][0], P[i][1]); X.stroke(); }
+    // thorny ribs, swept back, alternating sides
+    X.lineWidth = 1.6; X.strokeStyle = 'rgba(205,160,255,.9)';
+    let next = 22, side = 1;
+    for (let i = 1; i < P.length - 1 && len[i] < L - 26; i++) {
+      if (len[i] < next) continue; next += 22; side = -side;
+      const dx = P[i + 1][0] - P[i - 1][0], dy = P[i + 1][1] - P[i - 1][1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, w = 6 - 3 * (len[i] / L);
+      X.beginPath(); X.moveTo(P[i][0], P[i][1]);
+      X.quadraticCurveTo(P[i][0] - uy * side * w, P[i][1] + ux * side * w, P[i][0] - uy * side * (w + 3) - ux * 6, P[i][1] + ux * side * (w + 3) - uy * 6);
+      X.stroke();
+    }
+    // scything talon at the head
+    const [hx, hy] = P[P.length - 1], [bx, by] = P[Math.max(0, P.length - 4)], a = Math.atan2(hy - by, hx - bx);
+    X.save(); X.translate(hx, hy); X.rotate(a); X.fillStyle = HIVE; X.strokeStyle = '#04050a'; X.lineWidth = 1.2;
+    X.beginPath(); X.moveTo(6, 0);
+    X.quadraticCurveTo(-4, -4, -14, -11); X.quadraticCurveTo(-9, -4, -10, 0); X.quadraticCurveTo(-9, 4, -14, 11); X.quadraticCurveTo(-4, 4, 6, 0);
+    X.closePath(); X.fill(); X.stroke(); X.restore();
+    // spore cluster at the root
+    const [ox, oy] = P[0]; X.fillStyle = HIVE;
+    for (const [dx, dy, r] of [[0, 0, 4], [-6, -4, 2.4], [5, -6, 2], [-3, 6, 2.2], [7, 3, 1.6]]) { X.beginPath(); X.arc(ox + dx, oy + dy, r, 0, Math.PI * 2); X.fill(); }
+    if (S.layers.labels && !named.has(t.name) && named.add(t.name)) LOW.unshift([t.name.toUpperCase(), ox, oy - 14, HIVE_FONT, '#d9b8ff', 2]);
     X.restore();
   }
 }
@@ -486,8 +551,8 @@ function glyph(p, x, y, z, g = X) {
   }
 }
 
-function shownAt(r) { return r <= 1 || V.s / fitS > ZOOM_AT[Math.min(5, r)]; }
-const labelAt = p => shownAt(p.kind === 'Warp storm' ? p.rk - 2 : p.rk);
+function shownAt(r) { return r <= 1 || V.s / fitS > ZOOM_AT[Math.min(10, r)]; }
+const labelAt = p => shownAt(p.kind === 'Warp storm' ? p.rk - 4 : p.rk);
 
 function drawPoints(L) {
   const labels = [], dots = [];
@@ -501,10 +566,10 @@ function drawPoints(L) {
     }
     if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
     const show = labelAt(p) || p === sel || p === hover;
-    if (!show && !shownAt(p.rk - 2)) continue;
+    if (!show && !shownAt(p.rk - 4)) continue;
     if (p !== sel && dots.some(([a, b]) => Math.abs(a - x) < 7 && Math.abs(b - y) < 7)) continue; // too close to a bigger marker at this zoom
     dots.push([x, y]);
-    const z = [0, 5, 4.5, 4, 3.6, 3.2][p.rk] * (show ? 1 : .7), dim = S.campaign && p.canon;
+    const z = DOT[p.rk] * (show ? 1 : .7), dim = S.campaign && p.canon;
     X.globalAlpha = (dim ? 0.3 : 1) * (p.uncertain ? 0.6 : 1);
     glyph(p, x, y, z);
     X.globalAlpha = 1;
@@ -512,7 +577,7 @@ function drawPoints(L) {
     if (p === sel) { X.strokeStyle = '#fff'; X.lineWidth = 1.5; X.setLineDash([4, 3]); X.beginPath(); X.arc(x, y, z + 9, 0, Math.PI * 2); X.stroke(); X.setLineDash([]); }
     if (L.labels && show && !(dim && p.rk !== 1 && p !== sel)) labels.push([p, x, y, false, z]);
   }
-  const pri = l => (l[0] === sel ? -3 : 0) + (l[0].rk === 1 && !l[3] ? -1 : 0) + l[0].rk / 2 + (l[3] ? (l[0].kind === 'Warp storm' ? -.6 : .6) : 0);
+  const pri = l => (l[0] === sel ? -3 : 0) + (l[0].rk === 1 && !l[3] ? -1 : 0) + l[0].rk / 4 + (l[3] ? (l[0].kind === 'Warp storm' ? -.6 : .6) : 0);
   labels.sort((a, b) => pri(a) - pri(b));
   const boxes = [];
   for (const [p, x, y, area, z] of labels) {
@@ -540,10 +605,12 @@ function drawPoints(L) {
     boxes.push(b); outline(p.name, lx, ly);
   }
   X.textAlign = 'center';
-  for (const [t, x, y, font, col] of LOW) {
-    X.font = font; const w = X.measureText(t).width, b = [x - w / 2, y - 16, w, 20];
-    if (boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) continue;
-    boxes.push(b); X.fillStyle = col; X.fillText(t, x, y);
+  for (const [t, x, y, font, col, sp] of LOW) {
+    X.font = font; X.letterSpacing = (sp || 0) + 'px'; const w = X.measureText(t).width, b = [x - w / 2, y - 16, w, 20];
+    if (boxes.some(o => b[0] < o[0] + o[2] && o[0] < b[0] + b[2] && b[1] < o[1] + o[3] && o[1] < b[1] + b[3])) { X.letterSpacing = '0px'; continue; }
+    boxes.push(b); X.fillStyle = col;
+    if (sp) outline(t, x, y); else X.fillText(t, x, y);
+    X.letterSpacing = '0px';
   }
 }
 function outline(t, x, y) { const f = X.fillStyle; X.lineWidth = 4; X.strokeStyle = 'rgba(4,5,10,.85)'; X.lineJoin = 'round'; X.strokeText(t, x, y); X.fillStyle = f; X.fillText(t, x, y); }
@@ -621,7 +688,7 @@ C.addEventListener('dblclick', e => zoomAt(e.offsetX, e.offsetY, 2));
 function clickAt(px, py) {
   const x = Math.round(wx(px) / 10) * 10, y = Math.round(wy(py) / 10) * 10;
   if (mode === 'add') {
-    const p = { id: 'hb-' + Date.now().toString(36), name: 'New place', x, y, kind: 'Civilised world', side: 'Imperium', tier: 2, tags: '', notes: '' };
+    const p = { id: 'hb-' + Date.now().toString(36), name: 'New place', x, y, kind: 'Civilised world', side: 'Imperium', tier: 3, tags: '', notes: '' };
     S.places.push(p); save(); rebuild(); setMode(null);
     select(byId(p.id)); openEditor(byId(p.id)); return;
   }
@@ -677,6 +744,8 @@ function zoomFor(p) { // close enough to see it, and to open the region it sits 
   return z;
 }
 function select(p) {
+  if (p && p.unplaced) { sel = null; hiSeg = p.segmentum; draw(); showUnplaced(p); return; }
+  hiSeg = null;
   sel = p || null; draw();
   if (!sel) { panel.hidden = true; return; }
   showPlace(sel);
@@ -686,6 +755,49 @@ function icon(p) { // small marker picture for the record and legend
   const c = document.createElement('canvas'), d = 2; c.width = c.height = 22 * d;
   const g = c.getContext('2d'); g.scale(d, d); glyph(Object.assign({}, p, { rk: 2 }), 11, 11, 5, g);
   return c.toDataURL();
+}
+// ---------- unplaced worlds: canon places the lore doesn't locate closely enough to draw ----------
+const SEG_ORDER = ['Segmentum Solar', 'Segmentum Obscurus', 'Segmentum Pacificus', 'Segmentum Tempestus', 'Segmentum Ultima', 'Unknown'];
+const UNPL = (window.UNPLACED || []).map(u => Object.assign({ kind: 'Other', side: 'Unaligned', segmentum: 'Unknown' }, u, {
+  unplaced: true, canon: true, id: 'u-' + u.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }))
+  .filter(u => !SEG_ORDER.includes(u.segmentum) ? (u.segmentum = 'Unknown') : true)
+  .sort((a, b) => SEG_ORDER.indexOf(a.segmentum) - SEG_ORDER.indexOf(b.segmentum) || a.name.localeCompare(b.name));
+function showUnplaced(u) {
+  const rows = [
+    ['Classification', `<img class="ico" alt="" src="${icon(u)}">${esc(u.kind)}`],
+    ['Allegiance', esc(u.side)],
+    ['Location', u.segmentum === 'Unknown' ? '<i>Not recorded</i>' : esc(u.segmentum) + ' <i>(no closer)</i>'],
+    u.status ? ['Status', `<b>${esc(u.status)}</b>`] : null,
+    ['Why it isn\'t drawn', esc(u.why || 'The lore gives no closer location.')],
+  ].filter(Boolean);
+  panel.innerHTML = `
+    <button class="close" id="pClose" aria-label="Close">×</button>
+    <div class="rec">Administratum record · position unrecorded</div>
+    <h2>${esc(u.name)}</h2>
+    <dl class="ledger">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    <p class="note">${esc(u.note)}</p>
+    ${u.src && u.src.length ? `<p class="small">Sources: ${[].concat(u.src).map(x => `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(srcName(x))}</a>`).join(', ')}</p>` : ''}
+    <p class="small">Unplaced worlds are canon, but the published lore doesn't say where in the galaxy they lie closely enough to draw them. ${u.segmentum === 'Unknown' ? '' : 'Its segmentum is lit on the map.'}</p>
+    <div class="row">${segCentre(u.segmentum) ? '<button id="pSeg">Show the segmentum</button>' : ''}</div>`;
+  panel.hidden = false; panel.scrollTop = 0;
+  $('pClose').onclick = () => select(null);
+  if ($('pSeg')) $('pSeg').onclick = () => flySeg(u.segmentum);
+  markUnplaced(u.id);
+}
+function flySeg(name) { const c = segCentre(name); if (c) flyTo(c[0], c[1], fitS * (name === 'Segmentum Solar' ? 3 : 1.7)); }
+function markUnplaced(id) { for (const b of document.querySelectorAll('#upList button')) b.setAttribute('aria-pressed', b.dataset.id === id); }
+function buildUnplaced() {
+  const box = $('unplaced'); if (!box) return;
+  if (!UNPL.length) { box.hidden = true; return; }
+  $('upCount').textContent = UNPL.length;
+  const f = ($('upFind').value || '').trim().toLowerCase();
+  const list = UNPL.filter(u => !f || [u.name, u.kind, u.side, u.segmentum].join(' ').toLowerCase().includes(f));
+  let html = '', seg = '';
+  for (const u of list) {
+    if (u.segmentum !== seg) { seg = u.segmentum; html += `<h4>${seg === 'Unknown' ? 'No segmentum recorded' : esc(seg)}</h4>`; }
+    html += `<button data-id="${u.id}" aria-pressed="false"><img alt="" src="${icon(u)}"><span>${esc(u.name)}</span></button>`;
+  }
+  $('upList').innerHTML = html || '<p class="small">Nothing matches.</p>';
 }
 function showPlace(p) {
   const where = [segOf(p.x, p.y), halfOf(p.x, p.y)].filter(Boolean).join(' · ');
@@ -725,7 +837,7 @@ function showPlace(p) {
   $('pMove').onclick = () => setMode({ move: p.id });
   panel.querySelector('.prom').onclick = e => {
     const r = +(e.target.closest('button[data-r]') || {}).dataset?.r; if (!r) return;
-    if (p.canon) { if (r === (p.tier || 2) * 2 - 1 && !BASE.prominence[p.id]) delete S.prom[p.id]; else S.prom[p.id] = r; }
+    if (p.canon) { if (r === canonRank(p) && !BASE.prominence[p.id]) delete S.prom[p.id]; else S.prom[p.id] = r; }
     else ownCopy(p).tier = r;
     save(); rebuild(); sel = byId(p.id); showPlace(sel); draw();
   };
@@ -797,17 +909,18 @@ const q = $('q'), hits = $('hits'); let hitList = [], hitOn = 0;
 function runSearch() {
   const t = q.value.trim().toLowerCase();
   if (!t) { hits.hidden = true; return; }
-  hitList = ALL.filter(p => [p.name, p.tags, p.kind, p.side, p.sector, p.status].join(' ').toLowerCase().includes(t))
+  hitList = ALL.concat(UNPL).filter(p => [p.name, p.tags, p.kind, p.side, p.sector, p.status].join(' ').toLowerCase().includes(t))
     .concat(ALL.filter(p => !p.name.toLowerCase().includes(t) && String(p.notes || p.mine || '').toLowerCase().includes(t)))
     .filter((p, i, a) => a.indexOf(p) === i).slice(0, 10);
   hitOn = 0;
-  hits.innerHTML = hitList.length ? hitList.map((p, i) => `<li data-i="${i}"${i ? '' : ' class="on"'}>${esc(p.name)}<small>${esc(p.kind)}${p.canon ? '' : ' · homebrew'}</small></li>`).join('') : '<li class="small">Nothing by that name</li>';
+  hits.innerHTML = hitList.length ? hitList.map((p, i) => `<li data-i="${i}"${i ? '' : ' class="on"'}>${esc(p.name)}<small>${esc(p.kind)}${p.unplaced ? ' · unplaced' : p.canon ? '' : ' · homebrew'}</small></li>`).join('') : '<li class="small">Nothing by that name</li>';
   hits.hidden = false;
 }
 function go(p) {
   if (!p) return;
   q.value = ''; hits.hidden = true; q.blur();
-  select(p); flyTo(p.x, p.y, zoomFor(p));
+  select(p);
+  if (p.unplaced) flySeg(p.segmentum); else flyTo(p.x, p.y, zoomFor(p));
 }
 q.oninput = runSearch;
 q.onkeydown = e => {
@@ -820,6 +933,10 @@ q.onkeydown = e => {
 };
 hits.onclick = e => { const li = e.target.closest('li[data-i]'); if (li) go(hitList[+li.dataset.i]); };
 q.onblur = () => setTimeout(() => hits.hidden = true, 150);
+
+buildUnplaced();
+if ($('upFind')) $('upFind').oninput = buildUnplaced;
+if ($('upList')) $('upList').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) { const u = UNPL.find(u => u.id === b.dataset.id); select(u); flySeg(u.segmentum); } };
 
 // ---------- layers ----------
 $('layerList').innerHTML = LAYERS.map(([k, t]) => `<label><input type="checkbox" data-k="${k}"${S.layers[k] ? ' checked' : ''}>${t}</label>`).join('');
@@ -834,7 +951,7 @@ if (innerWidth < 720) $('layers').open = false;
     + '<h4>Marks</h4><ul>' + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: true, status: 'Lost' }), 'Destroyed or lost')
     + row(icon({ kind: 'Civilised world', side: 'Imperium', canon: false }), 'Your homebrew')
     + `<li><i class="unsure"></i>Uncertain (estimate)</li>`
-    + line('border-top:2px dashed #c9a45c', 'Your routes') + line('border-top:2px dashed #d678a0', 'Hive fleet path') + '</ul>';
+    + line('border-top:2px dashed #c9a45c', 'Your routes') + line('border-top:3px solid #b06cff', 'Hive fleet path') + '</ul>';
 }
 const campBtn = $('campBtn');
 const syncCamp = () => { campBtn.setAttribute('aria-pressed', S.campaign ? 'true' : 'false'); campBtn.classList.toggle('on', !!S.campaign); };
@@ -849,7 +966,7 @@ function exportText() {
   for (const k in moved) if (!moved[k]) delete moved[k];
   const places = ALL.filter(p => !p.canon).map(p => { const o = {}; for (const k of ['id','name','x','y','kind','side','tier','r','tags','notes','tithe','img','in']) if (p[k] !== undefined && p[k] !== '' && !(Array.isArray(p[k]) && !p[k].length)) o[k] = p[k]; return o; });
   const prominence = Object.assign({}, BASE.prominence, S.prom);
-  return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }, Object.keys(prominence).length ? { prominence } : {}), null, 2) + ';\n';
+  return 'window.HOMEBREW = ' + JSON.stringify(Object.assign({ places }, BASE.routes && BASE.routes.length ? { routes: BASE.routes } : {}, { moved, notes }, Object.keys(prominence).length ? { prominence } : {}, { promScale: 10 }), null, 2) + ';\n';
 }
 $('dataBtn').onclick = () => { txt.value = exportText(); msg.textContent = ''; dlg.hidden = false; txt.focus(); txt.select(); };
 $('closeData').onclick = () => dlg.hidden = true;
@@ -862,6 +979,7 @@ function loadText(t) {
   try {
     const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1));
     if (!Array.isArray(j.places)) throw 0;
+    if (j.promScale !== 10) toTen(j.places, j.prominence);
     S.places = j.places; S.moved = j.moved || {}; S.notes = j.notes || {}; S.prom = j.prominence || {};
     S.deleted = BASE.places.map(p => p.id).filter(id => !j.places.some(p => p.id === id));
     save(); rebuild(); select(null);

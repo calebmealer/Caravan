@@ -17,7 +17,11 @@ it only shares this repository.
 - **Move:** select anything and press "Move", then click its new spot. Canon places you move
   can go "Back to canon position".
 - **Layers:** turn the starfield, segmentum borders, Great Rift, regions, canon worlds, your
-  homebrew, labels and distance rings on and off.
+  homebrew, labels, hive fleet paths and distance rings on and off.
+- **Prominence:** every place has a prominence from 1 (always shown) to 10 (only very close),
+  set with the numbered buttons on its record. Lower numbers appear sooner as you zoom in.
+- **Unplaced worlds:** canon places the lore only puts in a segmentum (or nowhere) are listed in
+  the "Unplaced worlds" box on the left. Opening one lights up its segmentum on the map.
 
 Homebrew places have a pale blue ring and pale blue labels, so they stand out from canon.
 
@@ -33,6 +37,7 @@ who opens the map (or send it to Claude to commit for you).
 |---|---|
 | `data/canon.js` | Canon worlds, regions and warp storms, and the path of the Great Rift |
 | `data/homebrew.js` | Your places, your corrections to canon positions, your notes on canon worlds |
+| `data/unplaced.js` | Canon places with no position closer than a segmentum |
 
 Coordinates are in light-years from the galactic core; negative y is north (up). Canon positions
 are a rough fan placement, not traced from any official map.

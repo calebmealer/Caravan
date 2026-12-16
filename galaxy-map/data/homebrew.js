@@ -9,14 +9,15 @@
   comment. Anything here shows up for everyone who opens the map.
 
   Each place has the same fields as in canon.js (id, name, x, y, kind, side, tier, r), except
-  that tier is its prominence from 1 to 5 (1 = always shown, 5 = only up close), plus:
+  that tier is its prominence from 1 to 10 (1 = always shown, 10 = only very close), plus:
     notes   your write-up; blank lines start new paragraphs
     tags    words to search by, separated by commas
     in      (optional) id of one of your regions: the place shows only once you zoom into it
     tithe   (optional) its tithe grade, shown on the record
     img     (optional) pictures: [{"src": "data/img/file.jpg", "caption": "..."}]
 
-  prominence  your prominence (1-5) for canon places, by id: {"cadia": 2}
+  prominence  your prominence (1-10) for canon places, by id: {"cadia": 3}
+  promScale   10: says prominence runs 1-10 (older files without it used 1-5 and are converted)
   routes   optional lines between your places: [fromId, toId, label]
 
   Below: the Castellan Subsector, from the Castellan Subsector Illustrated Lore Packet
@@ -67,7 +68,7 @@ window.HOMEBREW = {
       "y": -8390,
       "kind": "Station",
       "side": "Imperium",
-      "tier": 4,
+      "tier": 7,
       "tags": "Castellan, Astra Telepathica, beacon, Wardens of the Path, Iovaris",
       "notes": "A fortified orbital station around Iovaris (not a moon). Dark Age machinery, psychic choirs and natural warp phenomena give a local navigational beacon and stronger astropathic links. Highly effective inside Castellan, conditionally useful across the sector, intermittently detectable farther away. It does not replace Navigators or the Astronomican.\n\nIt needs trained operators and permanent psychic sacrifice. Since the Rift cut off external deliveries, a regional collection programme keeps it running; local training cannot replicate Soul Binding.\n\nRun by the Astra Telepathica; the Wardens of the Path keep a rotating garrison (one tenth of the Chapter); the Navy guards the system. It went dark when the Rift opened and was restored during the Reclamation War.",
       "img": [
@@ -107,7 +108,7 @@ window.HOMEBREW = {
       "y": -8150,
       "kind": "Station",
       "side": "Imperium",
-      "tier": 3,
+      "tier": 5,
       "tags": "Castellan, warp gate, Dark Age, Castellan's Crown",
       "notes": "An ancient, permanent, human-built warp gate from before the Imperium. Its external terminus is Castellan's Reach. The Great Crusade expedition that found it gave it its name and built the star fort Castellan's Crown to guard it.\n\nDeath Guard besieged it late in the Heresy. In the Reclamation War the Lords of Rime came through and seized it; the Knights of the Falling Star led the counteroffensive that took it back and banished the Daemon Prince.",
       "img": [
@@ -125,7 +126,7 @@ window.HOMEBREW = {
       "y": -8900,
       "kind": "Station",
       "side": "Contested",
-      "tier": 4,
+      "tier": 7,
       "tags": "Castellan, gate terminus, frontier, T'au",
       "notes": "The external terminus of the Castellan Gate. Secured at the Castellan end after the Reclamation War, but the Reach itself remains contested.\n\nFuture story: an Imperial flotilla carrying psykers meant for Castellan is intercepted by a T'au Fifth Sphere force. One escort flees to the Reach and warns the Wardens of the Path, who demand the psykers' release and win it after a limited clash.\n\nPlacement on this map is a guess: the packet does not say where the terminus lies.",
       "in": "hb-castellan-subsector"
@@ -137,7 +138,7 @@ window.HOMEBREW = {
       "y": -8150,
       "kind": "Knight world",
       "side": "Imperium",
-      "tier": 2,
+      "tier": 3,
       "tags": "Castellan, Knights, Concord Eternal, Khvost-7, Mechanicus, foundries",
       "notes": "System III. Knightly bastion, forge world and naval foundries. Auclair is the ancestral Knight World of the Five Houses of the Order of the Concord Eternal (\"Our Oath Endures\"): D'Ormont (mountains, charcoal), D'Auremont (plains, crimson), D'Orselain (woodlands, forest green), D'Orive (riverlands, mulberry) and D'Avray (coast, marine blue). About 50 to 75 Knights, mostly Questoris, plus Armiger Bondsmen. Full Knights swear their oath at Concord Keep.\n\nKhvost-7 is a volcanic forge world (the seventh planet) with Skitarii and Sacristans; it builds Questoris and Armiger suits and services visiting Titans, but has no Titan Legion. Kovic (hulls and components) and Boyev (propulsion and reactors) are industrial worlds; Mosin is Kovic's support moon; Nagant is a mining world; Karov is an asteroid colony with naval drydocks.\n\nAuclair is the only established approach to Demeter.",
       "img": [
@@ -159,7 +160,7 @@ window.HOMEBREW = {
       "y": -7800,
       "kind": "Agri world",
       "side": "Imperium",
-      "tier": 3,
+      "tier": 5,
       "tags": "Castellan, agriculture, breadbasket",
       "notes": "System IV. The agricultural heartland behind Auclair's defensive bottleneck. Persephone (main crop world), Despoena (fertile agri-world), Arion (intensive cultivation), Demeter and Plutus (pastoral worlds), Glaucus (oceanic agri-world) and Iacchus (Glaucus's industrial support moon).\n\nLivestock includes Terran-descended, domesticated native and gene-adapted species. Largely spared direct attack in the Reclamation War, but hit by shortages and military requisitions. The Knight Houses hold its protection as a sacred duty.",
       "img": [
@@ -177,7 +178,7 @@ window.HOMEBREW = {
       "y": -9250,
       "kind": "Death world",
       "side": "Imperium",
-      "tier": 2,
+      "tier": 3,
       "tags": "Castellan, Sons of the Frost, ice, Renoir, frontier",
       "notes": "System V. An ice-bound death world and home of the Sons of the Frost, whose fortress-monastery is built from the wrecks of two loyalist battle barges lost here in the Heresy. Natives live in self-governing underground settlements under the Chapter's protection.\n\nRenoir, its moon, holds Astra Telepathica stations that watch the Pale Shroud. Renaia is the only established approach to the Shroud, and the intermittent route is the Lords of Rime's main avenue of attack. It repelled their assault before serious corruption took hold.\n\nSons of the Frost: Third Founding (M32), descended from loyal Imperial Fists and loyal Death Guard who fought together in the Heresy. The two gene-seed lines are kept separate, and only senior officers and Apothecaries know the truth. Ivory armour with steel-blue shoulders; badge a fist with a snowflake. Entirely Firstborn for now.",
       "img": [
@@ -199,7 +200,7 @@ window.HOMEBREW = {
       "y": -9800,
       "kind": "Warp storm",
       "side": "Chaos",
-      "tier": 3,
+      "tier": 5,
       "tags": "Castellan, lost system, Sepulcher, Lords of Rime, warp storm",
       "notes": "System VI, formerly Sepulcher. A localised warp storm swallowed it during the Reclamation War. Its three former inhabited bodies, Sepulcher (frontier colony), Cairn (mining world) and Cist (Cairn's support moon), are all lost to Imperial control. Observers on Renoir report contradictory states: destroyed, corrupted, or strangely intact.\n\nThe Lords of Rime shelter their fleet inside it and build temporary camps when parts of realspace open. Earlier names Peregrine, Roost and System IX are superseded.",
       "r": 280,
@@ -218,7 +219,7 @@ window.HOMEBREW = {
       "y": -9650,
       "kind": "Fleet",
       "side": "Chaos",
-      "tier": 5,
+      "tier": 9,
       "tags": "Castellan, Death Guard, Nurgle, traitor, Daemon Prince",
       "notes": "A largely autonomous Death Guard warband, descended from the Heresy-era detachment sent to destroy the loyalist Death Guard and seize Castellan's Gate. Their commander, now a Daemon Prince of Nurgle (working description: the Entombed Warlord, six-legged and insectoid, with an executioner's greatsword), knows the Sons of the Frost's hidden origin and wants to corrupt their Mortarion-line brothers and make Renaia a frozen Plague World.\n\nTheir corruption is a cold of necrosis, frostbite and preserved decay. Frost-white armour, glacial-slate shoulder and cloth; three cracked rings as the warband device. The Daemon Prince was banished at the end of the Reclamation War and has not returned.",
       "img": [
@@ -236,7 +237,7 @@ window.HOMEBREW = {
       "y": -8480,
       "kind": "Shrine world",
       "side": "Imperium",
-      "tier": 4,
+      "tier": 7,
       "in": "hb-castellan-subsector",
       "tags": "Castellan, shrine, pilgrimage, relics, saint",
       "notes": "A Shrine World in the Castellan system and the subsector's pilgrimage destination. It commemorates sacred history and keeps relics.\n\nThe saint it honours, and their life, are still to be decided.",
@@ -254,7 +255,7 @@ window.HOMEBREW = {
       "y": -8210,
       "kind": "Other",
       "side": "Imperium",
-      "tier": 4,
+      "tier": 7,
       "in": "hb-castellan-subsector",
       "tags": "Castellan, Auclair, Knights, Concord Eternal, oath",
       "notes": "The keep on Auclair where the Five Houses swore the original oath of the Concord Eternal, in their Age of Strife civil war against the regional warlord.\n\nEvery full Knight of the Order still swears membership here after the Ritual of Becoming, before representatives of all five Houses, in a shared religious celebration. Motto: \"Our Oath Endures\".",
@@ -299,5 +300,6 @@ window.HOMEBREW = {
     ]
   ],
   "moved": {},
-  "notes": {}
+  "notes": {},
+  "promScale": 10
 };

@@ -6,7 +6,7 @@
 <title>Galaxy map</title>
 <meta name="claude:search" content="An interactive map of the Warhammer 40,000 galaxy drawn as an Imperial cartographer's chart: a glowing spiral on deep blue with brass graticule, compass rose and the Astronomican's light, with the five segmentums, the Great Rift, warp storms and famous worlds labelled. Drag to pan, scroll or pinch to zoom, search for a world and click it to read about it. Add your own homebrew worlds, regions and notes, move places, dim canon in a campaign view, and copy your additions out as text. A fan-made star chart and campaign atlas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Metamorphous&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +29,12 @@
     <details id="layers" open>
       <summary>Layers</summary>
       <div id="layerList"></div>
+    </details>
+    <details id="unplaced">
+      <summary>Unplaced worlds <span id="upCount"></span></summary>
+      <p class="small">Canon places the lore doesn't locate closely enough to draw, by segmentum.</p>
+      <input id="upFind" type="search" placeholder="Filter" aria-label="Filter unplaced worlds" autocomplete="off">
+      <div id="upList"></div>
     </details>
     <details id="legend">
       <summary>Legend</summary>
@@ -69,6 +75,7 @@
 <script src="data/frame.js"></script>
 <script src="data/canon.js"></script>
 <script src="data/homebrew.js"></script>
+<script src="data/unplaced.js"></script>
 <script src="map.js"></script>
 </body>
 </html>
